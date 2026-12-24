@@ -1,7 +1,7 @@
 
 #include "Common.h"
 #include "R5900OpcodeTables.h"
-#include "cpu/x86_64/iR5900.h"
+#include "x86_64/iR5900.h"
 
 using namespace x86Emitter;
 

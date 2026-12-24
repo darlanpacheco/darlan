@@ -2,11 +2,11 @@
 #include "R3000A.h"
 #include "VU.h"
 #include "Vif.h"
-#include "cpu/x86_64/iR3000A.h"
-#include "cpu/x86_64/iR5900.h"
+#include "x86_64/iR3000A.h"
+#include "x86_64/iR5900.h"
 
 #include "common/Console.h"
-#include "cpu/x86_64/emitter/x86emitter.h"
+#include "emitter/x86emitter.h"
 
 using namespace x86Emitter;
 

@@ -11,16 +11,16 @@
 #include "R5900OpcodeTables.h"
 #include "VMManager.h"
 #include "vtlb.h"
-#include "cpu/x86_64/BaseblockEx.h"
-#include "cpu/x86_64/iR5900.h"
-#include "cpu/x86_64/iR5900Analysis.h"
+#include "x86_64/BaseblockEx.h"
+#include "x86_64/iR5900.h"
+#include "x86_64/iR5900Analysis.h"
 
 #include "common/AlignedMalloc.h"
 #include "common/FastJmp.h"
 #include "common/HeapArray.h"
 #include "common/Perf.h"
 
-#include "cpu/x86_64/emitter/internal.h"
+#include "emitter/internal.h"
 
 
 #ifdef DUMP_BLOCKS

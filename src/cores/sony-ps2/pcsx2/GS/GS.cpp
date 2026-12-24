@@ -16,9 +16,9 @@
 #include "Input/InputManager.h"
 #include "MTGS.h"
 #include "pcsx2/GS.h"
-#include "GS/Renderers/Null/GSRendererNull.h"
-#include "GS/Renderers/HW/GSRendererHW.h"
-#include "GS/Renderers/HW/GSTextureReplacements.h"
+#include "GS/Null/GSRendererNull.h"
+#include "GS/HW/GSRendererHW.h"
+#include "GS/HW/GSTextureReplacements.h"
 #include "VMManager.h"
 
 #ifdef ENABLE_OPENGL
@@ -30,7 +30,7 @@
 #endif
 
 #ifdef ENABLE_VULKAN
-#include "GS/Renderers/Vulkan/GSDeviceVK.h"
+#include "GS/Vulkan/GSDeviceVK.h"
 #endif
 
 #ifdef _WIN32

@@ -1,5 +1,5 @@
 
-#include "GS/Renderers/Common/GSFunctionMap.h"
+#include "GS/Common/GSFunctionMap.h"
 #include "Memory.h"
 
 namespace GSCodeReserve

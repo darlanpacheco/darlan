@@ -1,9 +1,9 @@
 
 #include "GS/GSGL.h"
 #include "GS/GSPerfMon.h"
-#include "GS/Renderers/Vulkan/GSDeviceVK.h"
-#include "GS/Renderers/Vulkan/GSTextureVK.h"
-#include "GS/Renderers/Vulkan/VKBuilders.h"
+#include "GS/Vulkan/GSDeviceVK.h"
+#include "GS/Vulkan/GSTextureVK.h"
+#include "GS/Vulkan/VKBuilders.h"
 
 #include "common/Assertions.h"
 #include "common/Console.h"

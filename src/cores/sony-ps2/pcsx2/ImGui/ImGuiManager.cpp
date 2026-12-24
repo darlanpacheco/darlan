@@ -1,5 +1,5 @@
 
-#include "GS/Renderers/Common/GSDevice.h"
+#include "GS/Common/GSDevice.h"
 #include "Config.h"
 #include "Counters.h"
 #include "GS/GS.h"

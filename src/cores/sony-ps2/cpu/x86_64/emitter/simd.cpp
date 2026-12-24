@@ -1,5 +1,5 @@
 
-#include "cpu/x86_64/emitter/internal.h"
+#include "emitter/internal.h"
 #include "common/VectorIntrin.h"
 
 namespace x86Emitter

@@ -3,7 +3,7 @@
 
 #include "SaveState.h"
 #include "GS/GSRegs.h"
-#include "GS/Renderers/SW/GSVertexSW.h"
+#include "GS/SW/GSVertexSW.h"
 
 
 #pragma pack(push, 4)

@@ -1,8 +1,8 @@
 
 #include "fmt/format.h"
 #include "Host.h"
-#include "GS/Renderers/Common/GSDevice.h"
-#include "GS/Renderers/Common/GSTexture.h"
+#include "GS/Common/GSDevice.h"
+#include "GS/Common/GSTexture.h"
 #include "ImGui/FullscreenUI.h"
 #include "ImGui/ImGuiAnimated.h"
 #include "ImGui/ImGuiFullscreen.h"

@@ -3,7 +3,7 @@
 #include "Common.h"
 #include "COP0.h"
 #include "R5900OpcodeTables.h"
-#include "cpu/x86_64/iR5900.h"
+#include "x86_64/iR5900.h"
 
 namespace Interp = R5900::Interpreter::OpcodeImpl::COP0;
 using namespace x86Emitter;

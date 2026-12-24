@@ -6,9 +6,9 @@
 #include "GS/GSLocalMemory.h"
 #include "GS/GSDrawingContext.h"
 #include "GS/GSDrawingEnvironment.h"
-#include "GS/Renderers/Common/GSVertex.h"
-#include "GS/Renderers/Common/GSVertexTrace.h"
-#include "GS/Renderers/Common/GSDevice.h"
+#include "GS/Common/GSVertex.h"
+#include "GS/Common/GSVertexTrace.h"
+#include "GS/Common/GSDevice.h"
 #include "GS/GSVector.h"
 #include "GSAlignedClass.h"
 

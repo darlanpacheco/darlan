@@ -1,5 +1,5 @@
 
-#include "GS/Renderers/Common/GSVertexTrace.h"
+#include "GS/Common/GSVertexTrace.h"
 #include "GS/GSState.h"
 #include "GS/GSUtil.h"
 #include <cfloat>

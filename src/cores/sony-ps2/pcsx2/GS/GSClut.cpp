@@ -4,8 +4,8 @@
 #include "GS/GSLocalMemory.h"
 #include "GS/GSGL.h"
 #include "GS/GSUtil.h"
-#include "GS/Renderers/Common/GSDevice.h"
-#include "GS/Renderers/Common/GSRenderer.h"
+#include "GS/Common/GSDevice.h"
+#include "GS/Common/GSRenderer.h"
 #include "common/AlignedMalloc.h"
 #include "common/Console.h"
 

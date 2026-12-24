@@ -1,5 +1,5 @@
 
-#include "GS/Renderers/SW/GSRendererSW.h"
+#include "GS/SW/GSRendererSW.h"
 #include "GS/GSGL.h"
 #include "GS/GSPng.h"
 #include "GS/GSUtil.h"

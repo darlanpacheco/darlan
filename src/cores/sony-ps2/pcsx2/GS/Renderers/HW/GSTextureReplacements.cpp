@@ -15,7 +15,7 @@
 #include "IconsFontAwesome.h"
 #include "GS/GSExtra.h"
 #include "GS/GSLocalMemory.h"
-#include "GS/Renderers/HW/GSTextureReplacements.h"
+#include "GS/HW/GSTextureReplacements.h"
 #include "VMManager.h"
 
 #include <cinttypes>

@@ -1,7 +1,7 @@
 
 
 
-#include "cpu/x86_64/emitter/legacy_internal.h"
+#include "emitter/legacy_internal.h"
 #include "common/Console.h"
 #include <cassert>
 

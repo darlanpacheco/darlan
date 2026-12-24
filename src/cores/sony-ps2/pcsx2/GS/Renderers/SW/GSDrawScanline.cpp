@@ -1,8 +1,8 @@
 
-#include "GS/Renderers/SW/GSDrawScanline.h"
-#include "GS/Renderers/SW/GSTextureCacheSW.h"
-#include "GS/Renderers/SW/GSScanlineEnvironment.h"
-#include "GS/Renderers/SW/GSRasterizer.h"
+#include "GS/SW/GSDrawScanline.h"
+#include "GS/SW/GSTextureCacheSW.h"
+#include "GS/SW/GSScanlineEnvironment.h"
+#include "GS/SW/GSRasterizer.h"
 
 #include "common/Console.h"
 

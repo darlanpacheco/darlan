@@ -1,6 +1,6 @@
 
 
-#include "cpu/x86_64/emitter/internal.h"
+#include "emitter/internal.h"
 #include <functional>
 
 

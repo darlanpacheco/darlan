@@ -8,7 +8,7 @@
 #include <array>
 
 #ifdef ENABLE_VULKAN
-#include "GS/Renderers/Vulkan/GSDeviceVK.h"
+#include "GS/Vulkan/GSDeviceVK.h"
 #endif
 
 #ifdef _WIN32

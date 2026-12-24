@@ -3,8 +3,8 @@
 #include "R3000A.h"
 #include "Vif.h"
 #include "VU.h"
-#include "cpu/x86_64/iCore.h"
-#include "cpu/x86_64/iR5900.h"
+#include "x86_64/iCore.h"
+#include "x86_64/iR5900.h"
 
 using namespace x86Emitter;
 

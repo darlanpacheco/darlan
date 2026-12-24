@@ -1,5 +1,5 @@
 
-#include "GS/Renderers/Vulkan/VKBuilders.h"
+#include "GS/Vulkan/VKBuilders.h"
 #include "GS/GSShaderCompileIndicator.h"
 
 #include "common/Assertions.h"

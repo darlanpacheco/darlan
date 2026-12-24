@@ -1,6 +1,6 @@
 
-#include "GS/Renderers/Common/GSTexture.h"
-#include "GS/Renderers/Common/GSDevice.h"
+#include "GS/Common/GSTexture.h"
+#include "GS/Common/GSDevice.h"
 #include "GS/GSPng.h"
 
 #include "common/Console.h"

@@ -1,8 +1,8 @@
 
 #include "Common.h"
 #include "vtlb.h"
-#include "cpu/x86_64/iCore.h"
-#include "cpu/x86_64/iR5900.h"
+#include "x86_64/iCore.h"
+#include "x86_64/iR5900.h"
 
 #include "common/Perf.h"
 

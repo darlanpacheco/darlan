@@ -1,5 +1,5 @@
 
-#include "cpu/x86_64/emitter/legacy_internal.h"
+#include "emitter/legacy_internal.h"
 
 using namespace x86Emitter;
 

@@ -1,8 +1,8 @@
 
-#include "GS/Renderers/HW/GSRendererHW.h"
+#include "GS/HW/GSRendererHW.h"
 
-#include "GS/Renderers/SW/GSTextureCacheSW.h"
-#include "GS/Renderers/SW/GSRasterizer.h"
+#include "GS/SW/GSTextureCacheSW.h"
+#include "GS/SW/GSRasterizer.h"
 
 class CURRENT_ISA::GSRendererHWFunctions
 {

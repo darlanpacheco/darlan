@@ -1,5 +1,5 @@
 
-#include "cpu/x86_64/BaseblockEx.h"
+#include "x86_64/BaseblockEx.h"
 
 BASEBLOCKEX* BaseBlocks::New(u32 startpc, uptr fnptr)
 {

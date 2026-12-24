@@ -6,7 +6,7 @@
 #include "common/StringUtil.h"
 #include "common/ScopedGuard.h"
 
-#include "GS/Renderers/HW/GSTextureReplacements.h"
+#include "GS/HW/GSTextureReplacements.h"
 
 #include <csetjmp>
 #include <png.h>

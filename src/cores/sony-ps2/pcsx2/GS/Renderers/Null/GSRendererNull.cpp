@@ -1,5 +1,5 @@
 
-#include "GS/Renderers/Null/GSRendererNull.h"
+#include "GS/Null/GSRendererNull.h"
 
 GSRendererNull::GSRendererNull() = default;
 

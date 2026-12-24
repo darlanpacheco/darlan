@@ -641,7 +641,7 @@ Run the grep when you finish a core and when you start a session.
   original, both uncapped; (3) the folder layout below; (4) last, the `.mkv` subtitles (`VIDEO.md`) and the PS4 items
   (`SHADPS4.md`: `.pkg`, system fonts and `sys_modules`, audio at other than 48 kHz).
 - TODO: the folder layout. `checker.py -c <core>` on 2026-12-22 reports: `sony-ps4` 304 to fix, `nintendo-switch` 158,
-  `sony-ps2` 10 (on 2026-12-24; include depth above 2 and `platforms/`); `microsoft-360` 4 (1758 headers inside the core folder, 160 folders deeper
+  `sony-ps2` 3 (on 2026-12-24; `platforms/`, 18 folders below core depth 3 and five libraries that also exist elsewhere); `microsoft-360` 4 (1758 headers inside the core folder, 160 folders deeper
   than 3, no `platforms/`, and its headers are counted as files that are not code); `file-mkv`, `file-mp4`, `file-webm` 2
   each (no `cpu/` and no `platforms/`); `nintendo-switch-2` 2 (only a placeholder, no `core.zig`). To close: fix per core,
   building and running it after each.

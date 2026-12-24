@@ -1,9 +1,9 @@
 
 #include "GS/GSShaderCompileIndicator.h"
 #include "GS/GS.h"
-#include "GS/Renderers/Vulkan/GSDeviceVK.h"
-#include "GS/Renderers/Vulkan/VKBuilders.h"
-#include "GS/Renderers/Vulkan/VKShaderCache.h"
+#include "GS/Vulkan/GSDeviceVK.h"
+#include "GS/Vulkan/VKBuilders.h"
+#include "GS/Vulkan/VKShaderCache.h"
 
 #include "Config.h"
 #include "ShaderCacheVersion.h"

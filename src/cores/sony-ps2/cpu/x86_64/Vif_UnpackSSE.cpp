@@ -1,5 +1,5 @@
 
-#include "cpu/x86_64/Vif_UnpackSSE.h"
+#include "x86_64/Vif_UnpackSSE.h"
 #include "common/Perf.h"
 
 #include <inttypes.h>

@@ -1,7 +1,7 @@
 
-#include "GS/Renderers/HW/GSTextureCache.h"
-#include "GS/Renderers/HW/GSTextureReplacements.h"
-#include "GS/Renderers/HW/GSRendererHW.h"
+#include "GS/HW/GSTextureCache.h"
+#include "GS/HW/GSTextureReplacements.h"
+#include "GS/HW/GSRendererHW.h"
 #include "GS/GSState.h"
 #include "GS/GSGL.h"
 #include "GS/GSPerfMon.h"

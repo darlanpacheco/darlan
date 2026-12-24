@@ -1,8 +1,8 @@
 
-#include "cpu/x86_64/iR3000A.h"
+#include "x86_64/iR3000A.h"
 #include "Host.h"
 #include "R3000A.h"
-#include "cpu/x86_64/BaseblockEx.h"
+#include "x86_64/BaseblockEx.h"
 #include "R5900OpcodeTables.h"
 #include "IopBios.h"
 #include "IopHw.h"
@@ -16,7 +16,7 @@
 #include <sys/types.h>
 #endif
 
-#include "cpu/x86_64/iCore.h"
+#include "x86_64/iCore.h"
 
 #include "Config.h"
 

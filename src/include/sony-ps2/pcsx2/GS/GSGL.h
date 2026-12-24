@@ -1,7 +1,7 @@
 
 #pragma once
 
-#include "GS/Renderers/Common/GSDevice.h"
+#include "GS/Common/GSDevice.h"
 #include "GS/GSExtra.h"
 
 #if defined(_DEBUG) || defined(PCSX2_DEVBUILD)

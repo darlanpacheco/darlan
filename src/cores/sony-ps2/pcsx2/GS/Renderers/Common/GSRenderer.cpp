@@ -1,7 +1,7 @@
 
 #include "ImGui/FullscreenUI.h"
 #include "ImGui/ImGuiManager.h"
-#include "GS/Renderers/Common/GSRenderer.h"
+#include "GS/Common/GSRenderer.h"
 #include "GS/GSCapture.h"
 #include "GS/GSDump.h"
 #include "GS/GSGL.h"

@@ -1,7 +1,7 @@
 
-#include "GS/Renderers/Vulkan/GSDeviceVK.h"
-#include "GS/Renderers/Vulkan/VKBuilders.h"
-#include "GS/Renderers/Vulkan/VKStreamBuffer.h"
+#include "GS/Vulkan/GSDeviceVK.h"
+#include "GS/Vulkan/VKBuilders.h"
+#include "GS/Vulkan/VKStreamBuffer.h"
 
 #include "common/Assertions.h"
 #include "common/BitUtils.h"

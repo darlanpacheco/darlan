@@ -1,6 +1,6 @@
 
-#include "GS/Renderers/HW/GSRendererHW.h"
-#include "GS/Renderers/HW/GSTextureReplacements.h"
+#include "GS/HW/GSRendererHW.h"
+#include "GS/HW/GSTextureReplacements.h"
 #include "GS/GSGL.h"
 #include "GS/GSPerfMon.h"
 #include "GS/GSUtil.h"

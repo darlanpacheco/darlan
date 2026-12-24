@@ -11,7 +11,7 @@
 #include "Elfheader.h"
 #include "FW.h"
 #include "GS.h"
-#include "GS/Renderers/HW/GSTextureReplacements.h"
+#include "GS/HW/GSTextureReplacements.h"
 #include "GSDumpReplayer.h"
 #include "GS/GSCapture.h"
 #include "GameDatabase.h"
@@ -53,7 +53,7 @@
 #include "common/StringUtil.h"
 #include "common/Threading.h"
 #include "common/Timer.h"
-#include "cpu/x86_64/emitter/x86emitter.h"
+#include "emitter/x86emitter.h"
 
 #include "IconsFontAwesome.h"
 #include "IconsPromptFont.h"

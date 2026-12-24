@@ -1,6 +1,6 @@
 
-#include "GS/Renderers/SW/GSSetupPrimCodeGenerator.all.h"
-#include "GS/Renderers/SW/GSVertexSW.h"
+#include "GS/SW/GSSetupPrimCodeGenerator.all.h"
+#include "GS/SW/GSVertexSW.h"
 #include "common/Perf.h"
 
 #include <cstddef>

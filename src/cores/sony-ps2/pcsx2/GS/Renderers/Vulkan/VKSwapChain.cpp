@@ -1,7 +1,7 @@
 
-#include "GS/Renderers/Vulkan/GSDeviceVK.h"
-#include "GS/Renderers/Vulkan/VKBuilders.h"
-#include "GS/Renderers/Vulkan/VKSwapChain.h"
+#include "GS/Vulkan/GSDeviceVK.h"
+#include "GS/Vulkan/VKBuilders.h"
+#include "GS/Vulkan/VKSwapChain.h"
 #include "VMManager.h"
 
 #include "common/Assertions.h"

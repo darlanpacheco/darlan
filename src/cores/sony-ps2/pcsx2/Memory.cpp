@@ -2,7 +2,7 @@
 
 #include "DEV9/DEV9.h"
 #include "IopHw.h"
-#include "GS/Renderers/Common/GSFunctionMap.h"
+#include "GS/Common/GSFunctionMap.h"
 #include "GS.h"
 #include "Host.h"
 #include "MTVU.h"

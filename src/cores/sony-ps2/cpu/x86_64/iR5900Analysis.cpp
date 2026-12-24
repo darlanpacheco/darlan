@@ -1,5 +1,5 @@
 
-#include "cpu/x86_64/iR5900Analysis.h"
+#include "x86_64/iR5900Analysis.h"
 #include "Memory.h"
 #include "DebugTools/Debug.h"
 

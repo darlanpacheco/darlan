@@ -1,8 +1,8 @@
 
-#include "GS/Renderers/SW/GSDrawScanlineCodeGenerator.all.h"
-#include "GS/Renderers/Common/GSFunctionMap.h"
-#include "GS/Renderers/SW/GSDrawScanline.h"
-#include "GS/Renderers/SW/GSVertexSW.h"
+#include "GS/SW/GSDrawScanlineCodeGenerator.all.h"
+#include "GS/Common/GSFunctionMap.h"
+#include "GS/SW/GSDrawScanline.h"
+#include "GS/SW/GSVertexSW.h"
 #include "common/Perf.h"
 
 #include <cstddef>

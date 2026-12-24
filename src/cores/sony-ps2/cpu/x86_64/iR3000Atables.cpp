@@ -1,7 +1,7 @@
 
 #include <ctime>
 
-#include "cpu/x86_64/iR3000A.h"
+#include "x86_64/iR3000A.h"
 #include "IopMem.h"
 #include "IopDma.h"
 #include "IopGte.h"

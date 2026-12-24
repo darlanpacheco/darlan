@@ -1,5 +1,5 @@
 
-#include "cpu/x86_64/microVU.h"
+#include "x86_64/microVU.h"
 
 #include "common/AlignedMalloc.h"
 #include "common/Perf.h"

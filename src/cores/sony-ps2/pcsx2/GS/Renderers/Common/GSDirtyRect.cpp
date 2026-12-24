@@ -1,5 +1,5 @@
 
-#include "GS/Renderers/Common/GSDirtyRect.h"
+#include "GS/Common/GSDirtyRect.h"
 #include <climits>
 #include <vector>
 
