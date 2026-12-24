@@ -1,0 +1,23 @@
+
+#include "dynarmic/frontend_A32_translate_impl/a32_translate_impl.h"
+
+namespace Dynarmic::A32 {
+
+bool TranslatorVisitor::arm_DMB(Imm<4> ) {
+    ir.DataMemoryBarrier();
+    return true;
+}
+
+bool TranslatorVisitor::arm_DSB(Imm<4> ) {
+    ir.DataSynchronizationBarrier();
+    return true;
+}
+
+bool TranslatorVisitor::arm_ISB(Imm<4> ) {
+    ir.InstructionSynchronizationBarrier();
+    ir.BranchWritePC(ir.Imm32(ir.current_location.PC() + 4));
+    ir.SetTerm(IR::Term::ReturnToDispatch{});
+    return false;
+}
+
+}

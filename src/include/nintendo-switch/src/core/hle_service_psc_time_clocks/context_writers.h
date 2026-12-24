@@ -1,0 +1,81 @@
+
+
+#pragma once
+
+#include <list>
+
+#include "common/common_types.h"
+#include "core/hle_kernel/k_event.h"
+#include "core/hle_service_psc_time_clocks/system_clock_core.h"
+#include "core/hle_service_psc_time/common.h"
+#include "core/hle_service_psc_time/shared_memory.h"
+
+namespace Kernel {
+class KernelCore;
+}
+namespace Core {
+class System;
+}
+
+namespace Service::PSC::Time {
+
+class ContextWriter {
+private:
+    using OperationEventList = Common::IntrusiveListBaseTraits<OperationEvent>::ListType;
+
+public:
+    virtual ~ContextWriter() = default;
+
+    virtual Result Write(const SystemClockContext& context) = 0;
+    void SignalAllNodes(Kernel::KernelCore& kernel);
+    void Link(OperationEvent& operation_event);
+
+private:
+    OperationEventList m_operation_events;
+    std::mutex m_mutex;
+};
+
+class LocalSystemClockContextWriter : public ContextWriter {
+public:
+    explicit LocalSystemClockContextWriter(Core::System& system, SharedMemory& shared_memory);
+
+    Result Write(const SystemClockContext& context) override;
+
+private:
+    Core::System& m_system;
+
+    SharedMemory& m_shared_memory;
+    bool m_in_use{};
+    SystemClockContext m_context{};
+};
+
+class NetworkSystemClockContextWriter : public ContextWriter {
+public:
+    explicit NetworkSystemClockContextWriter(Core::System& system, SharedMemory& shared_memory,
+                                             SystemClockCore& system_clock);
+
+    Result Write(const SystemClockContext& context) override;
+
+private:
+    Core::System& m_system;
+
+    SharedMemory& m_shared_memory;
+    bool m_in_use{};
+    SystemClockContext m_context{};
+    SystemClockCore& m_system_clock;
+};
+
+class EphemeralNetworkSystemClockContextWriter : public ContextWriter {
+public:
+    EphemeralNetworkSystemClockContextWriter(Core::System& system);
+
+    Result Write(const SystemClockContext& context) override;
+
+private:
+    Core::System& m_system;
+
+    bool m_in_use{};
+    SystemClockContext m_context{};
+};
+
+}

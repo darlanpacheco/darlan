@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "dynarmic/backend/x64/xbyak.h"
+#include "dynarmic/backend_x64/xbyak.h"
 
 namespace Dynarmic {
 

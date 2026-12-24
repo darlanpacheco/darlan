@@ -7,7 +7,7 @@
 #include <vector>
 #include "common/common_types.h"
 #include "core/file_sys/nca_metadata.h"
-#include "core/file_sys/vfs/vfs.h"
+#include "core/file_sys_vfs/vfs.h"
 
 namespace Core::Crypto {
 class KeyManager;

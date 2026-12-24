@@ -8,7 +8,7 @@
 
 #include "common/logging.h"
 #include "core/file_sys/partition_filesystem.h"
-#include "core/file_sys/vfs/vfs_offset.h"
+#include "core/file_sys_vfs/vfs_offset.h"
 #include "core/loader/loader.h"
 
 namespace FileSys {

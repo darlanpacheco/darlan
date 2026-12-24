@@ -5,7 +5,7 @@
 #include "common/logging.h"
 #include "common/swap.h"
 #include "core/file_sys/nca_metadata.h"
-#include "core/file_sys/vfs/vfs.h"
+#include "core/file_sys_vfs/vfs.h"
 
 namespace FileSys {
 

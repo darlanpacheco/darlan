@@ -4,7 +4,7 @@
 #include "common/fs/path_util.h"
 #include "core/file_sys/bis_factory.h"
 #include "core/file_sys/registered_cache.h"
-#include "core/file_sys/vfs/vfs.h"
+#include "core/file_sys_vfs/vfs.h"
 
 namespace FileSys {
 

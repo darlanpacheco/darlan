@@ -3,7 +3,7 @@
 
 #include <optional>
 
-#include "core/hle/kernel/k_thread.h"
+#include "core/hle_kernel/k_thread.h"
 #include "core/loader/loader.h"
 
 namespace Core {

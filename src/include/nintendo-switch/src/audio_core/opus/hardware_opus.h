@@ -6,8 +6,8 @@
 #include <mutex>
 #include <opus.h>
 
-#include "audio_core/adsp/apps/opus/opus_decoder.h"
-#include "audio_core/adsp/apps/opus/shared_memory.h"
+#include "audio_core/adsp_apps_opus/opus_decoder.h"
+#include "audio_core/adsp_apps_opus/shared_memory.h"
 #include "audio_core/adsp/mailbox.h"
 #include "audio_core/errors.h"
 #include "audio_core/host.h"

@@ -1,5 +1,5 @@
 
-#include "shader_recompiler/frontend/ir/program.h"
+#include "shader_recompiler/frontend_ir/program.h"
 #include "shader_recompiler/ir_opt/passes.h"
 
 namespace Shader::Optimization {

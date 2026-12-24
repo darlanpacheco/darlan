@@ -6,7 +6,7 @@
 #include "common/uuid.h"
 #include "core/core.h"
 #include "core/file_sys/savedata_factory.h"
-#include "core/file_sys/vfs/vfs.h"
+#include "core/file_sys_vfs/vfs.h"
 
 namespace FileSys {
 

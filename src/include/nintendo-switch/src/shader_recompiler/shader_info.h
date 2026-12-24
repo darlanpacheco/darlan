@@ -7,7 +7,7 @@
 #include <map>
 
 #include "common/common_types.h"
-#include "shader_recompiler/frontend/ir/type.h"
+#include "shader_recompiler/frontend_ir/type.h"
 #include "shader_recompiler/varying_state.h"
 
 #include <boost/container/small_vector.hpp>

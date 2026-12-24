@@ -12,10 +12,10 @@
 #include <vector>
 
 #include "common/common_types.h"
-#include "core/file_sys/vfs/vfs_types.h"
-#include "core/hle/service/os/event.h"
+#include "core/file_sys_vfs/vfs_types.h"
+#include "core/hle_service_os/event.h"
 #include "audio_core/host.h"
-#include "core/hle/service/kernel_helpers.h"
+#include "core/hle_service/kernel_helpers.h"
 #include "video_core/host.h"
 
 namespace Core::Frontend {

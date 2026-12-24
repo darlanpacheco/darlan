@@ -10,7 +10,7 @@
 #include "common/common_types.h"
 #include "common/swap.h"
 #include "core/file_sys/content_meta_platform.h"
-#include "core/file_sys/vfs/vfs_types.h"
+#include "core/file_sys_vfs/vfs_types.h"
 
 namespace Loader {
 enum class ResultStatus : u16;

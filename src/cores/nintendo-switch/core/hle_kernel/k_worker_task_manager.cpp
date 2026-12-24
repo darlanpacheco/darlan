@@ -1,0 +1,39 @@
+
+
+#include "common/assert.h"
+#include "core/hle_kernel/k_process.h"
+#include "core/hle_kernel/k_thread.h"
+#include "core/hle_kernel/k_worker_task.h"
+#include "core/hle_kernel/k_worker_task_manager.h"
+#include "core/hle_kernel/kernel.h"
+
+namespace Kernel {
+
+KWorkerTask::KWorkerTask(KernelCore& kernel) : KSynchronizationObject{kernel} {}
+
+void KWorkerTask::DoWorkerTask(KernelCore& kernel) {
+    if (auto* const thread = this->DynamicCast<KThread*>(); thread != nullptr) {
+        return thread->DoWorkerTaskImpl(kernel);
+    } else {
+        auto* const process = this->DynamicCast<KProcess*>();
+        ASSERT(process != nullptr);
+
+        return process->DoWorkerTaskImpl(kernel);
+    }
+}
+
+KWorkerTaskManager::KWorkerTaskManager() : m_waiting_thread(1, "KWorkerTaskManager") {}
+
+void KWorkerTaskManager::AddTask(KernelCore& kernel, WorkerType type, KWorkerTask* task) {
+    ASSERT(type <= WorkerType::Count);
+    kernel.WorkerTaskManager().AddTask(kernel, task);
+}
+
+void KWorkerTaskManager::AddTask(KernelCore& kernel, KWorkerTask* task) {
+    KScopedSchedulerLock sl(kernel);
+    m_waiting_thread.QueueWork([&kernel, task]() {
+        task->DoWorkerTask(kernel);
+    });
+}
+
+}

@@ -1,0 +1,42 @@
+
+
+#pragma once
+
+#include <string>
+
+#include "core/hle_kernel/k_auto_object.h"
+#include "core/hle_kernel/slab_helpers.h"
+#include "common/result.h"
+
+namespace Kernel {
+
+class KernelCore;
+class KSession;
+
+class KClientSession final : public KAutoObject {
+    KERNEL_AUTOOBJECT_TRAITS(KClientSession, KAutoObject);
+
+public:
+    explicit KClientSession(KernelCore& kernel);
+    ~KClientSession() override;
+
+    void Initialize(KSession* parent) {
+        m_parent = parent;
+    }
+
+    void Destroy(KernelCore& kernel) override;
+
+    KSession* GetParent() const {
+        return m_parent;
+    }
+
+    Result SendSyncRequest(KernelCore& kernel, uintptr_t address, size_t size);
+    Result SendAsyncRequest(KernelCore& kernel, KEvent* event, uintptr_t address, size_t size);
+
+    void OnServerClosed();
+
+private:
+    KSession* m_parent{};
+};
+
+}

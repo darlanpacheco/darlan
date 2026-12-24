@@ -13,7 +13,7 @@
 #include "common/common_funcs.h"
 #include "common/common_types.h"
 #include "core/file_sys/control_metadata.h"
-#include "core/file_sys/vfs/vfs.h"
+#include "core/file_sys_vfs/vfs.h"
 
 namespace Core {
 class System;

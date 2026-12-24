@@ -1,0 +1,26 @@
+
+
+#pragma once
+
+#include "core/hle_service/cmif_types.h"
+#include "core/hle_service/service.h"
+
+namespace Service::AM {
+
+class IApplicationAccessor;
+struct Applet;
+class WindowSystem;
+
+class IApplicationCreator final : public ServiceFramework<IApplicationCreator> {
+public:
+    explicit IApplicationCreator(Core::System& system_, WindowSystem& window_system);
+    ~IApplicationCreator() override;
+
+private:
+    Result CreateApplication(Out<SharedPointer<IApplicationAccessor>>, u64 application_id);
+    Result CreateSystemApplication(Out<SharedPointer<IApplicationAccessor>>, u64 application_id);
+
+    WindowSystem& m_window_system;
+};
+
+}

@@ -3,7 +3,7 @@
 #include "core/arm/arm_interface.h"
 #include "core/arm/debug.h"
 #include "core/core.h"
-#include "core/hle/kernel/k_process.h"
+#include "core/hle_kernel/k_process.h"
 
 namespace Core {
 

@@ -4,7 +4,7 @@
 #include <bitset>
 #include <cstddef>
 
-#include "shader_recompiler/frontend/ir/attribute.h"
+#include "shader_recompiler/frontend_ir/attribute.h"
 
 namespace Shader {
 

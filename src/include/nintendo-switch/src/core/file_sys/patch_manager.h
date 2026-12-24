@@ -8,7 +8,7 @@
 #include <string>
 #include "common/common_types.h"
 #include "core/file_sys/nca_metadata.h"
-#include "core/file_sys/vfs/vfs_types.h"
+#include "core/file_sys_vfs/vfs_types.h"
 #include "core/memory/cheat_parser.h"
 
 namespace Core {

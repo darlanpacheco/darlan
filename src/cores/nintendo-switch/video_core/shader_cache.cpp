@@ -6,7 +6,7 @@
 #include <boost/container/small_vector.hpp>
 
 #include "common/assert.h"
-#include "shader_recompiler/frontend/maxwell/control_flow.h"
+#include "shader_recompiler/frontend_maxwell/control_flow.h"
 #include "shader_recompiler/object_pool.h"
 #include "video_core/control/channel_state.h"
 #include "video_core/dirty_flags.h"

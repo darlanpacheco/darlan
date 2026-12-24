@@ -3,7 +3,7 @@
 #pragma once
 
 #include <memory>
-#include "core/file_sys/vfs/vfs_types.h"
+#include "core/file_sys_vfs/vfs_types.h"
 #include "common/result.h"
 
 namespace FileSys {

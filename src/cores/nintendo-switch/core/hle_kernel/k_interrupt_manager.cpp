@@ -1,0 +1,38 @@
+
+
+#include "core/hle_kernel/k_interrupt_manager.h"
+#include "core/hle_kernel/k_process.h"
+#include "core/hle_kernel/k_scheduler.h"
+#include "core/hle_kernel/k_thread.h"
+#include "core/hle_kernel/kernel.h"
+#include "core/hle_kernel/physical_core.h"
+
+namespace Kernel::KInterruptManager {
+
+void HandleInterrupt(KernelCore& kernel, s32 core_id) {
+    kernel.PhysicalCore(core_id).ClearInterrupt();
+
+    auto& current_thread = GetCurrentThread(kernel);
+
+    if (auto* process = GetCurrentProcessPointer(kernel); process) {
+        if (current_thread.GetUserDisableCount(kernel) && !process->GetPinnedThread(core_id)) {
+            KScopedSchedulerLock sl{kernel};
+
+            process->PinCurrentThread(kernel);
+
+            GetCurrentThread(kernel).SetInterruptFlag(kernel);
+        }
+    }
+
+    kernel.CurrentScheduler()->RequestScheduleOnInterrupt(kernel);
+}
+
+void SendInterProcessorInterrupt(KernelCore& kernel, u64 core_mask) {
+    for (std::size_t core_id = 0; core_id < Core::Hardware::NUM_CPU_CORES; ++core_id) {
+        if (core_mask & (1ULL << core_id)) {
+            kernel.PhysicalCore(core_id).Interrupt();
+        }
+    }
+}
+
+}

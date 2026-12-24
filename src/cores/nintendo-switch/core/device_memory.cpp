@@ -1,6 +1,6 @@
 
 #include "core/device_memory.h"
-#include "core/hle/kernel/board/nintendo/nx/k_system_control.h"
+#include "core/hle_kernel_board_nintendo_nx/k_system_control.h"
 
 namespace Core {
 

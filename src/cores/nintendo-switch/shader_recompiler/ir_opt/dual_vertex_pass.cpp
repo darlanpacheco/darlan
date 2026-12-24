@@ -1,5 +1,5 @@
 
-#include "shader_recompiler/frontend/ir/ir_emitter.h"
+#include "shader_recompiler/frontend_ir/ir_emitter.h"
 #include "shader_recompiler/ir_opt/passes.h"
 
 namespace Shader::Optimization {

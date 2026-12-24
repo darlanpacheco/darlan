@@ -5,9 +5,9 @@
 #include "common/random.h"
 #include "core/file_sys/kernel_executable.h"
 #include "core/file_sys/program_metadata.h"
-#include "core/hle/kernel/code_set.h"
-#include "core/hle/kernel/k_page_table.h"
-#include "core/hle/kernel/k_process.h"
+#include "core/hle_kernel/code_set.h"
+#include "core/hle_kernel/k_page_table.h"
+#include "core/hle_kernel/k_process.h"
 #include "core/loader/kip.h"
 #include "core/memory.h"
 

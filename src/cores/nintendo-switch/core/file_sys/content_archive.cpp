@@ -12,12 +12,12 @@
 #include "core/crypto/key_manager.h"
 #include "core/file_sys/content_archive.h"
 #include "core/file_sys/partition_filesystem.h"
-#include "core/file_sys/vfs/vfs_offset.h"
+#include "core/file_sys_vfs/vfs_offset.h"
 #include "core/loader/loader.h"
 
-#include "core/file_sys/fssystem/fssystem_compression_configuration.h"
-#include "core/file_sys/fssystem/fssystem_crypto_configuration.h"
-#include "core/file_sys/fssystem/fssystem_nca_file_system_driver.h"
+#include "core/file_sys_fssystem/fssystem_compression_configuration.h"
+#include "core/file_sys_fssystem/fssystem_crypto_configuration.h"
+#include "core/file_sys_fssystem/fssystem_nca_file_system_driver.h"
 
 namespace FileSys {
 

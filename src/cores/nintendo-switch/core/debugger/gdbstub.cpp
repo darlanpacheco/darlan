@@ -20,9 +20,9 @@
 #include "core/core.h"
 #include "core/debugger/gdbstub.h"
 #include "core/debugger/gdbstub_arch.h"
-#include "core/hle/kernel/k_page_table.h"
-#include "core/hle/kernel/k_process.h"
-#include "core/hle/kernel/k_thread.h"
+#include "core/hle_kernel/k_page_table.h"
+#include "core/hle_kernel/k_process.h"
+#include "core/hle_kernel/k_thread.h"
 #include "core/loader/loader.h"
 #include "core/memory.h"
 

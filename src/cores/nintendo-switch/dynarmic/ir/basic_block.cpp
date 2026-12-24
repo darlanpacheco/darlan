@@ -9,8 +9,8 @@
 
 #include <format>
 #include "common/assert.h"
-#include "dynarmic/frontend/A32/a32_types.h"
-#include "dynarmic/frontend/A64/a64_types.h"
+#include "dynarmic/frontend_A32/a32_types.h"
+#include "dynarmic/frontend_A64/a64_types.h"
 #include "dynarmic/ir/cond.h"
 #include "dynarmic/ir/opcodes.h"
 

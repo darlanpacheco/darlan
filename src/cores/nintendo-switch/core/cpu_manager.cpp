@@ -7,11 +7,11 @@
 #include "core/core.h"
 #include "core/core_timing.h"
 #include "core/cpu_manager.h"
-#include "core/hle/kernel/k_interrupt_manager.h"
-#include "core/hle/kernel/k_scheduler.h"
-#include "core/hle/kernel/k_thread.h"
-#include "core/hle/kernel/kernel.h"
-#include "core/hle/kernel/physical_core.h"
+#include "core/hle_kernel/k_interrupt_manager.h"
+#include "core/hle_kernel/k_scheduler.h"
+#include "core/hle_kernel/k_thread.h"
+#include "core/hle_kernel/kernel.h"
+#include "core/hle_kernel/physical_core.h"
 #include "video_core/gpu.h"
 
 namespace Core {

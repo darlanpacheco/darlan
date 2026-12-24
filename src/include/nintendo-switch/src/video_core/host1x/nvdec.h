@@ -8,10 +8,10 @@
 
 #include "common/common_types.h"
 #include "video_core/cdma_pusher.h"
-#include "video_core/host1x/codecs/decoder.h"
-#include "video_core/host1x/codecs/h264.h"
-#include "video_core/host1x/codecs/vp8.h"
-#include "video_core/host1x/codecs/vp9.h"
+#include "video_core/host1x_codecs/decoder.h"
+#include "video_core/host1x_codecs/h264.h"
+#include "video_core/host1x_codecs/vp8.h"
+#include "video_core/host1x_codecs/vp9.h"
 
 namespace Tegra {
 

@@ -4,8 +4,8 @@
 
 #include <optional>
 
-#include "audio_core/adsp/apps/audio_renderer/audio_renderer.h"
-#include "audio_core/adsp/apps/opus/opus_decoder.h"
+#include "audio_core/adsp_apps_audio_renderer/audio_renderer.h"
+#include "audio_core/adsp_apps_opus/opus_decoder.h"
 #include "audio_core/host.h"
 #include "common/common_types.h"
 

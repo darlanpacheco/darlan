@@ -1,0 +1,64 @@
+
+
+#pragma once
+
+#include "common/common_types.h"
+#include "common/vector_math.h"
+#include "common/typed_address.h"
+#include "core/hle_service_hid_resources/controller_base.h"
+#include "core/hle_service_hid_resources/ring_lifo.h"
+
+namespace Kernel {
+class KProcess;
+}
+
+namespace Core {
+class System;
+}
+
+namespace Core::HID {
+class EmulatedConsole;
+}
+
+namespace Service::HID {
+class SevenSixAxis final : public ControllerBase {
+public:
+    explicit SevenSixAxis(Core::System& system_);
+    ~SevenSixAxis() override;
+
+    void OnInit() override;
+
+    void OnRelease() override;
+
+    void OnUpdate(const Core::Timing::CoreTiming& core_timing) override;
+
+    void SetTransferMemoryAddress(Common::ProcessAddress t_mem, Kernel::KProcess* owner);
+
+    void ResetTimestamp();
+
+private:
+    struct SevenSixAxisState {
+        INSERT_PADDING_WORDS(2);
+        u64 timestamp{};
+        u64 sampling_number{};
+        u64 unknown{};
+        Common::Vec<f32, 3> accel{};
+        Common::Vec<f32, 3> gyro{};
+        Common::Vec<f32, 4> quaternion{};
+    };
+    static_assert(sizeof(SevenSixAxisState) == 0x48, "SevenSixAxisState is an invalid size");
+
+    Lifo<SevenSixAxisState, 0x21> seven_sixaxis_lifo{};
+    static_assert(sizeof(seven_sixaxis_lifo) == 0xA70, "SevenSixAxisState is an invalid size");
+
+    u64 last_saved_timestamp{};
+    u64 last_global_timestamp{};
+
+    SevenSixAxisState next_seven_sixaxis_state{};
+    Common::ProcessAddress transfer_memory{};
+    Kernel::KProcess* transfer_memory_owner{};
+    Core::HID::EmulatedConsole* console = nullptr;
+
+    Core::System& system;
+};
+}

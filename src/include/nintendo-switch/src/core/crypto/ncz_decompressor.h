@@ -3,7 +3,7 @@
 
 #include <string_view>
 
-#include "core/file_sys/vfs/vfs_types.h"
+#include "core/file_sys_vfs/vfs_types.h"
 
 namespace Core::Crypto {
 

@@ -1,0 +1,35 @@
+
+
+#pragma once
+
+#include "core/hle_service_am_service/storage.h"
+#include "core/hle_service_am/am_types.h"
+#include "core/hle_service/cmif_types.h"
+#include "core/hle_service/service.h"
+
+namespace Service::AM {
+
+struct Applet;
+class ILibraryAppletAccessor;
+
+class IProcessWindingController final : public ServiceFramework<IProcessWindingController> {
+public:
+    explicit IProcessWindingController(Core::System& system_, std::shared_ptr<Applet> applet_);
+    ~IProcessWindingController() override;
+
+private:
+    Result GetLaunchReason(Out<AppletProcessLaunchReason> out_launch_reason);
+    Result OpenCallingLibraryApplet(
+        Out<SharedPointer<ILibraryAppletAccessor>> out_calling_library_applet);
+    Result PushContext(SharedPointer<IStorage> in_context);
+    Result PopContext(Out<SharedPointer<IStorage>> out_context);
+    Result CancelWindingReservation();
+    Result WindAndDoReserved();
+    Result ReserveToStartAndWaitAndUnwindThis(
+        SharedPointer<ILibraryAppletAccessor> reserved_applet_accessor);
+    Result ReserveToStartAndWait(SharedPointer<ILibraryAppletAccessor> reserved_applet_accessor);
+
+    const std::shared_ptr<Applet> m_applet;
+};
+
+}

@@ -3,9 +3,9 @@
 
 #include <span>
 
-#include "audio_core/renderer/behavior/behavior_info.h"
-#include "audio_core/renderer/memory/memory_pool_info.h"
-#include "audio_core/renderer/upsampler/upsampler_manager.h"
+#include "audio_core/renderer_behavior/behavior_info.h"
+#include "audio_core/renderer_memory/memory_pool_info.h"
+#include "audio_core/renderer_upsampler/upsampler_manager.h"
 #include "common/common_types.h"
 
 namespace AudioCore {

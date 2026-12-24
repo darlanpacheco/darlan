@@ -9,7 +9,7 @@
 #include "shader_recompiler/program_header.h"
 #include "shader_recompiler/shader_info.h"
 #include "shader_recompiler/stage.h"
-#include "shader_recompiler/frontend/ir/value.h"
+#include "shader_recompiler/frontend_ir/value.h"
 
 namespace Shader::IR {
 class Inst;

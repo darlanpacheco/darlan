@@ -2,10 +2,10 @@
 
 #include "common/settings.h"
 #include "shader_recompiler/environment.h"
-#include "shader_recompiler/frontend/ir/ir_emitter.h"
-#include "shader_recompiler/frontend/ir/modifiers.h"
-#include "shader_recompiler/frontend/ir/program.h"
-#include "shader_recompiler/frontend/ir/value.h"
+#include "shader_recompiler/frontend_ir/ir_emitter.h"
+#include "shader_recompiler/frontend_ir/modifiers.h"
+#include "shader_recompiler/frontend_ir/program.h"
+#include "shader_recompiler/frontend_ir/value.h"
 #include "shader_recompiler/ir_opt/passes.h"
 #include "shader_recompiler/shader_info.h"
 

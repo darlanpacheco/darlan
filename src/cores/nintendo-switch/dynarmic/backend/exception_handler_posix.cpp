@@ -22,7 +22,7 @@
 #include "dynarmic/backend/exception_handler.h"
 #include "dynarmic/common/context.h"
 #if defined(ARCHITECTURE_x86_64)
-#    include "dynarmic/backend/x64/block_of_code.h"
+#    include "dynarmic/backend_x64/block_of_code.h"
 #elif defined(ARCHITECTURE_arm64)
 #    include <oaknut/code_block.hpp>
 #    include "dynarmic/backend/arm64/abi.h"

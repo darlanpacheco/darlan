@@ -3,7 +3,7 @@
 #include "common/assert.h"
 #include "common/logging.h"
 #include "video_core/engines/fermi_2d.h"
-#include "video_core/engines/sw_blitter/blitter.h"
+#include "video_core/engines_sw_blitter/blitter.h"
 #include "video_core/host.h"
 #include "video_core/memory_manager.h"
 #include "video_core/rasterizer_interface.h"

@@ -10,9 +10,9 @@
 
 #include "common/settings.h"
 #include "shader_recompiler/environment.h"
-#include "shader_recompiler/frontend/ir/basic_block.h"
-#include "shader_recompiler/frontend/ir/breadth_first_search.h"
-#include "shader_recompiler/frontend/ir/ir_emitter.h"
+#include "shader_recompiler/frontend_ir/basic_block.h"
+#include "shader_recompiler/frontend_ir/breadth_first_search.h"
+#include "shader_recompiler/frontend_ir/ir_emitter.h"
 #include "shader_recompiler/host_translate_info.h"
 #include "shader_recompiler/ir_opt/passes.h"
 #include "shader_recompiler/shader_info.h"

@@ -1,7 +1,7 @@
 
 #pragma once
 
-#include "core/file_sys/vfs/vfs.h"
+#include "core/file_sys_vfs/vfs.h"
 
 namespace FileSys {
 

@@ -1,0 +1,49 @@
+
+
+#include "core/hle_service_hid_resources_touch_screen/gesture.h"
+#include "core/hle_service_hid_resources_touch_screen/touch_screen_resource.h"
+
+namespace Service::HID {
+
+Gesture::Gesture(std::shared_ptr<TouchResource> resource) : touch_resource{resource} {}
+
+Gesture::~Gesture() = default;
+
+Result Gesture::Activate() {
+    std::scoped_lock lock{mutex};
+
+    Result result = ResultSuccess;
+    if (result.IsError()) {
+        return result;
+    }
+
+    result = touch_resource->ActivateGesture();
+
+    if (result.IsError()) {
+    }
+
+    return result;
+}
+
+Result Gesture::Activate(u64 aruid, u32 basic_gesture_id) {
+    std::scoped_lock lock{mutex};
+    return touch_resource->ActivateGesture(aruid, basic_gesture_id);
+}
+
+Result Gesture::Deactivate() {
+    std::scoped_lock lock{mutex};
+    const auto result = touch_resource->DeactivateGesture();
+
+    if (result.IsError()) {
+        return result;
+    }
+
+    return ResultSuccess;
+}
+
+Result Gesture::IsActive(bool& out_is_active) const {
+    out_is_active = touch_resource->IsGestureActive();
+    return ResultSuccess;
+}
+
+}

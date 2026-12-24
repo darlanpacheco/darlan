@@ -22,7 +22,7 @@
 #include "core/file_sys/registered_cache.h"
 #include "core/file_sys/romfs.h"
 #include "core/file_sys/submission_package.h"
-#include "core/file_sys/vfs/vfs_concat.h"
+#include "core/file_sys_vfs/vfs_concat.h"
 #include "core/loader/loader.h"
 
 namespace FileSys {

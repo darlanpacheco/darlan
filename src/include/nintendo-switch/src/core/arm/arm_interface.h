@@ -12,7 +12,7 @@
 #include "common/common_types.h"
 #include "core/hardware_properties.h"
 
-#include "core/hle/kernel/svc_types.h"
+#include "core/hle_kernel/svc_types.h"
 
 namespace Common {
 struct PageTable;

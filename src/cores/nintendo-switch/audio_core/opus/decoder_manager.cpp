@@ -1,6 +1,6 @@
 
 
-#include "audio_core/adsp/apps/opus/opus_decoder.h"
+#include "audio_core/adsp_apps_opus/opus_decoder.h"
 #include "audio_core/host.h"
 #include "audio_core/opus/decoder_manager.h"
 #include "common/alignment.h"

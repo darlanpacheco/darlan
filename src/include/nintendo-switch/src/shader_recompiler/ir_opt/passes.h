@@ -3,7 +3,7 @@
 #pragma once
 
 #include "shader_recompiler/environment.h"
-#include "shader_recompiler/frontend/ir/program.h"
+#include "shader_recompiler/frontend_ir/program.h"
 
 namespace Shader {
 struct HostTranslateInfo;
