@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <algorithm>
 #include <deque>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -19,6 +20,7 @@
 #include "xenia/apu/audio_driver.h"
 #include "xenia/apu/audio_system.h"
 #include "xenia/base/byte_order.h"
+#include "xenia/base/clock.h"
 #include "xenia/hid/input.h"
 #include "xenia/hid/input_driver.h"
 #include "xenia/base/cvar.h"
@@ -32,6 +34,7 @@
 #include "xenia/ui/file_picker.h"
 #include "xenia/ui/menu_item.h"
 #include "xenia/ui/presenter.h"
+#include "xenia/ui/virtual_key.h"
 #include "xenia/ui/window.h"
 
 DECLARE_path(log_file);
@@ -65,30 +68,38 @@ std::atomic<uint32_t> pad_buttons[kPads];
 std::atomic<uint32_t> pad_stick_right[kPads];
 std::atomic<uint32_t> pad_count{1};
 
-// Audio the guest mixer produced, stereo signed 16-bit at 48000 Hz, waiting
-// for core_get_audio. At most 200 ms are kept.
 std::mutex audio_mutex;
-std::deque<int16_t> audio_queue;
+std::deque<float> audio_mix;
+uint64_t audio_mix_start = 0;
+std::map<const void*, uint64_t> audio_cursors;
 std::vector<int16_t> audio_out;
 constexpr size_t kAudioQueueMax = 48000 / 5 * 2;
+constexpr size_t kAudioLagMax = 1024 * 2;
 
 int16_t ToPcm(float value) {
   value = std::clamp(value, -1.0f, 1.0f);
   return static_cast<int16_t>(value * 32767.0f);
 }
 
-void PushAudio(const std::vector<int16_t>& stereo) {
+void PushAudio(const void* client, const std::vector<float>& stereo) {
   std::lock_guard<std::mutex> lock(audio_mutex);
-  audio_queue.insert(audio_queue.end(), stereo.begin(), stereo.end());
-  if (audio_queue.size() > kAudioQueueMax) {
-    audio_queue.erase(audio_queue.begin(),
-                      audio_queue.end() - kAudioQueueMax);
+  uint64_t& cursor = audio_cursors[client];
+  cursor = std::max(cursor, audio_mix_start);
+  const size_t offset = cursor - audio_mix_start;
+  if (audio_mix.size() < offset + stereo.size()) {
+    audio_mix.resize(offset + stereo.size(), 0.0f);
+  }
+  for (size_t i = 0; i < stereo.size(); i++) {
+    audio_mix[offset + i] += stereo[i];
+  }
+  cursor += stereo.size();
+  if (audio_mix.size() > kAudioQueueMax) {
+    const size_t excess = audio_mix.size() - kAudioQueueMax;
+    audio_mix.erase(audio_mix.begin(), audio_mix.begin() + excess);
+    audio_mix_start += excess;
   }
 }
 
-// Takes the guest frame (six big-endian channels one after the other, six
-// interleaved little-endian channels, or two interleaved) and queues stereo
-// at 48000 Hz.
 class HostAudioDriver final : public xe::apu::AudioDriver {
  public:
   HostAudioDriver(xe::threading::Semaphore* semaphore, uint32_t frequency,
@@ -98,14 +109,17 @@ class HostAudioDriver final : public xe::apu::AudioDriver {
         channels_(channels),
         big_endian_sequential_(big_endian_sequential),
         channel_samples_(channels == 2 ? 768 : 256) {}
-  ~HostAudioDriver() override = default;
+  ~HostAudioDriver() override {
+    std::lock_guard<std::mutex> lock(audio_mutex);
+    audio_cursors.erase(this);
+  }
 
   bool Initialize() override { return true; }
   void Shutdown() override {}
   void SetVolume(float volume) override { volume_ = volume; }
 
   void SubmitFrame(float* samples) override {
-    std::vector<int16_t> stereo;
+    std::vector<float> stereo;
     stereo.reserve(channel_samples_ * 2);
     for (uint32_t i = 0; i < channel_samples_; i++) {
       float ch[6] = {};
@@ -124,27 +138,27 @@ class HostAudioDriver final : public xe::apu::AudioDriver {
       // Front pair at unity, center and surround at -3 dB, LFE at -6 dB.
       float left = ch[0] + 0.707106781f * (ch[2] + ch[4]) + 0.5f * ch[3];
       float right = ch[1] + 0.707106781f * (ch[2] + ch[5]) + 0.5f * ch[3];
-      stereo.push_back(ToPcm(left * volume_));
-      stereo.push_back(ToPcm(right * volume_));
+      stereo.push_back(left * volume_);
+      stereo.push_back(right * volume_);
     }
     if (frequency_ != 48000) {
       // Linear resample to the rate of the Core API.
       size_t in_frames = stereo.size() / 2;
       size_t out_frames = in_frames * 48000 / frequency_;
-      std::vector<int16_t> resampled(out_frames * 2);
+      std::vector<float> resampled(out_frames * 2);
       for (size_t o = 0; o < out_frames; o++) {
         double position = double(o) * frequency_ / 48000.0;
         size_t a = std::min(size_t(position), in_frames - 1);
         size_t b = std::min(a + 1, in_frames - 1);
         double t = position - double(a);
         for (int c = 0; c < 2; c++) {
-          resampled[o * 2 + c] = static_cast<int16_t>(
+          resampled[o * 2 + c] = static_cast<float>(
               stereo[a * 2 + c] * (1.0 - t) + stereo[b * 2 + c] * t);
         }
       }
       stereo.swap(resampled);
     }
-    PushAudio(stereo);
+    PushAudio(this, stereo);
     if (semaphore_) {
       semaphore_->Release(1, nullptr);
     }
@@ -182,7 +196,57 @@ class HostAudioSystem final : public xe::apu::AudioSystem {
   }
 };
 
-// One Xbox 360 pad in slot 0, fed by the Core API button mask.
+constexpr uint64_t kKeyRepeatDelay = 400;
+constexpr uint64_t kKeyRepeatRate = 100;
+constexpr int kThumbThreshold = 0x4E00;
+constexpr int kTriggerThreshold = 0x1F;
+
+enum class RepeatState { Idle, Waiting, Repeating };
+
+struct KeystrokeState {
+  uint64_t buttons = 0;
+  RepeatState repeat_state = RepeatState::Idle;
+  uint8_t repeat_index = 0;
+  uint64_t repeat_time = 0;
+};
+
+uint64_t AnalogToKeyfield(const xe::hid::X_INPUT_GAMEPAD& gamepad) {
+  uint64_t f = 0;
+  f |= uint64_t(uint8_t(gamepad.left_trigger) > kTriggerThreshold) << 16;
+  f |= uint64_t(uint8_t(gamepad.right_trigger) > kTriggerThreshold) << 17;
+  int thumb_x = int16_t(gamepad.thumb_lx);
+  int thumb_y = int16_t(gamepad.thumb_ly);
+  for (size_t i = 0; i <= 8; i += 8) {
+    uint64_t u = thumb_y > kThumbThreshold;
+    uint64_t d = thumb_y < ~kThumbThreshold;
+    uint64_t r = thumb_x > kThumbThreshold;
+    uint64_t l = thumb_x < ~kThumbThreshold;
+    if (u && l) {
+      u = l = 0;
+      f |= uint64_t(1) << (22 + i);
+    }
+    if (u && r) {
+      u = r = 0;
+      f |= uint64_t(1) << (23 + i);
+    }
+    if (d && r) {
+      d = r = 0;
+      f |= uint64_t(1) << (24 + i);
+    }
+    if (d && l) {
+      d = l = 0;
+      f |= uint64_t(1) << (25 + i);
+    }
+    f |= u << (18 + i);
+    f |= d << (19 + i);
+    f |= r << (20 + i);
+    f |= l << (21 + i);
+    thumb_x = int16_t(gamepad.thumb_rx);
+    thumb_y = int16_t(gamepad.thumb_ry);
+  }
+  return f;
+}
+
 class HostInputDriver final : public xe::hid::InputDriver {
  public:
   HostInputDriver(xe::ui::Window* window, size_t window_z_order)
@@ -266,8 +330,94 @@ class HostInputDriver final : public xe::hid::InputDriver {
                         xe::hid::X_INPUT_VIBRATION* vibration) override {
     return X_ERROR_SUCCESS;
   }
-  xe::X_RESULT GetKeystroke(uint32_t user_index, uint32_t flags,
+  xe::X_RESULT GetKeystroke(uint32_t users, uint32_t flags,
                             xe::hid::X_INPUT_KEYSTROKE* keystroke) override {
+    using Key = xe::ui::VirtualKey;
+    static constexpr Key keys[] = {
+        Key::kXInputPadDpadUp,          Key::kXInputPadDpadDown,
+        Key::kXInputPadDpadLeft,        Key::kXInputPadDpadRight,
+        Key::kXInputPadStart,           Key::kXInputPadBack,
+        Key::kXInputPadLThumbPress,     Key::kXInputPadRThumbPress,
+        Key::kXInputPadLShoulder,       Key::kXInputPadRShoulder,
+        Key::kXInputPadGuide,           Key::kNone,
+        Key::kXInputPadA,               Key::kXInputPadB,
+        Key::kXInputPadX,               Key::kXInputPadY,
+        Key::kXInputPadLTrigger,        Key::kXInputPadRTrigger,
+        Key::kXInputPadLThumbUp,        Key::kXInputPadLThumbDown,
+        Key::kXInputPadLThumbRight,     Key::kXInputPadLThumbLeft,
+        Key::kXInputPadLThumbUpLeft,    Key::kXInputPadLThumbUpRight,
+        Key::kXInputPadLThumbDownRight, Key::kXInputPadLThumbDownLeft,
+        Key::kXInputPadRThumbUp,        Key::kXInputPadRThumbDown,
+        Key::kXInputPadRThumbRight,     Key::kXInputPadRThumbLeft,
+        Key::kXInputPadRThumbUpLeft,    Key::kXInputPadRThumbUpRight,
+        Key::kXInputPadRThumbDownRight, Key::kXInputPadRThumbDownLeft,
+    };
+    const bool user_any = users == xe::XUserIndexAny;
+    if ((users >= kPads && !user_any) || !keystroke) {
+      return X_ERROR_BAD_ARGUMENTS;
+    }
+    std::lock_guard<std::mutex> lock(keystroke_mutex_);
+    for (uint32_t user = user_any ? 0 : users;
+         user < (user_any ? kPads : users + 1); user++) {
+      xe::hid::X_INPUT_STATE state = {};
+      if (GetState(user, &state) != X_ERROR_SUCCESS) {
+        if (user_any) {
+          continue;
+        }
+        return X_ERROR_DEVICE_NOT_CONNECTED;
+      }
+      const uint64_t current =
+          uint16_t(state.gamepad.buttons) | AnalogToKeyfield(state.gamepad);
+      KeystrokeState& last = keystroke_states_[user];
+      const uint64_t now = xe::Clock::QueryGuestUptimeMillis();
+      auto emit = [&](Key key, uint16_t key_flags) {
+        keystroke->virtual_key = uint16_t(key);
+        keystroke->unicode = 0;
+        keystroke->user_index = static_cast<uint8_t>(user);
+        keystroke->hid_code = 0;
+        keystroke->flags = key_flags;
+        return X_ERROR_SUCCESS;
+      };
+
+      const bool repeat_held = (current >> last.repeat_index) & 1;
+      if (repeat_held && last.repeat_state == RepeatState::Waiting &&
+          last.repeat_time + kKeyRepeatDelay < now) {
+        last.repeat_state = RepeatState::Repeating;
+      }
+      if (repeat_held && last.repeat_state == RepeatState::Repeating &&
+          last.repeat_time + kKeyRepeatRate < now) {
+        last.repeat_time = now;
+        return emit(keys[last.repeat_index],
+                    xe::hid::X_INPUT_KEYSTROKE_KEYDOWN |
+                        xe::hid::X_INPUT_KEYSTROKE_REPEAT);
+      }
+
+      const uint64_t changed = current ^ last.buttons;
+      if (!changed) {
+        continue;
+      }
+      for (int pass = 0; pass < 2; pass++) {
+        const bool release = pass == 0;
+        for (uint8_t i = 0; i < std::size(keys); i++) {
+          const uint64_t button = uint64_t(1) << i;
+          const bool pressed = current & button;
+          if (!(changed & button) || keys[i] == Key::kNone ||
+              pressed == release) {
+            continue;
+          }
+          if (release) {
+            last.buttons &= ~button;
+            last.repeat_state = RepeatState::Idle;
+            return emit(keys[i], xe::hid::X_INPUT_KEYSTROKE_KEYUP);
+          }
+          last.buttons |= button;
+          last.repeat_state = RepeatState::Waiting;
+          last.repeat_index = i;
+          last.repeat_time = now;
+          return emit(keys[i], xe::hid::X_INPUT_KEYSTROKE_KEYDOWN);
+        }
+      }
+    }
     return X_ERROR_EMPTY;
   }
   xe::hid::InputType GetInputType() const override {
@@ -289,6 +439,8 @@ class HostInputDriver final : public xe::hid::InputDriver {
  private:
   uint32_t last_signature_[kPads] = {};
   uint32_t packet_[kPads] = {};
+  std::mutex keystroke_mutex_;
+  KeystrokeState keystroke_states_[kPads];
 };
 
 
@@ -463,8 +615,20 @@ extern "C" void xenia_set_players(uint32_t count) {
 
 extern "C" const int16_t* xenia_get_audio(uint32_t* frames) {
   std::lock_guard<std::mutex> lock(audio_mutex);
-  audio_out.assign(audio_queue.begin(), audio_queue.end());
-  audio_queue.clear();
+  size_t ready = audio_mix.size();
+  for (const auto& [client, cursor] : audio_cursors) {
+    const size_t written =
+        cursor > audio_mix_start ? cursor - audio_mix_start : 0;
+    if (audio_mix.size() - written <= kAudioLagMax) {
+      ready = std::min(ready, written);
+    }
+  }
+  audio_out.resize(ready);
+  for (size_t i = 0; i < ready; i++) {
+    audio_out[i] = ToPcm(audio_mix[i]);
+  }
+  audio_mix.erase(audio_mix.begin(), audio_mix.begin() + ready);
+  audio_mix_start += ready;
   *frames = static_cast<uint32_t>(audio_out.size() / 2);
   return audio_out.data();
 }
