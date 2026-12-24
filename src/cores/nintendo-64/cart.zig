@@ -213,6 +213,8 @@ fn rom_dma_read(_: u32, _: u32, _: u32) u32 {
 }
 
 fn rom_dma_write(dram_address: u32, cart_address: u32, length: u32) u32 {
+    defer invalidate_code(dram_address, length);
+
     const base = cart_address & ROM_ADDRESS_MASK;
     var available: u32 = 0;
 
@@ -235,6 +237,11 @@ fn rom_dma_write(dram_address: u32, cart_address: u32, length: u32) u32 {
     }
 
     return (length / 8) + si.random_delay();
+}
+
+fn invalidate_code(dram_address: u32, length: u32) void {
+    cpu.invalidate(0x80000000 +% dram_address, length);
+    cpu.invalidate(0xa0000000 +% dram_address, length);
 }
 
 fn sram_dma_read(dram_address: u32, cart_address: u32, length: u32) u32 {

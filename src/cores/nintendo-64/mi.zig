@@ -97,7 +97,7 @@ pub fn write_regs(address: u32, value: u32, mask: u32) void {
             cpu.interrupt.check_interrupt(cpu.CP0_CAUSE_IP2, pending());
             cpu.cp0_update_count();
 
-            if (cpu.cycle_count >= 0) {
+            if (cpu.cycle_count.* >= 0) {
                 cpu.interrupt.gen_interrupt();
             }
         },

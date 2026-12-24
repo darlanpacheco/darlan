@@ -88,8 +88,8 @@ fn clear_queue() void {
 fn before_event(event_a: u32, event_b: u32) bool {
     var count = r4300.cp0_regs[r4300.CP0_COUNT_REG];
 
-    if (r4300.cycle_count > 0) {
-        count = count -% @as(u32, @intCast(r4300.cycle_count));
+    if (r4300.cycle_count.* > 0) {
+        count = count -% @as(u32, @intCast(r4300.cycle_count.*));
     }
 
     return (event_a -% count) < (event_b -% count);
@@ -178,7 +178,7 @@ pub fn add_event_count(event_type: u32, count: u32) void {
     }
 
     r4300.next_interrupt = node_count[first];
-    r4300.cycle_count = signed_difference(r4300.cp0_regs[r4300.CP0_COUNT_REG], node_count[first]);
+    r4300.cycle_count.* = signed_difference(r4300.cp0_regs[r4300.CP0_COUNT_REG], node_count[first]);
 }
 
 pub fn remove_first_event() void {
@@ -188,10 +188,10 @@ pub fn remove_first_event() void {
 
     if (first != NONE) {
         r4300.next_interrupt = node_count[first];
-        r4300.cycle_count = signed_difference(r4300.cp0_regs[r4300.CP0_COUNT_REG], node_count[first]);
+        r4300.cycle_count.* = signed_difference(r4300.cp0_regs[r4300.CP0_COUNT_REG], node_count[first]);
     } else {
         r4300.next_interrupt = 0;
-        r4300.cycle_count = 0;
+        r4300.cycle_count.* = 0;
     }
 }
 
@@ -245,11 +245,11 @@ pub fn translate_event_queue(base: u32) void {
     add_event_count(SPECIAL_INT, (r4300.cp0_regs[r4300.CP0_COUNT_REG] & 0x80000000) ^ 0x80000000);
 
     r4300.cp0_regs[r4300.CP0_COUNT_REG] = r4300.cp0_regs[r4300.CP0_COUNT_REG] +% r4300.count_per_op;
-    r4300.cycle_count = r4300.cycle_count +% @as(i32, @intCast(r4300.count_per_op));
+    r4300.cycle_count.* = r4300.cycle_count.* +% @as(i32, @intCast(r4300.count_per_op));
     add_event_count(COMPARE_INT, r4300.cp0_regs[r4300.CP0_COMPARE_REG]);
     r4300.cp0_regs[r4300.CP0_COUNT_REG] = r4300.cp0_regs[r4300.CP0_COUNT_REG] -% r4300.count_per_op;
 
-    r4300.cycle_count = signed_difference(r4300.cp0_regs[r4300.CP0_COUNT_REG], node_count[first]);
+    r4300.cycle_count.* = signed_difference(r4300.cp0_regs[r4300.CP0_COUNT_REG], node_count[first]);
 }
 
 pub fn init() void {
@@ -275,7 +275,7 @@ pub fn check_interrupt(cause_ip: u32, set_cause: bool) void {
 
     if (get_event(CHECK_INT) != null) {
         r4300.next_interrupt = node_count[first];
-        r4300.cycle_count = 0;
+        r4300.cycle_count.* = 0;
         return;
     }
 
@@ -288,7 +288,7 @@ pub fn check_interrupt(cause_ip: u32, set_cause: bool) void {
     node_count[event] = r4300.cp0_regs[r4300.CP0_COUNT_REG];
     r4300.next_interrupt = node_count[event];
     node_type[event] = CHECK_INT;
-    r4300.cycle_count = 0;
+    r4300.cycle_count.* = 0;
 
     if (first == NONE) {
         first = event;
@@ -315,10 +315,10 @@ pub fn raise_maskable_interrupt(cause_ip: u32) void {
 
 fn compare_int_handler() void {
     r4300.cp0_regs[r4300.CP0_COUNT_REG] = r4300.cp0_regs[r4300.CP0_COUNT_REG] +% r4300.count_per_op;
-    r4300.cycle_count = r4300.cycle_count +% @as(i32, @intCast(r4300.count_per_op));
+    r4300.cycle_count.* = r4300.cycle_count.* +% @as(i32, @intCast(r4300.count_per_op));
     add_event_count(COMPARE_INT, r4300.cp0_regs[r4300.CP0_COMPARE_REG]);
     r4300.cp0_regs[r4300.CP0_COUNT_REG] = r4300.cp0_regs[r4300.CP0_COUNT_REG] -% r4300.count_per_op;
-    r4300.cycle_count = signed_difference(r4300.cp0_regs[r4300.CP0_COUNT_REG], node_count[first]);
+    r4300.cycle_count.* = signed_difference(r4300.cp0_regs[r4300.CP0_COUNT_REG], node_count[first]);
     raise_maskable_interrupt(r4300.CP0_CAUSE_IP7);
 }
 
@@ -344,23 +344,6 @@ fn call_handler(index: usize) void {
 }
 
 pub fn gen_interrupt() void {
-    if (r4300.skip_jump != 0) {
-        const destination = r4300.skip_jump;
-        r4300.skip_jump = 0;
-
-        if (first != NONE) {
-            r4300.next_interrupt = node_count[first];
-            r4300.cycle_count = signed_difference(r4300.cp0_regs[r4300.CP0_COUNT_REG], node_count[first]);
-        } else {
-            r4300.next_interrupt = 0;
-            r4300.cycle_count = 0;
-        }
-
-        r4300.last_addr = destination;
-        r4300.generic_jump_to(destination);
-        return;
-    }
-
     const event_type = node_type[first];
 
     switch (event_type) {

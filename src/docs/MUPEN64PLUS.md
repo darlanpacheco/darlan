@@ -221,8 +221,11 @@ From `mupen64plus-core` `daae68e2`, `src/device/r4300/new_dynarec`, into `cpu/x8
 4. `x64/linkage_x64.asm` (nasm syntax) as GNU assembly, the memory handlers, interrupts, and the switch from the interpreter.
 Each stage up to 3 is checked by comparing the bytes produced with those of the original C on the same input.
 
-- TODO: stage 4. Stages 1 to 3 are ported (2026-12-24); the core does not use them yet. To close: port
-  `x64/linkage_x64.asm`, the memory handlers, `TLBWI`/`TLBWR`/`ERET`/`SYSCALL` and interrupts, fill `state.links`,
-  `blocks.machine` and `blocks.refill_exception`, and switch the core from the interpreter; the clone is
-  `mupen64plus-core` in the project root.
+Stage 4 is done (2026-12-24): `cpu/x86_64/dynarec/linkage.s` and `runtime.zig`; the CPU state lives in the
+recompiler's `HotState` and the interpreter was removed. Super Mario 64 and both Zeldas run; frame times below are
+uncapped through the frontend, against RetroArch `parallel_n64` (ParaLLEl-RDP, cxd4, its Hacktarux recompiler):
+Mario 11.2 ms against 9.1 ms, Ocarina of Time 7.6 ms against 6.3 ms. Donkey Kong 64 stalls as it did with the
+interpreter. Unlike the original, a TLB page that maps outside RDRAM is not put in `memory_map` (the handlers read it).
+
+- TODO: the frame time is still about 20% above the original.
 

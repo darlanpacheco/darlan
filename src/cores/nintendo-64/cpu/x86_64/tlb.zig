@@ -23,8 +23,8 @@ pub const Entry = struct {
 };
 
 pub var entries: [ENTRY_COUNT]Entry = @splat(.{});
-var lut_read: [PAGE_COUNT]u32 = @splat(0);
-var lut_write: [PAGE_COUNT]u32 = @splat(0);
+pub var lut_read: [PAGE_COUNT]u32 = @splat(0);
+pub var lut_write: [PAGE_COUNT]u32 = @splat(0);
 
 pub fn poweron() void {
     entries = @splat(.{});

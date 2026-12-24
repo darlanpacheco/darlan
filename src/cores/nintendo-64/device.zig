@@ -28,6 +28,10 @@ pub const MM_SI_REGS: u32 = 0x04800000;
 pub const MM_CART_ROM: u32 = 0x10000000;
 pub const MM_PIF_MEM: u32 = 0x1FC00000;
 
+fn frame_ready() bool {
+    return vi.frame_ready;
+}
+
 fn pending() bool {
     return mi.pending();
 }
@@ -57,6 +61,10 @@ pub fn start() void {
         .read_word = memory.read_word,
         .write_word = memory.write_word,
         .interrupt_pending = pending,
+        .frame_ready = frame_ready,
+        .sp_word = rsp.read_mem,
+        .rdram = &rdram.dram,
+        .rom = cart.get_rom(),
     };
 
     cpu.interrupt.handlers[cpu.interrupt.HANDLER_VI] = vi.vertical_interrupt_event;

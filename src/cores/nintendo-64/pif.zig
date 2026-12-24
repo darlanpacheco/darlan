@@ -379,6 +379,4 @@ pub fn boot() void {
     cpu.regs[11] = sign_extend(0xA4000040);
     cpu.regs[29] = sign_extend(0xA4001FF0);
     cpu.regs[31] = sign_extend(0xA4001550);
-
-    cpu.last_addr = 0xA4000040;
 }

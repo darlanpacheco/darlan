@@ -16,8 +16,6 @@ pub const VIDEO_MODE_VULKAN: u32 = 1;
 
 const SAMPLE_RATE: u32 = 44100;
 const AUDIO_FRAMES_MAX: usize = 4096;
-const STEPS_PER_SLICE: usize = 4000;
-const SLICES_PER_FRAME_MAX: usize = 5000;
 
 const BUTTON_A: u32 = 1 << 0;
 const BUTTON_B: u32 = 1 << 1;
@@ -226,15 +224,8 @@ export fn core_run_frame() void {
 
     vi.frame_ready = false;
 
-    for (0..SLICES_PER_FRAME_MAX) |_| {
-        cpu.r4300.run(STEPS_PER_SLICE);
+    cpu.r4300.run();
 
-        if (vi.frame_ready or cpu.r4300.stop) {
-            break;
-        }
-    }
-
-    cpu.r4300.cp1.restore_host();
     renderer.finish_list();
     scanout.run();
     resample_audio();
