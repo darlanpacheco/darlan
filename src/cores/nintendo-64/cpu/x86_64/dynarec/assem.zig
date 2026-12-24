@@ -11,6 +11,9 @@ pub const ESI: i64 = 6;
 pub const EDI: i64 = 7;
 pub const HOST_REGS: i64 = 8;
 pub const HOST_TEMPREG: i64 = 15;
+pub const ARG1_REG: i64 = 7;
+pub const ARG2_REG: i64 = 6;
+pub const ARG3_REG: i64 = 2;
 pub const HIREG: i64 = 32;
 pub const LOREG: i64 = 33;
 pub const FSREG: i64 = 34;
@@ -1735,4 +1738,25 @@ pub fn emit_cvttpd2dq(ssereg1: i64, ssereg2: i64) void {
     output_byte(0x0f);
     output_byte(0xe6);
     output_modrm(3, ssereg1, ssereg2);
+}
+
+pub fn set_jump_target(addr: i64, target: i64) void {
+    if (addr == 0) {
+        return;
+    }
+    const code: [*]u8 = @ptrFromInt(@as(usize, @intCast(addr)));
+    if (code[0] == 0x0f) {
+        patch_relative(code + 2, target);
+    } else if (code[0] == 0xe8 or code[0] == 0xe9) {
+        patch_relative(code + 1, target);
+    } else {
+        const slot: *align(1) u64 = @ptrCast(code + 2);
+        slot.* = @bitCast(target);
+    }
+}
+
+fn patch_relative(field: [*]u8, target: i64) void {
+    const slot: *align(1) u32 = @ptrCast(field);
+    const next: i64 = @as(i64, @intCast(@intFromPtr(field))) + 4;
+    slot.* = @truncate(@as(u64, @bitCast(target - next)));
 }

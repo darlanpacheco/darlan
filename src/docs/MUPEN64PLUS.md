@@ -207,7 +207,11 @@ From `mupen64plus-core` `daae68e2`, `src/device/r4300/new_dynarec`, into `cpu/x8
    left out. The zig build of the core does not import these files yet.
    Stage 3 is started: the write-back, load and address-generation helpers (`writeback.zig`) emit the same 5.3 MB of x86
    code as the original on random register states. The integer ALU, immediate, shift, move and multiply/divide
-   instructions (`assemble.zig`) emit the same 36 MB of code as the original on allocated random blocks.
+   instructions (`assemble.zig`) emit the same 36 MB of code as the original on allocated random blocks. Loads, stores,
+   unaligned and float memory accesses (`memory.zig`), COP0 and SYSCALL (`system.zig`), COP1 and the float operations
+   (`floating.zig`) and their slow-path stubs (`stubs.zig`) emit the same 126 MB, with 1.28 million stubs.
+   Left in stage 3: jumps and branches, delay slots, cycle counting, page-spanning blocks, passes 8-10, linking and
+   invalidation.
 3. `new_dynarec.c` and `x64/assem_x64.c`: instruction assembly (`*_assemble`), stubs, block linking and invalidation.
 4. `x64/linkage_x64.asm` (nasm syntax) as GNU assembly, the memory handlers, interrupts, and the switch from the interpreter.
 Each stage up to 3 is checked by comparing the bytes produced with those of the original C on the same input.

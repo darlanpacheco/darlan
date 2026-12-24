@@ -36,10 +36,39 @@ pub var invalid_code: [0x100000]u8 = undefined;
 pub var count_per_op: u32 = 2;
 
 pub const Links = struct {
-    dmult: i64,
-    dmultu: i64,
-    ddiv: i64,
-    ddivu: i64,
+    dmult: i64 = 0,
+    dmultu: i64 = 0,
+    ddiv: i64 = 0,
+    ddivu: i64 = 0,
+    mfc0: i64 = 0,
+    mtc0: i64 = 0,
+    tlbr: i64 = 0,
+    tlbp: i64 = 0,
+    tlbwi: i64 = 0,
+    tlbwr: i64 = 0,
+    jump_eret: i64 = 0,
+    jump_syscall: i64 = 0,
+    do_interrupt: i64 = 0,
+    fp_exception: i64 = 0,
+    read_byte: i64 = 0,
+    read_hword: i64 = 0,
+    read_word: i64 = 0,
+    read_dword: i64 = 0,
+    lwl: i64 = 0,
+    lwr: i64 = 0,
+    ldl: i64 = 0,
+    ldr: i64 = 0,
+    write_byte: i64 = 0,
+    write_hword: i64 = 0,
+    write_word: i64 = 0,
+    write_dword: i64 = 0,
+    swl: i64 = 0,
+    swr: i64 = 0,
+    sdl: i64 = 0,
+    sdr: i64 = 0,
+    invalidate: [16]i64 = @splat(0),
 };
 
-pub var links: Links = .{ .dmult = 0, .dmultu = 0, .ddiv = 0, .ddivu = 0 };
+pub var links: Links = .{};
+
+pub var count_per_op_denom_pot: u32 = 0;
