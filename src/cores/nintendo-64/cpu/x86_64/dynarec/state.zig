@@ -71,6 +71,7 @@ pub const Links = struct {
     cc_interrupt: i64 = 0,
     dyna_linker: i64 = 0,
     dyna_linker_ds: i64 = 0,
+    verify_code: i64 = 0,
 };
 
 pub var links: Links = .{};

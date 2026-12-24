@@ -205,7 +205,7 @@ From `mupen64plus-core` `daae68e2`, `src/device/r4300/new_dynarec`, into `cpu/x8
    pre-allocation `prealloc.zig`, clean/dirty `clean.zig`, 32-bit registers `narrow.zig`) are done too, compared on the
    same blocks. The pass 4 lines of the original that index one past the eight host registers have no effect and are
    left out. The zig build of the core does not import these files yet.
-   Stage 3 is started: the write-back, load and address-generation helpers (`writeback.zig`) emit the same 5.3 MB of x86
+   Stage 3 is done too: the write-back, load and address-generation helpers (`writeback.zig`) emit the same 5.3 MB of x86
    code as the original on random register states. The integer ALU, immediate, shift, move and multiply/divide
    instructions (`assemble.zig`) emit the same 36 MB of code as the original on allocated random blocks. Loads, stores,
    unaligned and float memory accesses (`memory.zig`), COP0 and SYSCALL (`system.zig`), COP1 and the float operations
@@ -213,11 +213,16 @@ From `mupen64plus-core` `daae68e2`, `src/device/r4300/new_dynarec`, into `cpu/x8
    Jumps, branches, delay slots, cycle counting and page-spanning branches (`branches.zig`) with the assembly and
    linker passes 8 and 9 (`block.zig`, `linker.zig`) emit whole blocks identical to the original: 154 MB in 357,000
    blocks.
-   Left in stage 3: the block tables (jump_in, jump_dirty, hash table), dirty stubs, invalidation and pass 10.
+   The block tables, hash table, block linking and invalidation (`blocks.zig`) and the whole recompile function with
+   the dirty stubs and pass 10 (`recompiler.zig`) match the original on random runs of 83,000 operations (33,000 blocks
+   recompiled, linked, invalidated, restored and expired): the same code and the same tables. Block copies and table
+   entries use `malloc`, as in the original.
 3. `new_dynarec.c` and `x64/assem_x64.c`: instruction assembly (`*_assemble`), stubs, block linking and invalidation.
 4. `x64/linkage_x64.asm` (nasm syntax) as GNU assembly, the memory handlers, interrupts, and the switch from the interpreter.
 Each stage up to 3 is checked by comparing the bytes produced with those of the original C on the same input.
 
-- TODO: stages 2 to 4. Not done: only the encoder (2026-12-22) and passes 1 to 7 (2026-12-24) are ported. To close: port
-  `new_dynarec.c` and `x64/linkage_x64.asm` as listed above; the clone is `mupen64plus-core` in the project root.
+- TODO: stage 4. Stages 1 to 3 are ported (2026-12-24); the core does not use them yet. To close: port
+  `x64/linkage_x64.asm`, the memory handlers, `TLBWI`/`TLBWR`/`ERET`/`SYSCALL` and interrupts, fill `state.links`,
+  `blocks.machine` and `blocks.refill_exception`, and switch the core from the interpreter; the clone is
+  `mupen64plus-core` in the project root.
 
