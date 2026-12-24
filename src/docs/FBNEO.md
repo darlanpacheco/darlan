@@ -207,7 +207,6 @@ envelope correlation of 0.97. The other 63 sets share the code and are not teste
 ## Open items
 - **Skip the hardware intro in every arcade core.** The Neo Geo core already skips the BIOS intro (commit 6b2ac6d).
   CPS2 and CPS3 should go straight to the game too, and the Neo Geo core should keep doing it.
-- TODO: close the `decide` lines of the review table of CPS1. Not done: they are the owner's decision. To close: decide each one; the core is not complete before that.
 - TODO: CPS1: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
 - TODO: CPS1: compare speed, picture and sound with FB Neo on the same game and machine. Not done: the original is not installed. To close: build the clone in the project root and run `core_perf.py -r <its fps>`.
 - TODO: run `capcom-cps2` and `snk-neogeo` through Arcadia after the Z80 fix of 2026-12-22. Not done: only CPS1 was run. To close: one game of each.
@@ -227,8 +226,8 @@ Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.
 | Video filters, scaling, aspect and overscan options | frontend | remove | raw picture |
 | Audio output and resampler options | frontend | remove | hands over samples |
 | CPS1: EEPROM save | core, frontend writes it | keep | `core_get_save` |
-| CPS1: DIP switches (difficulty, lives, coins, free play) | - | decide | fixed at the defaults of the set |
-| CPS1: service and test menu | - | decide | no button for it |
+| CPS1: DIP switches (difficulty, lives, coins, free play) | - | remove | fixed at the defaults of the set |
+| CPS1: service and test menu | - | remove | no button for it |
 | CPS1 and CPS2: players 3 and 4 | core | keep | `players.zig` |
 | CPS1: region, layer toggles, volume | - | remove | fixed |
 | CPS1: high score saving (`hiscore.dat`) | - | remove | not ported |

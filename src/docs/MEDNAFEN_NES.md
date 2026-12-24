@@ -26,7 +26,7 @@ Source: `mednafen/src/nes`, see `src/licenses/mednafen.md`. Run without a window
 - NTSC timing only: the region is not detected yet, so European games run about 20% fast.
 
 ## TODO
-- TODO: close the `decide` lines of the review table. Not done: they are the owner's decision. To close: decide each one; the core is not complete before that.
+- TODO: port the PAL and Dendy region, the VRC7 sound and the missing bootleg boards (see the review table). Not done: decided on 2026-12-24 and not written yet. To close: port each one and run a game that needs it.
 - TODO: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
 - TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in the project root and run `core_perf.py -r <its fps>`.
 
@@ -49,12 +49,12 @@ Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.
 | Game database of header corrections (`ines-correct.inc`) | core | keep | mapper and mirroring, what the file says wrong |
 | 8 sprites per line limit option | - | remove | the limit of the console |
 | Four Score (4 players) | core | keep | plugged with 3 or more players |
-| PAL and Dendy region | core | decide | not ported; European games run about 20% fast |
-| Famicom Disk System (`.fds`) | core | decide | not ported; needs a BIOS and a second extension |
-| VRC7 FM sound | core | decide | not ported; silent in the game that uses it |
-| NSF music player, UNIF format, VS. UniSystem | - | decide | not ported |
+| PAL and Dendy region | core | keep | to port; today European games run about 20% fast |
+| Famicom Disk System (`.fds`) | core | remove | not ported; needs a BIOS and a second extension |
+| VRC7 FM sound | core | keep | to port; today the game that uses it is silent |
+| NSF music player, UNIF format, VS. UniSystem | - | remove | not ported |
 | Zapper, paddles, mats, keyboards | - | remove | the frontend cannot feed them |
-| Unported bootleg boards | core | decide | the core refuses them |
+| Unported bootleg boards | core | keep | to port; today the core refuses them |
 
 ## Performance
 Through Arcadia (`mangohud`, `FRONTEND_PROFILE=1`), 2026-12-22, two runs, 10 s of warm-up ignored. No original emulator is installed to

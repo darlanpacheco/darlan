@@ -44,7 +44,6 @@ not tested.
 ## TODO
 - TODO: check saves in Sonic 3 and Wonder Boy. Not done: needs playing to a save point.
 
-- TODO: close the `decide` lines of the review table. Not done: they are the owner's decision. To close: decide each one; the core is not complete before that.
 - TODO: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
 - TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in the project root and run `core_perf.py -r <its fps>`.
 
@@ -69,7 +68,7 @@ Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.
 | Team Player and 4 Way Play | core | keep | `multitap.zig`, plugged by the game list of `taps.zig` with 3 or more players |
 | J-Cart | - | remove | Mednafen does not have it; a core follows its own emulator |
 | SVP (Virtua Racing) | - | remove | left out by the owner on 2026-12-22; one game, and Mednafen's is unfinished |
-| Sega CD | - | decide | not ported; another file kind and a BIOS |
+| Sega CD | - | remove | not ported; another file kind and a BIOS |
 | Mega Mouse, 2 button pad | - | remove | the frontend cannot feed the mouse |
 
 ## Performance

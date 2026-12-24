@@ -53,7 +53,6 @@ owner was using the computer and may have closed it. 5 later runs of 45 s, same 
 
 ## TODO
 - TODO: test with commercial games. Not done because the library only has free `.sms` ROMs. To close: add the ROMs to `roms/sega-master-system`.
-- TODO: close the `decide` lines of the review table. Not done: they are the owner's decision. To close: decide each one; the core is not complete before that.
 - TODO: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
 - TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in the project root and run `core_perf.py -r <its fps>`.
 
@@ -75,8 +74,8 @@ Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.
 | Two controller ports, PAUSE | core | keep | |
 | Codemasters mapper and PAL by CRC-32 | core | keep | what the file cannot say |
 | Reset button | frontend | remove | close and open |
-| YM2413 FM unit and Japanese console | core | decide | not ported; export console |
-| Region setting | core | decide | export NTSC, PAL by table |
+| YM2413 FM unit and Japanese console | core | remove | not ported; export console |
+| Region setting | core | remove | export NTSC, PAL by table |
 | Game Gear and SG-1000 | - | remove | other machines, other file kinds |
 
 ## Performance

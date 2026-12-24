@@ -20,5 +20,4 @@ Audio: `src/libs/aac` (FAAD2 plus a wrapper), see `VIDEO.md` ("AAC").
 ## TODO
 - TODO: the edit list (`elst`) is ignored, so presentation times start at 2 frames (`first pts 2000` at a scale of 60000) instead of 0 when the video has B-frames. To close: read `elst` and subtract its `media_time`.
 - TODO: fragmented files (`moof`) give a track with no packets. Not done because no library file uses it. To close: read `mvex`, `moof`, `trun`.
-- TODO: the whole core. To close: follow "Order" in `VIDEO.md` (`src/libs/mp4`, `src/libs/aac` and the H.264 part of `src/libs/vkvideo` are done; `player` and the core are next).
 - TODO: `yuvj420p` is full-range YUV; the conversion shader must read the range from the stream's VUI.

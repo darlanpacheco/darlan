@@ -117,7 +117,7 @@ file-webp                   WebP viewer          .webp   own code    -          
 `file-mp4` plays H.264/H.265 with AAC and `file-mkv` plays HEVC with Opus, both without subtitles yet (`VIDEO.md`, `MKV.md`, `MP4.md`); `file-webm` plays VP9 with Vorbis or Opus (`WEBM.md`). `nintendo-switch-2` is a folder with only `cpu/` that holds a place for a
 future core. Games run in the frontend today: Switch (Eden), PS2, PS4 and the Xbox 360 (Dark Souls reaches Create Character).
 
-Check of 2026-12-19, one game per core, through `echo <path> | dview -i -`, 30 seconds each, without looking at the screen: every core opens its game and the frontend stays alive, except `nintendo-switch` (Broforce: `eden load result 19`, `core load error`; see `EDEN.md`). Nobody checked the picture. Without a window, 300 frames and no input, the 2D cores gave video (more than 8 colors) in all GBA games, 7 of 8 SNES, 12 of 14 Neo Geo; `capcom-cps2` (6 of 7) and `capcom-cps3` stayed with 1 to 8 colors, which may be an attract screen waiting for a coin. The first `dview` run of Super Mario World closed by itself with code 0 and the second stayed open.
+Check of 2026-12-19, one game per core, through `echo <path> | dview -i -`, 30 seconds each, without looking at the screen: every core opens its game and the frontend stays alive (`nintendo-switch` was fixed afterwards, see `EDEN.md`). Nobody checked the picture. Without a window, 300 frames and no input, the 2D cores gave video (more than 8 colors) in all GBA games, 7 of 8 SNES, 12 of 14 Neo Geo; `capcom-cps2` (6 of 7) and `capcom-cps3` stayed with 1 to 8 colors, which may be an attract screen waiting for a coin. The first `dview` run of Super Mario World closed by itself with code 0 and the second stayed open.
 
 Cores are built as `<core>.so`, named after their folder, without the `lib` prefix the
 toolchain adds by default. The build script keeps the graph of cores in its cache: after adding a new core folder,
@@ -435,6 +435,8 @@ feature, who handles it (core or frontend), decision (remove, keep, decide), and
   PS2, even with no device), because removing them changes how the machine behaves.
 - **Decide with the user** what changes the behavior of games: per-game patches, hacks and compatibility tables
   (see the rules on patches), alternative renderers, and anything not clear.
+- **A `decide` line is settled by compatibility and performance** (owner, 2026-12-24): what changes which games run, how
+  correctly or how fast is kept and ported; anything that is only a feature is removed. Only documented items are implemented.
 - After each removal the core is built and a game is run. The review is done when no feature of the original program
   is left that was not decided.
 - **A core is finished only after it runs through Arcadia.** Arcadia launches `mangohud <frontend> --core

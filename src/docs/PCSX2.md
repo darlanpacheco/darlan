@@ -92,19 +92,19 @@ below has to be decided (remove, keep) and checked with a game after it changes.
 | RetroAchievements, Discord | `Achievements.cpp`, `rcheevos`, `discord-rpc` | yes, if wanted | remove |
 | Hotkeys, input bindings, input sources | `Hotkeys.cpp`, `Input/` | yes (`BINDS.md`) | remove, keep only the pad fed by `ps2_set_input` |
 | Settings files and layers | `INISettingsInterface`, `LayeredSettingsInterface` | yes (options) | remove, settings stay in memory |
-| Cheats and patches (`.pnach`, widescreen) | `Patch.cpp` | not yet | decide (per-game patches) |
-| Game database | `GameDatabase.cpp`, `GameIndex.yaml` in `system/` | no | decide (see below) |
+| Cheats and patches (`.pnach`, widescreen) | `Patch.cpp` | not yet | remove |
+| Game database | `GameDatabase.cpp`, `GameIndex.yaml` in `system/` | no | keep (owner: compatibility; the one exception to the per-game rule) |
 | Game list, covers, downloader | `GameList.cpp`, `HTTPDownloader*`, `curl` | yes | remove |
 | Input recording, GS dump replay, video and screenshot capture | `Recording/`, `GSDumpReplayer.cpp` | yes | remove |
 | Debugger, disassembler, breakpoints | `DebugTools/`, `zydis` | no | remove |
 | PINE (remote control socket) | `PINE.cpp` | no | remove |
-| Network adapter and hard disk | `DEV9/`, `pcap` | no | decide (online games, HDD games) |
+| Network adapter and hard disk | `DEV9/`, `pcap` | no | keep the hard disk, remove the network |
 | Multitap | `SIO/` | yes | keep: plugged by the player count, port 1 with 3 to 5 players, both with 6 to 8 |
-| FireWire, memory card folders | `FW.cpp`, `SIO/` | partly | decide |
-| Save states | `SaveState.cpp` | yes (the frontend has `CARD` and states) | decide |
-| Software renderer and texture replacement | `GS/Renderers/SW`, `GS/Renderers/HW` | no | decide (only Vulkan hardware is used today) |
+| FireWire, memory card folders | `FW.cpp`, `SIO/` | partly | keep the FireWire controller, remove the card folders |
+| Save states | `SaveState.cpp` | yes (the frontend has `CARD` and states) | remove |
+| Software renderer and texture replacement | `GS/Renderers/SW`, `GS/Renderers/HW` | no | remove |
 | Performance statistics | `PerformanceMetrics.cpp` | yes | remove |
-| Disc sources other than CHD | `CDVD/` | no (`chd` only) | decide |
+| Disc sources other than CHD | `CDVD/` | no (`chd` only) | remove |
 
 ## GameIndex.yaml is a per-game patch table
 `GameIndex.yaml` (2.7 MB, about 12,900 games) lists for each game its serial, title and region, and the fixes PCSX2
@@ -112,7 +112,7 @@ applies to it (`gsHWFixes`, `gameFixes`, speed hacks). `INFRASTRUCTURE.md` forbi
 running core reads is built into the core's code. Today the core still reads the file from `~/.config/frontend/system/sony-ps2/`
 (`EmuFolders::Resources`, with the BIOS); without it many games run with wrong graphics.
 ## TODO
-- TODO: `GameIndex.yaml` is read from the system folder; the rule is to build it into the core, and it is a table of per-game fixes (decide with the owner whether it stays, see above). Not done because it changes how games run.
+- TODO: build `GameIndex.yaml` into the core; today it is read from the system folder. Not done: decided on 2026-12-24 to keep it, not written yet. To close: embed the file, stop asking for it and run a game that needs a fix.
 - TODO: remove the ImGui code (OSD, FullscreenUI, `ImGuiManager`, the ImGui pipeline of `GSDeviceVK`, `shaders/imgui.glsl`).
 - TODO: video still leaves the core by CPU readback (`MTGS::SaveMemorySnapshot`) and the core has a hidden X11 window; the rule is the frontend's Vulkan device (`core_set_vulkan`). Not done because the GS renderer owns its device; see `EDEN.md` ("Vulkan mode") for the way it was done in Eden.
 - TODO: the other games than Ico are not tested; the `PCSX2` folder is created by PCSX2 itself in `cache/sony-ps2`.

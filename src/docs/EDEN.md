@@ -177,7 +177,6 @@ Commands: `FRONTEND_PROFILE=1`, `MANGOHUD=1 ./builds/linux/frontend --core build
 (the environment variable loads the same layer as the `mangohud` script and works under `gdb`), `journalctl -k | grep -i xid`.
 
 ## TODO
-- TODO: Broforce (`broforce.nsp`) fails with `eden load result 19` and `core load error` through `dview -i -`; before it was `aes_util.cpp:97 EVP_CipherInit_ex2` (`Error 12`). Keys and firmware are in `~/.config/frontend/system/nintendo-switch`. To close: run it through Arcadia and compare, then check the other `.nsp` files.
 - TODO: play several minutes under Arcadia. Not done: the queue fix of 2026-12-22 ("Vulkan mode") was tested with runs of 40 s. To close: a long session.
 - TODO: the profile selection screen. Eden shows the applet to select or create a user; use a fixed user and skip it. Not done because it needs a decision on which applet calls to answer.
 - TODO: remove what the frontend does not need from `common/settings`: `ScalingFilter`, `AntiAliasing`, frame generation, FSR, HID and controller options and every option the Eden settings screens exposed. They exist and do nothing.

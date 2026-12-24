@@ -85,7 +85,7 @@ inside the police station.
 - **No HLE BIOS**, save states, cheats, options or per-game settings.
 
 ## TODO
-- TODO: close the `decide` lines of the review table. Not done: they are the owner's decision. To close: decide each one; the core is not complete before that.
+- TODO: port disc change, European and Japanese discs and LibCrypt subchannel files (see the review table). Not done: decided on 2026-12-24 and not written yet. To close: port each one and run a game that needs it.
 - TODO: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
 - TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in the project root and run `core_perf.py -r <its fps>`.
 - TODO: try more commercial games. Not done: only Resident Evil II was run. To close: run the other discs of `roms/sony-ps1` and record each one here.
@@ -107,13 +107,13 @@ Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.
 | Memory card of slot 1 | core, frontend writes it | keep | `core_get_save` |
 | BIOS choice | frontend reads the file | keep | `scph5501.bin` only |
 | HLE BIOS | - | remove | decided on 2026-12-14 |
-| Disc change (games of 2 or more discs) | core | decide | not ported; such a game stops at the end of disc 1 |
-| Memory card of slot 2 | core | decide | not ported |
-| Rumble | frontend | decide | not ported; the frontend does not send rumble |
-| European and Japanese discs (PAL, other BIOS) | core | decide | not ported; the BIOS refuses them |
+| Disc change (games of 2 or more discs) | core | keep | to port; today such a game stops at the end of disc 1 |
+| Memory card of slot 2 | core | remove | not ported |
+| Rumble | frontend | remove | not ported; the frontend does not send rumble |
+| European and Japanese discs (PAL, other BIOS) | core | keep | to port; today the BIOS refuses them |
 | Multitap (up to 8 players) | core | keep | `multitap.zig` |
-| Vulkan renderer and resolution scale | core | decide | software renderer at native resolution |
-| Subchannel files (`.sbi`, LibCrypt) | - | decide | subchannel Q made from the track table |
+| Vulkan renderer and resolution scale | core | remove | software renderer at native resolution |
+| Subchannel files (`.sbi`, LibCrypt) | - | keep | to port; today LibCrypt games do not work |
 | Mouse, light guns, NeGcon, dance pad, link cable | - | remove | the frontend cannot feed them |
 | Overclock, PGXP, recompiler, CD speed up | - | remove | not ported |
 
