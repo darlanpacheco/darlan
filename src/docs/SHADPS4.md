@@ -205,7 +205,7 @@ shadPS4 can load some PlayStation 4 firmware modules. They are not part of the r
 - TODO: `Emulator::Relaunch` (for `sceSystemServiceLoadExec`) re-executes the process, which a core must not do. To close: decide what a restart does inside the frontend.
 - TODO: `SetObjectName` does nothing because the frontend creates the device without `VK_EXT_debug_utils`; to close: add it to `core_get_vulkan_needs`.
 - TODO: the cuts of step 4 that are left: the `sceNet` P2P and socket layer, `http`, `ssl` and `netctl` (decide), the review table, the window title code in `emulator.cpp`.
-- TODO: unify with the shared libraries (`core_clean.py -s`): `fmt`, `half`, `imgui`, `miniupnp`, `pugixml`, `renderdoc`, `sirit`, `stb`, `xxhash`, `zarchive`, `zlib-ng`, `zstd`, `zydis`, `boost`.
+- TODO: unify with the shared libraries (`core_clean.py -s`): `half`, `imgui`, `miniupnp`, `renderdoc`, `sirit`, `stb`, `zarchive`, `zydis`, `boost`. `fmt`, `pugixml`, `xxhash`, `zlib-ng`, `zstd`, `xbyak`, VulkanMemoryAllocator and the Vulkan headers are already the shared ones (`src/include/<lib>`, `src/libs/<lib>`). The headers of the core have flattened folder names (include depth 2): `a/b/c` became `a/b_c`.
 
 ## Files and input
 - **`.save`** (`~/.config/frontend/saves/sony-ps4/<game>.save`): one `.tar` of the game's `<user>/savedata/<title id>` folders (`ps4_core/save_tar.cpp`), repacked every 2 seconds; trophies are not in it.

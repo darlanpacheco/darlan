@@ -22,7 +22,7 @@ cpu/<arch>/               code of one host architecture: x86_64 (built), arm64 a
                           dynarmic/backend/ (the JIT backends), dynarmic/spin_lock_*.cpp, common/rdtsc.cpp, core/nce/ (ARM64 NCE)
 shaders/                  the GLSL of the compatibility passes (convert, blit, astc, unswizzle, clear, queries); the compiled
                           SPIR-V headers are in include/nintendo-switch/generated/video_core/host_shaders
-../../include/nintendo-switch/src/   every header of the core, same relative paths as the core folder (common/x.h is include/nintendo-switch/src/common/x.h)
+../../include/nintendo-switch/src/   every header of the core; folders deeper than 2 are merged by name (a/b/c is a/b_c)
 ../../libs/nintendo-switch/      sources of bc_decoder, demangle, glad, stb and tz; their headers are in include/nintendo-switch/<lib>
 ```
 The core folder holds only `.c`, `.cpp`, `.zig`, `shaders/` and `sources.zon`.

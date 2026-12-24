@@ -64,7 +64,7 @@ The extension is `chd` only.
 ```
 common/ pcsx2/ ps2_core/   the PCSX2 sources that run on Linux (glue.cpp is the host, in ps2_core)
 cpu/x86_64/                the host-CPU code: the x86 dynarecs of PCSX2 (iR5900, iR3000A, microVU, VIF) and
-                           emitter/, the x86 instruction emitter they use (headers in src/include/sony-ps2/cpu/x86_64)
+                           emitter/, the x86 instruction emitter they use (headers in src/include/sony-ps2/emitter and src/include/sony-ps2/x86_64)
 shaders/                   the Vulkan GLSL of PCSX2 (tfx, convert, present, interlace, merge, shadeboost, cas,
                            imgui, fxaa.fx, ffx_a.h, ffx_cas.h)
 ```
