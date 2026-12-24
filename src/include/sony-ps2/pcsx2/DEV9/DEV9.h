@@ -1,11 +1,10 @@
 
 #pragma once
 
+#include "Config.h"
 #include <stdio.h>
 #include <string>
 
-#include "net.h"
-#include "PacketReader/IP/IP_Address.h"
 #include "ATA/ATA.h"
 
 #ifdef _WIN32
@@ -21,7 +20,6 @@
 
 #endif
 
-void rx_process(NetPacket* pk);
 bool rx_fifo_can_rx();
 
 #define ETH_DEF "eth0"

@@ -184,9 +184,6 @@ s32 DEV9open()
 			EmuConfig.DEV9.HddEnable = false;
 	}
 
-	if (EmuConfig.DEV9.EthEnable)
-		InitNet();
-
 	isRunning = true;
 	return 0;
 }
@@ -197,7 +194,6 @@ void DEV9close()
 
 	dev9.dma_iop_ptr = nullptr;
 	dev9.ata->Close();
-	TermNet();
 	isRunning = false;
 }
 
@@ -1002,8 +998,6 @@ void DEV9CheckChanges(const Pcsx2Config& old_config)
 {
 	if (!isRunning)
 		return;
-
-	ReconfigureLiveNet(old_config);
 
 	std::string hddPath(GetHDDPath());
 

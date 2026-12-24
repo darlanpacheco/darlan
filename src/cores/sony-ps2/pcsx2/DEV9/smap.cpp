@@ -11,68 +11,11 @@
 #include <mutex>
 
 #include "DEV9/smap.h"
-#include "DEV9/net.h"
-#include "DEV9/pcap_io.h"
 
 bool has_link = true;
 volatile bool fireIntR = false;
 std::mutex frame_counter_mutex;
 std::mutex reset_mutex;
-
-bool rx_fifo_can_rx()
-{
-
-	if (dev9Ru8(SMAP_R_RXFIFO_FRAME_CNT) == 64)
-		return false;
-
-	const int rd_ptr = dev9Ru32(SMAP_R_RXFIFO_RD_PTR);
-	int space = sizeof(dev9.rxfifo) -
-				((dev9.rxfifo_wr_ptr - rd_ptr) & 16383);
-
-
-	if (space == 0)
-		space = sizeof(dev9.rxfifo);
-
-	if (space < 1514)
-		return false;
-
-	return true;
-}
-
-void rx_process(NetPacket* pk)
-{
-	smap_bd_t* pbd = ((smap_bd_t*)&dev9.dev9R[SMAP_BD_RX_BASE & 0xffff]) + dev9.rxbdi;
-
-	const int bytes = (pk->size + 3) & (~3);
-
-	if (!(pbd->ctrl_stat & SMAP_BD_RX_EMPTY))
-	{
-		Console.Error("DEV9: ERROR : Discarding %d bytes (RX%d not ready)", bytes, dev9.rxbdi);
-		return;
-	}
-
-	const int pstart = (dev9.rxfifo_wr_ptr) & 16383;
-	int i = 0;
-	while (i < bytes)
-	{
-		dev9_rxfifo_write(pk->buffer[i++]);
-		dev9.rxfifo_wr_ptr &= 16383;
-	}
-
-	std::unique_lock<std::mutex> reset_lock(reset_mutex);
-	dev9.rxbdi++;
-	dev9.rxbdi &= (SMAP_BD_SIZE / 8) - 1;
-
-	pbd->length = pk->size;
-	pbd->pointer = 0x4000 + pstart;
-	pbd->ctrl_stat &= ~SMAP_BD_RX_EMPTY;
-
-	std::unique_lock<std::mutex> counter_lock(frame_counter_mutex);
-	dev9Ru8(SMAP_R_RXFIFO_FRAME_CNT)++;
-	counter_lock.unlock();
-	reset_lock.unlock();
-	fireIntR = true;
-}
 
 u32 wswap(u32 d)
 {
@@ -81,7 +24,6 @@ u32 wswap(u32 d)
 
 void tx_process()
 {
-	NetPacket pk;
 	u32 cnt = 0;
 	while (true)
 	{
@@ -103,8 +45,6 @@ void tx_process()
 		{
 			const u32 base = (pbd->pointer - 0x1000) & 16383;
 			DevCon.WriteLn("DEV9: Sending Packet from base %x, size %d", base, pbd->length);
-
-			pk.size = pbd->length;
 
 			if (!(pbd->pointer >= 0x1000))
 			{
@@ -132,18 +72,6 @@ void tx_process()
 			}
 
 
-			if (base + pbd->length > 16384)
-			{
-				u32 was = 16384 - base;
-				memcpy(pk.buffer, dev9.txfifo + base, was);
-				memcpy(pk.buffer + was, dev9.txfifo, pbd->length - was);
-				DevCon.WriteLn("DEV9: Warped read, was=%u, sz=%u, sz-was=%u", was, pbd->length, pbd->length - was);
-			}
-			else
-			{
-				memcpy(pk.buffer, dev9.txfifo + base, pbd->length);
-			}
-			tx_put(&pk);
 		}
 
 
@@ -217,7 +145,6 @@ void emac3_write(u32 addr)
 					{
 						if (val & SMAP_PHY_BMCR_RST)
 						{
-							ad_reset();
 						}
 						val &= ~SMAP_PHY_BMCR_RST;
 						val |= 0x1;

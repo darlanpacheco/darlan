@@ -98,7 +98,7 @@ below has to be decided (remove, keep) and checked with a game after it changes.
 | Input recording, GS dump replay, video and screenshot capture | `Recording/`, `GSDumpReplayer.cpp` | yes | remove |
 | Debugger, disassembler, breakpoints | `DebugTools/`, `zydis` | no | remove |
 | PINE (remote control socket) | `PINE.cpp` | no | remove |
-| Network adapter and hard disk | `DEV9/`, `pcap` | no | keep the hard disk, remove the network |
+| Network adapter and hard disk | `DEV9/` | hard disk | the network was removed (2026-12-24) |
 | Multitap | `SIO/` | yes | keep: plugged by the player count, port 1 with 3 to 5 players, both with 6 to 8 |
 | FireWire, memory card folders | `FW.cpp`, `SIO/` | partly | keep the FireWire controller, remove the card folders |
 | Save states | `SaveState.cpp` | yes (the frontend has `CARD` and states) | remove |
