@@ -43,6 +43,7 @@ pub const Stub = struct {
     regs: *const a.RegStat,
     adjust: i32,
     reglist: u32,
+    pc: i64 = -1,
 };
 
 pub var list: [MAX_STUBS]Stub = undefined;

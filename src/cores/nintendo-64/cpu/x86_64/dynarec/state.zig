@@ -67,6 +67,10 @@ pub const Links = struct {
     sdl: i64 = 0,
     sdr: i64 = 0,
     invalidate: [16]i64 = @splat(0),
+    jump_vaddr: [16]i64 = @splat(0),
+    cc_interrupt: i64 = 0,
+    dyna_linker: i64 = 0,
+    dyna_linker_ds: i64 = 0,
 };
 
 pub var links: Links = .{};
