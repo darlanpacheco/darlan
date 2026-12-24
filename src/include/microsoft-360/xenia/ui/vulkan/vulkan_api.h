@@ -52,9 +52,9 @@
 #endif
 #endif
 
-#include "Vulkan-Headers_include/vulkan/vulkan.h"
+#include "vulkan/vulkan.h"
 
-#include "Vulkan-Headers_include/vulkan/vulkan_hpp_macros.hpp"
-#include "Vulkan-Headers_include/vulkan/vulkan_to_string.hpp"
+#include "vulkan/vulkan_hpp_macros.hpp"
+#include "vulkan/vulkan_to_string.hpp"
 
 #endif  // XENIA_UI_VULKAN_VULKAN_API_H_
