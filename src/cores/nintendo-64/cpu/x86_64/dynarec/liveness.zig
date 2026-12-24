@@ -1,9 +1,9 @@
 const decode = @import("decode.zig");
 
-pub var unneeded_reg: [decode.MAXBLOCK]u64 = undefined;
-pub var unneeded_reg_upper: [decode.MAXBLOCK]u64 = undefined;
-pub var branch_unneeded_reg: [decode.MAXBLOCK]u64 = undefined;
-pub var branch_unneeded_reg_upper: [decode.MAXBLOCK]u64 = undefined;
+pub var unneeded_reg: [decode.MAXBLOCK]u64 = @splat(0);
+pub var unneeded_reg_upper: [decode.MAXBLOCK]u64 = @splat(0);
+pub var branch_unneeded_reg: [decode.MAXBLOCK]u64 = @splat(0);
+pub var branch_unneeded_reg_upper: [decode.MAXBLOCK]u64 = @splat(0);
 
 const Needs = struct {
     lower: u64,
