@@ -640,6 +640,11 @@ Run the grep when you finish a core and when you start a session.
 - TODO: order of the open work (owner, 2026-12-22): (1) the N64 recompiler (`MUPEN64PLUS.md`); (2) compare the N64 with its
   original, both uncapped; (3) the folder layout below; (4) last, the `.mkv` subtitles (`VIDEO.md`) and the PS4 items
   (`SHADPS4.md`: `.pkg`, system fonts and `sys_modules`, audio at other than 48 kHz).
+- TODO: libraries that are still copied per core: `imgui`, `stb`, `zydis`, `zarchive`, `renderdoc`, `half` and `miniaudio`
+  (`core_clean.py -s`). One copy since 2026-12-24, in `src/include/<lib>` and `src/libs/<lib>`: the Vulkan headers,
+  VulkanMemoryAllocator, `xxhash`, `xbyak`, `zstd`, `fmt`, `zlib-ng`, `pugixml`; each core still compiles them with its own
+  flags. A shared library builds with a missing source: after changing one, load every core that uses it with all symbols
+  resolved (`RTLD_NOW`). `imgui` is to be removed, not unified (the interface is the frontend's job).
 - TODO: the folder layout. Done on 2026-12-24: `sony-ps4`, `nintendo-switch` and `microsoft-360`. `checker.py -c <core>` still
   reports `sony-ps2` (no `platforms/`, 18 folders below core depth 3), `file-mkv`, `file-mp4` and `file-webm` (no `cpu/`) and
   `nintendo-switch-2` (only a placeholder, no `core.zig`). To close: fix per core, building and running it after each.
