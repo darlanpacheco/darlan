@@ -201,11 +201,14 @@ From `mupen64plus-core` `daae68e2`, `src/device/r4300/new_dynarec`, into `cpu/x8
    masks as the original on 2.78 million instructions. Pass 3 (register allocation, with the 32-bit guess pass:
    `alloc.zig`, `regalloc.zig`) is done too, with the same register maps, dirty and 32-bit masks, constants and cycle
    counts as the original on 2.70 million instructions. Two places where the original reads before its arrays (a block
-   entered at a delay slot) treat the missing instruction as absent. Left: passes 4 to 7.
+   entered at a delay slot) treat the missing instruction as absent. Passes 4 to 7 (unused host registers `cull.zig`,
+   pre-allocation `prealloc.zig`, clean/dirty `clean.zig`, 32-bit registers `narrow.zig`) are done too, compared on the
+   same blocks. The pass 4 lines of the original that index one past the eight host registers have no effect and are
+   left out. The zig build of the core does not import these files yet.
 3. `new_dynarec.c` and `x64/assem_x64.c`: instruction assembly (`*_assemble`), stubs, block linking and invalidation.
 4. `x64/linkage_x64.asm` (nasm syntax) as GNU assembly, the memory handlers, interrupts, and the switch from the interpreter.
 Each stage up to 3 is checked by comparing the bytes produced with those of the original C on the same input.
 
-- TODO: stages 2 to 4. Not done: only the encoder (2026-12-22) and passes 1 to 3 (2026-12-24) are ported. To close: port
+- TODO: stages 2 to 4. Not done: only the encoder (2026-12-22) and passes 1 to 7 (2026-12-24) are ported. To close: port
   `new_dynarec.c` and `x64/linkage_x64.asm` as listed above; the clone is `mupen64plus-core` in the project root.
 
