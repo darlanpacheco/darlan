@@ -1,9 +1,9 @@
 
-#include "absl/strings/internal/memutil.h"
+#include "abseil-cpp_absl/strings/internal/memutil.h"
 
 #include <cstdlib>
 
-#include "absl/strings/ascii.h"
+#include "abseil-cpp_absl/strings/ascii.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

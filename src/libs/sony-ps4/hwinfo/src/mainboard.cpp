@@ -1,5 +1,5 @@
 
-#include <hwinfo/mainboard.h>
+#include <hwinfo_include_hwinfo/mainboard.h>
 
 namespace hwinfo {
 

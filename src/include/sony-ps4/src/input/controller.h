@@ -10,8 +10,8 @@
 
 #include "common/assert.h"
 #include "common/ring_buffer_queue.h"
-#include "core/libraries/pad/pad.h"
-#include "core/libraries/system/userservice.h"
+#include "core/libraries_pad/pad.h"
+#include "core/libraries_system/userservice.h"
 
 namespace Input {
 

@@ -1,5 +1,5 @@
 
-#include "absl/strings/str_replace.h"
+#include "abseil-cpp_absl/strings/str_replace.h"
 
 #include <cstddef>
 #include <initializer_list>
@@ -7,10 +7,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/config.h"
-#include "absl/base/nullability.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/nullability.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/string_view.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

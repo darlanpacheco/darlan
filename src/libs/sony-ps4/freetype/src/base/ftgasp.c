@@ -1,7 +1,7 @@
 
 
 #include <freetype/ftgasp.h>
-#include <freetype/internal/tttypes.h>
+#include <freetype_internal/tttypes.h>
 
 
   FT_EXPORT_DEF( FT_Int )

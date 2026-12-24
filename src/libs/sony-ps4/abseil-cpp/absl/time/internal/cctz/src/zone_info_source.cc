@@ -1,7 +1,7 @@
 
-#include "absl/time/internal/cctz/include/cctz/zone_info_source.h"
+#include "abseil-cpp_absl/time/internal_cctz_include_cctz/zone_info_source.h"
 
-#include "absl/base/config.h"
+#include "abseil-cpp_absl/base/config.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

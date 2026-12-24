@@ -6,7 +6,7 @@
 #define PSHREC_H_
 
 
-#include <freetype/internal/pshints.h>
+#include <freetype_internal/pshints.h>
 #include "pshglob.h"
 
 

@@ -1,6 +1,6 @@
 
 
-#include "google/protobuf/io/zero_copy_stream_impl_lite.h"
+#include "protobuf/src_google_protobuf/io/zero_copy_stream_impl_lite.h"
 
 #include <algorithm>
 #include <cassert>
@@ -11,17 +11,17 @@
 #include <string>
 #include <utility>
 
-#include "absl/base/casts.h"
-#include "absl/log/absl_check.h"
-#include "absl/strings/cord.h"
-#include "absl/strings/cord_buffer.h"
-#include "absl/strings/internal/resize_uninitialized.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
-#include "google/protobuf/io/zero_copy_stream.h"
+#include "abseil-cpp_absl/base/casts.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/strings/cord.h"
+#include "abseil-cpp_absl/strings/cord_buffer.h"
+#include "abseil-cpp_absl/strings/internal/resize_uninitialized.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/types/span.h"
+#include "protobuf/src_google_protobuf/io/zero_copy_stream.h"
 
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -623,4 +623,4 @@ absl::Cord CordOutputStream::Consume() {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

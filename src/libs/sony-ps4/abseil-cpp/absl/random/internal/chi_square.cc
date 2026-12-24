@@ -1,9 +1,9 @@
 
-#include "absl/random/internal/chi_square.h"
+#include "abseil-cpp_absl/random/internal/chi_square.h"
 
 #include <cmath>
 
-#include "absl/random/internal/distribution_test_util.h"
+#include "abseil-cpp_absl/random/internal/distribution_test_util.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

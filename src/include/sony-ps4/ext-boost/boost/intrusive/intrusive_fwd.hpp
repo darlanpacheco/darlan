@@ -19,7 +19,7 @@
 
 #include <cstddef>
 #include <boost/intrusive/link_mode.hpp>
-#include <boost/intrusive/detail/workaround.hpp>
+#include <boost/intrusive_detail/workaround.hpp>
 
 namespace boost {
 namespace intrusive {

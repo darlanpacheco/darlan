@@ -1,6 +1,6 @@
 
 
-#include "google/protobuf/io/printer.h"
+#include "protobuf/src_google_protobuf/io/printer.h"
 
 #include <stdlib.h>
 
@@ -10,19 +10,19 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/flat_hash_map.h"
-#include "absl/log/absl_check.h"
-#include "absl/log/absl_log.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/escaping.h"
-#include "absl/strings/match.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/strings/strip.h"
-#include "absl/types/optional.h"
-#include "absl/types/span.h"
+#include "abseil-cpp_absl/container/flat_hash_map.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/log/absl_log.h"
+#include "abseil-cpp_absl/strings/ascii.h"
+#include "abseil-cpp_absl/strings/escaping.h"
+#include "abseil-cpp_absl/strings/match.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/str_format.h"
+#include "abseil-cpp_absl/strings/str_split.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/strings/strip.h"
+#include "abseil-cpp_absl/types/optional.h"
+#include "abseil-cpp_absl/types/span.h"
 
 namespace google {
 namespace protobuf {

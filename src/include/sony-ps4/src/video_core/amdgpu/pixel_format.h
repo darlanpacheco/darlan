@@ -2,7 +2,7 @@
 #pragma once
 
 #include <string_view>
-#include <fmt/format.h>
+#include <fmt_include_fmt/format.h>
 #include "common/assert.h"
 #include "common/types.h"
 

@@ -1,0 +1,315 @@
+
+#ifndef google_2fprotobuf_2fcpp_5ffile_5foptions_2eproto_2epb_2eh
+#define google_2fprotobuf_2fcpp_5ffile_5foptions_2eproto_2epb_2eh
+
+#include <limits>
+#include <string>
+#include <type_traits>
+#include <utility>
+
+#include "protobuf/src_google_protobuf/runtime_version.h"
+#if PROTOBUF_VERSION != 7036000
+#error "Protobuf C++ gencode is built with an incompatible version of"
+#error "Protobuf C++ headers/runtime. See"
+#error "https://protobuf.dev/support/cross-version-runtime-guarantee/#cpp"
+#endif
+#include "protobuf/src_google_protobuf/io/coded_stream.h"
+#include "protobuf/src_google_protobuf/arena.h"
+#include "protobuf/src_google_protobuf/arenastring.h"
+#include "protobuf/src_google_protobuf/generated_message_tctable_decl.h"
+#include "protobuf/src_google_protobuf/generated_message_util.h"
+#include "protobuf/src_google_protobuf/metadata_lite.h"
+#include "protobuf/src_google_protobuf/generated_message_reflection.h"
+#include "protobuf/src_google_protobuf/message.h"
+#include "protobuf/src_google_protobuf/message_lite.h"
+#include "protobuf/src_google_protobuf/repeated_field.h"
+#include "protobuf/src_google_protobuf/extension_set.h"
+#include "protobuf/src_google_protobuf/unknown_field_set.h"
+#include "protobuf/src_google_protobuf/descriptor.pb.h"
+
+#include "protobuf/src_google_protobuf/port_def.inc"
+
+#define PROTOBUF_INTERNAL_EXPORT_google_2fprotobuf_2fcpp_5ffile_5foptions_2eproto PROTOBUF_EXPORT
+
+struct PROTOBUF_EXPORT TableStruct_google_2fprotobuf_2fcpp_5ffile_5foptions_2eproto {
+  static const ::uint32_t offsets[];
+};
+extern "C" {
+PROTOBUF_EXPORT extern const ::google::protobuf::internal::DescriptorTable descriptor_table_google_2fprotobuf_2fcpp_5ffile_5foptions_2eproto;
+}
+namespace pb {
+namespace file {
+class CppFileOptions;
+struct CppFileOptionsGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_EXPORT extern CppFileOptionsGlobalsTypeInternal CppFileOptions_globals_;
+PROTOBUF_EXPORT extern const ::google::protobuf::internal::ClassDataFull CppFileOptions_class_data_;
+#else
+PROTOBUF_EXPORT extern const CppFileOptionsGlobalsTypeInternal CppFileOptions_globals_;
+#endif
+}
+}
+namespace google {
+namespace protobuf {
+}
+}
+
+namespace pb {
+namespace file {
+
+
+
+
+class PROTOBUF_EXPORT  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED CppFileOptions final : public ::google::protobuf::Message
+{
+  using Super_ = ::google::protobuf::Message;
+
+ public:
+  inline CppFileOptions() : CppFileOptions(nullptr) {}
+  ~CppFileOptions() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(CppFileOptions* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(CppFileOptions));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr CppFileOptions(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline CppFileOptions(const CppFileOptions& from) : CppFileOptions(nullptr, from) {}
+  inline CppFileOptions(CppFileOptions&& from) noexcept : CppFileOptions(nullptr, ::std::move(from)) {}
+  inline CppFileOptions& operator=(const CppFileOptions& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline CppFileOptions& operator=(CppFileOptions&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const CppFileOptions& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<CppFileOptions>(&CppFileOptions_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 0;
+  friend void swap(CppFileOptions& a, CppFileOptions& b) { a.Swap(&b); }
+  inline void Swap(CppFileOptions* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(CppFileOptions* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+
+  [[nodiscard]] CppFileOptions* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return Super_::DefaultConstruct<CppFileOptions>(arena);
+  }
+  using Super_::CopyFrom;
+  void CopyFrom(const CppFileOptions& from);
+  using Super_::MergeFrom;
+  void MergeFrom(const CppFileOptions& from) { CppFileOptions::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(CppFileOptions* PROTOBUF_NONNULL other);
+ private:
+  static ::absl::string_view FullMessageName() { return "pb.file.CppFileOptions"; }
+
+  explicit CppFileOptions(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  CppFileOptions(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const CppFileOptions& from);
+  CppFileOptions(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, CppFileOptions&& from) noexcept
+      : CppFileOptions(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+
+  enum : int {
+    kNamespaceFieldNumber = 1,
+  };
+  [[nodiscard]] bool has_namespace_() const;
+  void clear_namespace_() ;
+  [[nodiscard]] ::absl::string_view namespace_() const;
+  template <typename Arg_ = ::std::string&&>
+  void set_namespace_(Arg_&& arg);
+
+  private:
+  ::absl::string_view _internal_namespace_() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_namespace_(::absl::string_view value);
+
+  public:
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<0, 1,
+                          0, 40,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const CppFileOptions& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::google::protobuf::internal::ArenaStringPtr namespace__;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_google_2fprotobuf_2fcpp_5ffile_5foptions_2eproto;
+};
+
+
+
+
+inline constexpr int kCppFieldNumber = 990;
+PROTOBUF_EXPORT extern ::google::protobuf::internal::ExtensionIdentifier<
+    ::google::protobuf::FileOptions, ::google::protobuf::internal::MessageTypeTraits< ::pb::file::CppFileOptions >, 11, false>(cpp);
+
+
+
+#ifdef __GNUC__
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wstrict-aliasing"
+#endif
+
+
+inline bool CppFileOptions::has_namespace_() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000001U);
+  return value;
+}
+inline void CppFileOptions::clear_namespace_() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.namespace__.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline ::absl::string_view CppFileOptions::namespace_() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  return _internal_namespace_();
+}
+template <typename Arg_>
+PROTOBUF_ALWAYS_INLINE void CppFileOptions::set_namespace_(Arg_&& arg) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  _impl_.namespace__.Set(static_cast<Arg_&&>(arg), GetArena());
+}
+inline ::absl::string_view CppFileOptions::_internal_namespace_() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.namespace__.Get();
+}
+inline void CppFileOptions::_internal_set_namespace_(::absl::string_view value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  _impl_.namespace__.Set(value, GetArena());
+}
+
+#ifdef __GNUC__
+#pragma GCC diagnostic pop
+#endif
+
+}
+}
+
+
+
+#include "protobuf/src_google_protobuf/port_undef.inc"
+
+#endif

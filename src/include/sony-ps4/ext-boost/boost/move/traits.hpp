@@ -11,13 +11,13 @@
 #  pragma once
 #endif
 
-#include <boost/move/detail/config_begin.hpp>
+#include <boost/move_detail/config_begin.hpp>
 
 #ifndef BOOST_NO_CXX11_RVALUE_REFERENCES
 #include <boost/move/core.hpp>
 #endif
-#include <boost/move/detail/meta_utils.hpp>
-#include <boost/move/detail/type_traits.hpp>
+#include <boost/move_detail/meta_utils.hpp>
+#include <boost/move_detail/type_traits.hpp>
 
 namespace boost {
 
@@ -46,6 +46,6 @@ struct is_nothrow_move_constructible_or_uncopyable
 }
 }
 
-#include <boost/move/detail/config_end.hpp>
+#include <boost/move_detail/config_end.hpp>
 
 #endif

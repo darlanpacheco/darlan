@@ -1,5 +1,5 @@
 
-#include "absl/random/discrete_distribution.h"
+#include "abseil-cpp_absl/random/discrete_distribution.h"
 
 #include <cassert>
 #include <cmath>
@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/config.h"
+#include "abseil-cpp_absl/base/config.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

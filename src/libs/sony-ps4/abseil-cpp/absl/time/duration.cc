@@ -16,13 +16,13 @@
 #include <limits>
 #include <string>
 
-#include "absl/base/attributes.h"
-#include "absl/base/casts.h"
-#include "absl/base/config.h"
-#include "absl/numeric/int128.h"
-#include "absl/strings/string_view.h"
-#include "absl/strings/strip.h"
-#include "absl/time/time.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/casts.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/numeric/int128.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/strings/strip.h"
+#include "abseil-cpp_absl/time/time.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

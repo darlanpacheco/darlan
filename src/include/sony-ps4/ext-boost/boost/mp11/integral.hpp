@@ -3,7 +3,7 @@
 
 
 #include <boost/mp11/version.hpp>
-#include <boost/mp11/detail/mp_value.hpp>
+#include <boost/mp11_detail/mp_value.hpp>
 #include <type_traits>
 #include <cstddef>
 

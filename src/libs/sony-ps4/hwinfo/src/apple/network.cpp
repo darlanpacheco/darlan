@@ -1,7 +1,7 @@
-#include <hwinfo/platform.h>
+#include <hwinfo_include_hwinfo/platform.h>
 
 #ifdef HWINFO_APPLE
-#include <hwinfo/network.h>
+#include <hwinfo_include_hwinfo/network.h>
 
 #include <vector>
 namespace hwinfo {

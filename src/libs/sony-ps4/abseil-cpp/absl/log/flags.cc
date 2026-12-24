@@ -1,5 +1,5 @@
 
-#include "absl/log/internal/flags.h"
+#include "abseil-cpp_absl/log/internal/flags.h"
 
 #include <stddef.h>
 
@@ -7,16 +7,16 @@
 #include <cstdlib>
 #include <string>
 
-#include "absl/base/attributes.h"
-#include "absl/base/config.h"
-#include "absl/base/log_severity.h"
-#include "absl/flags/flag.h"
-#include "absl/flags/marshalling.h"
-#include "absl/log/globals.h"
-#include "absl/log/internal/config.h"
-#include "absl/log/internal/vlog_config.h"
-#include "absl/strings/numbers.h"
-#include "absl/strings/string_view.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/log_severity.h"
+#include "abseil-cpp_absl/flags/flag.h"
+#include "abseil-cpp_absl/flags/marshalling.h"
+#include "abseil-cpp_absl/log/globals.h"
+#include "abseil-cpp_absl/log/internal/config.h"
+#include "abseil-cpp_absl/log/internal/vlog_config.h"
+#include "abseil-cpp_absl/strings/numbers.h"
+#include "abseil-cpp_absl/strings/string_view.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

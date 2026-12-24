@@ -3,7 +3,7 @@
 #define SVGTYPES_H_
 
 #include <ft2build.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftobjs.h>
 #include <freetype/ftrender.h>
 #include <freetype/otsvg.h>
 

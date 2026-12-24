@@ -1,4 +1,4 @@
-        #include <cmrc/cmrc.hpp>
+        #include <generated/_cmrc_include_cmrc/cmrc.hpp>
 #include <map>
 #include <utility>
 

@@ -1,8 +1,8 @@
 
-#include <Zydis/Internal/FormatterATT.h>
+#include <zydis/include_Zydis/Internal/FormatterATT.h>
 
 
-#include <Generated/FormatterStrings.inc>
+#include <zydis/src_Generated/FormatterStrings.inc>
 
 
 

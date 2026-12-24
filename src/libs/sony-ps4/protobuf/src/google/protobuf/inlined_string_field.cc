@@ -1,5 +1,5 @@
 
-#include "google/protobuf/inlined_string_field.h"
+#include "protobuf/src_google_protobuf/inlined_string_field.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -7,19 +7,19 @@
 #include <string>
 #include <utility>
 
-#include "absl/base/optimization.h"
-#include "absl/log/absl_check.h"
-#include "absl/strings/internal/resize_uninitialized.h"
-#include "absl/strings/string_view.h"
-#include "google/protobuf/arena.h"
-#include "google/protobuf/arena_align.h"
-#include "google/protobuf/arenastring.h"
-#include "google/protobuf/generated_message_util.h"
-#include "google/protobuf/message_lite.h"
-#include "google/protobuf/parse_context.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/strings/internal/resize_uninitialized.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "protobuf/src_google_protobuf/arena.h"
+#include "protobuf/src_google_protobuf/arena_align.h"
+#include "protobuf/src_google_protobuf/arenastring.h"
+#include "protobuf/src_google_protobuf/generated_message_util.h"
+#include "protobuf/src_google_protobuf/message_lite.h"
+#include "protobuf/src_google_protobuf/parse_context.h"
 
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -130,4 +130,4 @@ void InlinedStringField::ClearToDefault(const LazyString& default_value,
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

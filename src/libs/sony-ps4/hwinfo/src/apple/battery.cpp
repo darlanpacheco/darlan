@@ -1,5 +1,5 @@
 
-#include "hwinfo/platform.h"
+#include "hwinfo_include_hwinfo/platform.h"
 
 #ifdef HWINFO_APPLE
 
@@ -9,7 +9,7 @@
 
 #include <iostream>
 
-#include "hwinfo/battery.h"
+#include "hwinfo_include_hwinfo/battery.h"
 
 namespace hwinfo {
 

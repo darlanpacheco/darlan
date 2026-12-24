@@ -11,10 +11,10 @@
 
 #include "common/logging/log.h"
 #include "core/emulator_settings.h"
-#include "core/libraries/kernel/kernel.h"
-#include "core/libraries/kernel/time.h"
-#include "core/libraries/system/notification_ui.h"
-#include "core/libraries/system/userservice.h"
+#include "core/libraries_kernel/kernel.h"
+#include "core/libraries_kernel/time.h"
+#include "core/libraries_system/notification_ui.h"
+#include "core/libraries_system/userservice.h"
 #include "core/user_settings.h"
 #include "input/controller.h"
 

@@ -2,13 +2,13 @@
 #ifndef BOOST_INTRUSIVE_BS_SET_HOOK_HPP
 #define BOOST_INTRUSIVE_BS_SET_HOOK_HPP
 
-#include <boost/intrusive/detail/config_begin.hpp>
+#include <boost/intrusive_detail/config_begin.hpp>
 #include <boost/intrusive/intrusive_fwd.hpp>
 
-#include <boost/intrusive/detail/tree_node.hpp>
+#include <boost/intrusive_detail/tree_node.hpp>
 #include <boost/intrusive/bstree_algorithms.hpp>
 #include <boost/intrusive/options.hpp>
-#include <boost/intrusive/detail/generic_hook.hpp>
+#include <boost/intrusive_detail/generic_hook.hpp>
 
 #if defined(BOOST_HAS_PRAGMA_ONCE)
 #  pragma once
@@ -136,6 +136,6 @@ class bs_set_member_hook
 }
 }
 
-#include <boost/intrusive/detail/config_end.hpp>
+#include <boost/intrusive_detail/config_end.hpp>
 
 #endif

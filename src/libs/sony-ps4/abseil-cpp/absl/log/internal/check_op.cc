@@ -1,16 +1,16 @@
 
-#include "absl/log/internal/check_op.h"
+#include "abseil-cpp_absl/log/internal/check_op.h"
 
 #include <cstring>
 #include <ostream>
 #include <string>
 #include <utility>
 
-#include "absl/base/config.h"
-#include "absl/base/nullability.h"
-#include "absl/debugging/leak_check.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/nullability.h"
+#include "abseil-cpp_absl/debugging/leak_check.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/string_view.h"
 
 #ifdef _MSC_VER
 #define strcasecmp _stricmp

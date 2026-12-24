@@ -1,13 +1,13 @@
 
-#include "spdlog/spdlog.h"
+#include "spdlog_include_spdlog/spdlog.h"
 
 #include <cassert>
 #include <memory>
 
-#include "spdlog/common.h"
-#include "spdlog/logger.h"
-#include "spdlog/pattern_formatter.h"
-#include "spdlog/sinks/stdout_color_sinks.h"
+#include "spdlog_include_spdlog/common.h"
+#include "spdlog_include_spdlog/logger.h"
+#include "spdlog_include_spdlog/pattern_formatter.h"
+#include "spdlog_include_spdlog/sinks/stdout_color_sinks.h"
 
 namespace spdlog {
 

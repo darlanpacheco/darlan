@@ -1,7 +1,7 @@
 
 #include "common/assert.h"
-#include "core/libraries/kernel/process.h"
-#include "core/libraries/videoout/buffer.h"
+#include "core/libraries_kernel/process.h"
+#include "core/libraries_videoout/buffer.h"
 #include "shader_recompiler/resource.h"
 #include "video_core/amdgpu/pixel_format.h"
 #include "video_core/amdgpu/tiling.h"

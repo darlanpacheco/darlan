@@ -6,15 +6,15 @@
 # pragma once
 #endif
 
-#include <boost/asio/detail/config.hpp>
+#include <boost/asio_detail/config.hpp>
 #include <cassert>
 #include <new>
 #include <utility>
 #include <boost/asio/cancellation_type.hpp>
-#include <boost/asio/detail/cstddef.hpp>
-#include <boost/asio/detail/type_traits.hpp>
+#include <boost/asio_detail/cstddef.hpp>
+#include <boost/asio_detail/type_traits.hpp>
 
-#include <boost/asio/detail/push_options.hpp>
+#include <boost/asio_detail/push_options.hpp>
 
 namespace boost {
 namespace asio {
@@ -182,10 +182,10 @@ inline cancellation_slot cancellation_signal::slot() noexcept
 }
 }
 
-#include <boost/asio/detail/pop_options.hpp>
+#include <boost/asio_detail/pop_options.hpp>
 
 #if defined(BOOST_ASIO_HEADER_ONLY)
-# include <boost/asio/impl/cancellation_signal.ipp>
+# include <boost/asio_impl/cancellation_signal.ipp>
 #endif
 
 #endif

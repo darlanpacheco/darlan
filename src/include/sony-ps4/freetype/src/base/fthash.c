@@ -2,9 +2,9 @@
 
 
 
-#include <freetype/internal/fthash.h>
-#include <freetype/internal/ftmemory.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/fthash.h>
+#include <freetype_internal/ftmemory.h>
+#include <freetype_internal/ftobjs.h>
 
 
 #define INITIAL_HT_SIZE  241

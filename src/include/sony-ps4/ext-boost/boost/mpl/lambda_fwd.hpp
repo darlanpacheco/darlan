@@ -5,14 +5,14 @@
 
 
 #include <boost/mpl/void_fwd.hpp>
-#include <boost/mpl/aux_/na.hpp>
-#include <boost/mpl/aux_/config/lambda.hpp>
+#include <boost/mpl_aux_/na.hpp>
+#include <boost/mpl_aux__config/lambda.hpp>
 
 #if !defined(BOOST_MPL_CFG_NO_FULL_LAMBDA_SUPPORT)
 
 #   include <boost/mpl/int.hpp>
-#   include <boost/mpl/aux_/lambda_arity_param.hpp>
-#   include <boost/mpl/aux_/template_arity_fwd.hpp>
+#   include <boost/mpl_aux_/lambda_arity_param.hpp>
+#   include <boost/mpl_aux_/template_arity_fwd.hpp>
 
 namespace boost { namespace mpl {
 

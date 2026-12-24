@@ -1,6 +1,6 @@
 
 
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftobjs.h>
 #include <freetype/ftcache.h>
 #include "ftcglyph.h"
 #include <freetype/fterrors.h>

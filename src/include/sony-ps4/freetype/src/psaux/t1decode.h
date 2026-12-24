@@ -4,8 +4,8 @@
 #define T1DECODE_H_
 
 
-#include <freetype/internal/psaux.h>
-#include <freetype/internal/t1types.h>
+#include <freetype_internal/psaux.h>
+#include <freetype_internal/t1types.h>
 
 
 FT_BEGIN_HEADER

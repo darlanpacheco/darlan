@@ -1,11 +1,11 @@
 
-#include "spdlog/sinks/stdout_sinks.h"
+#include "spdlog_include_spdlog/sinks/stdout_sinks.h"
 
 #include <memory>
 #include <mutex>
 
-#include "spdlog/details/os.h"
-#include "spdlog/pattern_formatter.h"
+#include "spdlog_include_spdlog/details/os.h"
+#include "spdlog_include_spdlog/pattern_formatter.h"
 
 #ifdef _WIN32
     #include "spdlog/details/windows_include.h"
@@ -73,7 +73,7 @@ stderr_sink<Mutex>::stderr_sink()
 }
 }
 
-#include "spdlog/details/null_mutex.h"
+#include "spdlog_include_spdlog/details/null_mutex.h"
 template class SPDLOG_API spdlog::sinks::stdout_sink<std::mutex>;
 template class SPDLOG_API spdlog::sinks::stdout_sink<spdlog::details::null_mutex>;
 template class SPDLOG_API spdlog::sinks::stderr_sink<std::mutex>;

@@ -1,12 +1,12 @@
 
-#include "absl/synchronization/notification.h"
+#include "abseil-cpp_absl/synchronization/notification.h"
 
 #include <atomic>
 
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/internal/tracing.h"
-#include "absl/synchronization/mutex.h"
-#include "absl/time/time.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/internal/tracing.h"
+#include "abseil-cpp_absl/synchronization/mutex.h"
+#include "abseil-cpp_absl/time/time.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

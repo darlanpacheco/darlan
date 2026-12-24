@@ -1,5 +1,5 @@
 
-#include "spdlog/sinks/rotating_file_sink.h"
+#include "spdlog_include_spdlog/sinks/rotating_file_sink.h"
 
 #include <cerrno>
 #include <mutex>
@@ -7,9 +7,9 @@
 #include <string>
 #include <tuple>
 
-#include "spdlog/common.h"
-#include "spdlog/details/file_helper.h"
-#include "spdlog/details/os.h"
+#include "spdlog_include_spdlog/common.h"
+#include "spdlog_include_spdlog/details/file_helper.h"
+#include "spdlog_include_spdlog/details/os.h"
 
 namespace spdlog {
 namespace sinks {
@@ -121,6 +121,6 @@ bool rotating_file_sink<Mutex>::rename_file_(const filename_t &src_filename, con
 }
 }
 
-#include "spdlog/details/null_mutex.h"
+#include "spdlog_include_spdlog/details/null_mutex.h"
 template class SPDLOG_API spdlog::sinks::rotating_file_sink<std::mutex>;
 template class SPDLOG_API spdlog::sinks::rotating_file_sink<spdlog::details::null_mutex>;

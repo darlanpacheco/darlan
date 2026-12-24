@@ -1,14 +1,14 @@
 
-#include "absl/debugging/internal/decode_rust_punycode.h"
+#include "abseil-cpp_absl/debugging/internal/decode_rust_punycode.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-#include "absl/base/config.h"
-#include "absl/base/nullability.h"
-#include "absl/debugging/internal/bounded_utf8_length_sequence.h"
-#include "absl/debugging/internal/utf8_for_code_point.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/nullability.h"
+#include "abseil-cpp_absl/debugging/internal/bounded_utf8_length_sequence.h"
+#include "abseil-cpp_absl/debugging/internal/utf8_for_code_point.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

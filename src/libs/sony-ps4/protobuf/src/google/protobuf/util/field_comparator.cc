@@ -1,6 +1,6 @@
 
 
-#include "google/protobuf/util/field_comparator.h"
+#include "protobuf/src_google_protobuf/util/field_comparator.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -8,13 +8,13 @@
 #include <limits>
 #include <string>
 
-#include "absl/log/absl_check.h"
-#include "absl/log/absl_log.h"
-#include "google/protobuf/descriptor.h"
-#include "google/protobuf/message.h"
-#include "google/protobuf/util/message_differencer.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/log/absl_log.h"
+#include "protobuf/src_google_protobuf/descriptor.h"
+#include "protobuf/src_google_protobuf/message.h"
+#include "protobuf/src_google_protobuf/util/message_differencer.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -216,4 +216,4 @@ FieldComparator::ComparisonResult SimpleFieldComparator::ResultFromBoolean(
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

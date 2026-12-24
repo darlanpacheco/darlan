@@ -5,26 +5,26 @@
 #include <freetype/ftfntfmt.h>
 #include <freetype/otsvg.h>
 
-#include <freetype/internal/ftvalid.h>
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftrfork.h>
-#include <freetype/internal/ftstream.h>
-#include <freetype/internal/sfnt.h>
-#include <freetype/internal/psaux.h>
-#include <freetype/internal/svginterface.h>
+#include <freetype_internal/ftvalid.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftrfork.h>
+#include <freetype_internal/ftstream.h>
+#include <freetype_internal/sfnt.h>
+#include <freetype_internal/psaux.h>
+#include <freetype_internal/svginterface.h>
 
 #include <freetype/tttables.h>
 #include <freetype/tttags.h>
 #include <freetype/ttnameid.h>
 
-#include <freetype/internal/services/svprop.h>
-#include <freetype/internal/services/svsfnt.h>
-#include <freetype/internal/services/svpostnm.h>
-#include <freetype/internal/services/svgldict.h>
-#include <freetype/internal/services/svttcmap.h>
-#include <freetype/internal/services/svkern.h>
-#include <freetype/internal/services/svtteng.h>
+#include <freetype_internal_services/svprop.h>
+#include <freetype_internal_services/svsfnt.h>
+#include <freetype_internal_services/svpostnm.h>
+#include <freetype_internal_services/svgldict.h>
+#include <freetype_internal_services/svttcmap.h>
+#include <freetype_internal_services/svkern.h>
+#include <freetype_internal_services/svtteng.h>
 
 #include <freetype/ftdriver.h>
 

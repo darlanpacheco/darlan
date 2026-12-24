@@ -1,6 +1,6 @@
 
-#include <Zycore/Bitset.h>
-#include <Zycore/LibC.h>
+#include <zydis/dependencies_zycore_include_Zycore/Bitset.h>
+#include <zydis/dependencies_zycore_include_Zycore/LibC.h>
 
 
 #define ZYAN_BITSET_GROWTH_FACTOR    2

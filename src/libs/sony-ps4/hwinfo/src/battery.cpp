@@ -1,5 +1,5 @@
 
-#include "hwinfo/battery.h"
+#include "hwinfo_include_hwinfo/battery.h"
 
 namespace hwinfo {
 

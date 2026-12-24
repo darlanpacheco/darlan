@@ -1,9 +1,9 @@
 
-#include "absl/strings/internal/cordz_sample_token.h"
+#include "abseil-cpp_absl/strings/internal/cordz_sample_token.h"
 
-#include "absl/base/config.h"
-#include "absl/strings/internal/cordz_handle.h"
-#include "absl/strings/internal/cordz_info.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/strings/internal/cordz_handle.h"
+#include "abseil-cpp_absl/strings/internal/cordz_info.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

@@ -1,0 +1,31 @@
+
+#ifndef ABSL_LOG_LOG_SINK_H_
+#define ABSL_LOG_LOG_SINK_H_
+
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/log/log_entry.h"
+
+namespace absl {
+ABSL_NAMESPACE_BEGIN
+
+class LogSink {
+ public:
+  virtual ~LogSink() = default;
+
+  virtual void Send(const absl::LogEntry& entry) = 0;
+
+  virtual void Flush() {}
+
+ protected:
+  LogSink() = default;
+  LogSink(const LogSink&) = default;
+  LogSink& operator=(const LogSink&) = default;
+
+ private:
+  virtual void KeyFunction() const final;
+};
+
+ABSL_NAMESPACE_END
+}
+
+#endif

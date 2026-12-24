@@ -1,17 +1,17 @@
 
-#include "google/protobuf/json/internal/writer.h"
+#include "protobuf/src_google_protobuf/json_internal/writer.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <utility>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/absl_check.h"
-#include "absl/strings/charset.h"
-#include "absl/strings/string_view.h"
+#include "abseil-cpp_absl/algorithm/container.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/strings/charset.h"
+#include "abseil-cpp_absl/strings/string_view.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -268,4 +268,4 @@ void JsonWriter::WriteUEscape(uint16_t val) {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

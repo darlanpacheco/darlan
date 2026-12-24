@@ -4,9 +4,9 @@
 #define TTCMAP_H_
 
 
-#include <freetype/internal/tttypes.h>
-#include <freetype/internal/ftvalid.h>
-#include <freetype/internal/services/svttcmap.h>
+#include <freetype_internal/tttypes.h>
+#include <freetype_internal/ftvalid.h>
+#include <freetype_internal_services/svttcmap.h>
 
 FT_BEGIN_HEADER
 

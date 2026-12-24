@@ -6,15 +6,15 @@
 # pragma once
 #endif
 
-#include <boost/asio/detail/config.hpp>
+#include <boost/asio_detail/config.hpp>
 #include <cstddef>
 #include <stdexcept>
 #include <typeinfo>
 #include <boost/asio/async_result.hpp>
-#include <boost/asio/detail/chrono.hpp>
-#include <boost/asio/detail/concurrency_hint.hpp>
-#include <boost/asio/detail/cstdint.hpp>
-#include <boost/asio/detail/wrapped_handler.hpp>
+#include <boost/asio_detail/chrono.hpp>
+#include <boost/asio_detail/concurrency_hint.hpp>
+#include <boost/asio_detail/cstdint.hpp>
+#include <boost/asio_detail/wrapped_handler.hpp>
 #include <boost/system/error_code.hpp>
 #include <boost/asio/execution.hpp>
 #include <boost/asio/execution_context.hpp>
@@ -29,10 +29,10 @@
 #if defined(BOOST_ASIO_HAS_IOCP)
 # include <boost/asio/detail/win_iocp_io_context.hpp>
 #else
-# include <boost/asio/detail/scheduler.hpp>
+# include <boost/asio_detail/scheduler.hpp>
 #endif
 
-#include <boost/asio/detail/push_options.hpp>
+#include <boost/asio_detail/push_options.hpp>
 
 namespace boost {
 namespace asio {
@@ -745,11 +745,11 @@ struct is_executor<io_context> : false_type
 }
 }
 
-#include <boost/asio/detail/pop_options.hpp>
+#include <boost/asio_detail/pop_options.hpp>
 
-#include <boost/asio/impl/io_context.hpp>
+#include <boost/asio_impl/io_context.hpp>
 #if defined(BOOST_ASIO_HEADER_ONLY)
-# include <boost/asio/impl/io_context.ipp>
+# include <boost/asio_impl/io_context.ipp>
 #endif
 
 #if !defined(BOOST_ASIO_NO_EXTENSIONS)

@@ -15,7 +15,7 @@
 #ifdef __GNUC__
 #include <boost/type_traits/is_function.hpp>
 #endif
-#include <boost/type_traits/detail/config.hpp>
+#include <boost/type_traits_detail/config.hpp>
 #if defined(BOOST_TT_HAS_CONFORMING_IS_CLASS_IMPLEMENTATION) 
 #  include <boost/type_traits/is_class.hpp>
 #  include <boost/type_traits/is_union.hpp>

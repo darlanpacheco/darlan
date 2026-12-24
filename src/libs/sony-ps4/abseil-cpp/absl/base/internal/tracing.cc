@@ -1,8 +1,8 @@
 
-#include "absl/base/internal/tracing.h"
+#include "abseil-cpp_absl/base/internal/tracing.h"
 
-#include "absl/base/attributes.h"
-#include "absl/base/config.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

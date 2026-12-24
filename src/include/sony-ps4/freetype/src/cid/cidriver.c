@@ -2,19 +2,19 @@
 
 #include "cidriver.h"
 #include "cidgload.h"
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftpsprop.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftpsprop.h>
 
 #include "ciderrs.h"
 
-#include <freetype/internal/services/svpostnm.h>
-#include <freetype/internal/services/svfntfmt.h>
-#include <freetype/internal/services/svpsinfo.h>
-#include <freetype/internal/services/svcid.h>
-#include <freetype/internal/services/svprop.h>
+#include <freetype_internal_services/svpostnm.h>
+#include <freetype_internal_services/svfntfmt.h>
+#include <freetype_internal_services/svpsinfo.h>
+#include <freetype_internal_services/svcid.h>
+#include <freetype_internal_services/svprop.h>
 #include <freetype/ftdriver.h>
 
-#include <freetype/internal/psaux.h>
+#include <freetype_internal/psaux.h>
 
 
 #undef  FT_COMPONENT

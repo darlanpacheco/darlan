@@ -1,5 +1,5 @@
 
-#include "hwinfo/platform.h"
+#include "hwinfo_include_hwinfo/platform.h"
 
 #ifdef HWINFO_APPLE
 
@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "hwinfo/gpu.h"
+#include "hwinfo_include_hwinfo/gpu.h"
 
 namespace hwinfo {
 

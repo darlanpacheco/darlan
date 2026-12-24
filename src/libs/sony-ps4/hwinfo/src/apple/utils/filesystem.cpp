@@ -1,11 +1,11 @@
-#include "hwinfo/platform.h"
+#include "hwinfo_include_hwinfo/platform.h"
 
 #ifdef HWINFO_APPLE
 
 #include <string>
 #include <vector>
 
-#include "hwinfo/utils/filesystem.h"
+#include "hwinfo_include_hwinfo/utils/filesystem.h"
 
 bool hwinfo::filesystem::exists(const std::string& path) {
   return false;

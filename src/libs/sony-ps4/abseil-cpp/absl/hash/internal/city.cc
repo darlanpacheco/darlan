@@ -1,13 +1,13 @@
 
-#include "absl/hash/internal/city.h"
+#include "abseil-cpp_absl/hash/internal/city.h"
 
 #include <string.h>
 #include <algorithm>
 
-#include "absl/base/config.h"
-#include "absl/base/internal/endian.h"
-#include "absl/base/internal/unaligned_access.h"
-#include "absl/base/optimization.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/endian.h"
+#include "abseil-cpp_absl/base/internal/unaligned_access.h"
+#include "abseil-cpp_absl/base/optimization.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

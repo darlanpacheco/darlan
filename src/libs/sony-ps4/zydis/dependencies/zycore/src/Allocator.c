@@ -1,6 +1,6 @@
 
-#include <Zycore/Allocator.h>
-#include <Zycore/LibC.h>
+#include <zydis/dependencies_zycore_include_Zycore/Allocator.h>
+#include <zydis/dependencies_zycore_include_Zycore/LibC.h>
 
 
 

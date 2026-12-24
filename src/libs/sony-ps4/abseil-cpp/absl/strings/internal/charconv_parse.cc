@@ -1,12 +1,12 @@
 
-#include "absl/strings/internal/charconv_parse.h"
-#include "absl/strings/charconv.h"
+#include "abseil-cpp_absl/strings/internal/charconv_parse.h"
+#include "abseil-cpp_absl/strings/charconv.h"
 
 #include <cassert>
 #include <cstdint>
 #include <limits>
 
-#include "absl/strings/internal/memutil.h"
+#include "abseil-cpp_absl/strings/internal/memutil.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

@@ -2,7 +2,7 @@
 #pragma once
 
 #include <variant>
-#include <tsl/robin_map.h>
+#include <robin-map_include_tsl/robin_map.h>
 #include "shader_recompiler/profile.h"
 #include "shader_recompiler/recompiler.h"
 #include "shader_recompiler/specialization.h"

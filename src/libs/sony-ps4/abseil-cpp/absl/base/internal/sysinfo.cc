@@ -1,7 +1,7 @@
 
-#include "absl/base/internal/sysinfo.h"
+#include "abseil-cpp_absl/base/internal/sysinfo.h"
 
-#include "absl/base/attributes.h"
+#include "abseil-cpp_absl/base/attributes.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -50,12 +50,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/call_once.h"
-#include "absl/base/config.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/internal/spinlock.h"
-#include "absl/base/internal/unscaledcycleclock.h"
-#include "absl/base/thread_annotations.h"
+#include "abseil-cpp_absl/base/call_once.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/internal/spinlock.h"
+#include "abseil-cpp_absl/base/internal/unscaledcycleclock.h"
+#include "abseil-cpp_absl/base/thread_annotations.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

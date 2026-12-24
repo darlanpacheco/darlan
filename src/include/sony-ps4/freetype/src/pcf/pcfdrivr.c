@@ -1,9 +1,9 @@
 
 
 
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftstream.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftstream.h>
+#include <freetype_internal/ftobjs.h>
 #include <freetype/ftgzip.h>
 #include <freetype/ftlzw.h>
 #include <freetype/ftbzip2.h>
@@ -21,9 +21,9 @@
 #undef  FT_COMPONENT
 #define FT_COMPONENT  pcfread
 
-#include <freetype/internal/services/svbdf.h>
-#include <freetype/internal/services/svfntfmt.h>
-#include <freetype/internal/services/svprop.h>
+#include <freetype_internal_services/svbdf.h>
+#include <freetype_internal_services/svfntfmt.h>
+#include <freetype_internal_services/svprop.h>
 #include <freetype/ftdriver.h>
 
 

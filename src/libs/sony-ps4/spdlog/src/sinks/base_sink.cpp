@@ -1,11 +1,11 @@
 
-#include "spdlog/sinks/base_sink.h"
+#include "spdlog_include_spdlog/sinks/base_sink.h"
 
 #include <memory>
 #include <mutex>
 
-#include "spdlog/common.h"
-#include "spdlog/pattern_formatter.h"
+#include "spdlog_include_spdlog/common.h"
+#include "spdlog_include_spdlog/pattern_formatter.h"
 
 namespace spdlog {
 namespace sinks {
@@ -55,6 +55,6 @@ void base_sink<Mutex>::set_formatter_(std::unique_ptr<formatter> sink_formatter)
 }
 }
 
-#include "spdlog/details/null_mutex.h"
+#include "spdlog_include_spdlog/details/null_mutex.h"
 template class SPDLOG_API spdlog::sinks::base_sink<std::mutex>;
 template class SPDLOG_API spdlog::sinks::base_sink<spdlog::details::null_mutex>;

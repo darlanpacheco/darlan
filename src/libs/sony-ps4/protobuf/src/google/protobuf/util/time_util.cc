@@ -1,23 +1,23 @@
 
-#include "google/protobuf/util/time_util.h"
+#include "protobuf/src_google_protobuf/util/time_util.h"
 
 #include <cstdint>
 #include <cstdlib>
 #include <ctime>
 #include <string>
 
-#include "google/protobuf/duration.pb.h"
-#include "google/protobuf/timestamp.pb.h"
-#include "absl/log/absl_check.h"
-#include "absl/numeric/int128.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/clock.h"
-#include "absl/time/time.h"
-#include "google/protobuf/util/internal_timeval.h"
+#include "protobuf/src_google_protobuf/duration.pb.h"
+#include "protobuf/src_google_protobuf/timestamp.pb.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/numeric/int128.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/str_format.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/time/clock.h"
+#include "abseil-cpp_absl/time/time.h"
+#include "protobuf/src_google_protobuf/util/internal_timeval.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -520,4 +520,4 @@ Duration operator-(const Timestamp& t1, const Timestamp& t2) {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

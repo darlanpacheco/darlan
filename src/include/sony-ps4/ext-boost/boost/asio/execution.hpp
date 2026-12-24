@@ -6,19 +6,19 @@
 # pragma once
 #endif
 
-#include <boost/asio/execution/allocator.hpp>
-#include <boost/asio/execution/any_executor.hpp>
-#include <boost/asio/execution/bad_executor.hpp>
-#include <boost/asio/execution/blocking.hpp>
-#include <boost/asio/execution/blocking_adaptation.hpp>
-#include <boost/asio/execution/context.hpp>
-#include <boost/asio/execution/context_as.hpp>
-#include <boost/asio/execution/executor.hpp>
-#include <boost/asio/execution/invocable_archetype.hpp>
-#include <boost/asio/execution/mapping.hpp>
-#include <boost/asio/execution/occupancy.hpp>
-#include <boost/asio/execution/outstanding_work.hpp>
-#include <boost/asio/execution/prefer_only.hpp>
-#include <boost/asio/execution/relationship.hpp>
+#include <boost/asio_execution/allocator.hpp>
+#include <boost/asio_execution/any_executor.hpp>
+#include <boost/asio_execution/bad_executor.hpp>
+#include <boost/asio_execution/blocking.hpp>
+#include <boost/asio_execution/blocking_adaptation.hpp>
+#include <boost/asio_execution/context.hpp>
+#include <boost/asio_execution/context_as.hpp>
+#include <boost/asio_execution/executor.hpp>
+#include <boost/asio_execution/invocable_archetype.hpp>
+#include <boost/asio_execution/mapping.hpp>
+#include <boost/asio_execution/occupancy.hpp>
+#include <boost/asio_execution/outstanding_work.hpp>
+#include <boost/asio_execution/prefer_only.hpp>
+#include <boost/asio_execution/relationship.hpp>
 
 #endif

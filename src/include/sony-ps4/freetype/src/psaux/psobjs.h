@@ -4,8 +4,8 @@
 #define PSOBJS_H_
 
 
-#include <freetype/internal/psaux.h>
-#include <freetype/internal/cffotypes.h>
+#include <freetype_internal/psaux.h>
+#include <freetype_internal/cffotypes.h>
 
 
 FT_BEGIN_HEADER

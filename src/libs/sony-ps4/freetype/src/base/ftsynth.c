@@ -1,8 +1,8 @@
 
 
 #include <freetype/ftsynth.h>
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftobjs.h>
 #include <freetype/ftoutln.h>
 #include <freetype/ftbitmap.h>
 

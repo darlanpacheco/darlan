@@ -3,7 +3,7 @@
 #ifndef PFRCMAP_H_
 #define PFRCMAP_H_
 
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftobjs.h>
 #include "pfrtypes.h"
 
 

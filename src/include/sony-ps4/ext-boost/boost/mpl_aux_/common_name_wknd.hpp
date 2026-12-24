@@ -1,0 +1,22 @@
+
+#ifndef BOOST_MPL_AUX_COMMON_NAME_WKND_HPP_INCLUDED
+#define BOOST_MPL_AUX_COMMON_NAME_WKND_HPP_INCLUDED
+
+
+
+#include <boost/mpl_aux__config/workaround.hpp>
+
+#if BOOST_WORKAROUND(BOOST_BORLANDC, < 0x561)
+#   define BOOST_MPL_AUX_COMMON_NAME_WKND(name) \
+namespace name_##wknd { \
+template< typename > void name(); \
+} \
+
+
+#else
+
+#   define BOOST_MPL_AUX_COMMON_NAME_WKND(name)
+
+#endif
+
+#endif

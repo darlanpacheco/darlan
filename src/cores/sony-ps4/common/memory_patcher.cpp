@@ -4,7 +4,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
-#include <nlohmann/json.hpp>
+#include <json_include_nlohmann/json.hpp>
 #include <pugixml.hpp>
 #include "common/elf_info.h"
 #include "common/logging/log.h"

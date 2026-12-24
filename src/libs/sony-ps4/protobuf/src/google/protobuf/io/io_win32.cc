@@ -5,7 +5,7 @@
 
 #define SUPPORT_LONGPATHS
 
-#include "google/protobuf/io/io_win32.h"
+#include "protobuf/src_google_protobuf/io/io_win32.h"
 
 #include <direct.h>
 #include <errno.h>
@@ -14,7 +14,7 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 
-#include "absl/strings/ascii.h"
+#include "abseil-cpp_absl/strings/ascii.h"
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN 1

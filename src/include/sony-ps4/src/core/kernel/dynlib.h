@@ -9,7 +9,7 @@
 #include "common/enum.h"
 #include "common/sx_lock.h"
 #include "core/kernel/queue.h"
-#include "core/libraries/kernel/threads.h"
+#include "core/libraries_kernel/threads.h"
 #include "core/libraries/libs.h"
 #include "core/loader/elf.h"
 

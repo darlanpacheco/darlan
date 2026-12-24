@@ -5,11 +5,11 @@
 #include "common/assert.h"
 #include "common/logging/log.h"
 #include "common/string_util.h"
-#include "core/file_sys/backends/host_fs.h"
-#include "core/file_sys/backends/tar_fs.h"
-#include "core/file_sys/backends/zarchive_fs.h"
-#include "core/file_sys/devices/logger.h"
-#include "core/file_sys/devices/nop_device.h"
+#include "core/file_sys_backends/host_fs.h"
+#include "core/file_sys_backends/tar_fs.h"
+#include "core/file_sys_backends/zarchive_fs.h"
+#include "core/file_sys_devices/logger.h"
+#include "core/file_sys_devices/nop_device.h"
 #include "core/file_sys/fs.h"
 
 namespace Core::FileSys {

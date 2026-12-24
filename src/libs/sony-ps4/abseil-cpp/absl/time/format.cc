@@ -5,10 +5,10 @@
 #include <cstdint>
 #include <utility>
 
-#include "absl/strings/match.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/internal/cctz/include/cctz/time_zone.h"
-#include "absl/time/time.h"
+#include "abseil-cpp_absl/strings/match.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/time/internal_cctz_include_cctz/time_zone.h"
+#include "abseil-cpp_absl/time/time.h"
 
 namespace cctz = absl::time_internal::cctz;
 

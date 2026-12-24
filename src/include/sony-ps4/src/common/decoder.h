@@ -1,7 +1,7 @@
 
 #pragma once
 
-#include <Zydis/Zydis.h>
+#include <zydis/include_Zydis/Zydis.h>
 #include "common/singleton.h"
 #include "common/types.h"
 

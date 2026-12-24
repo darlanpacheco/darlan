@@ -1,7 +1,7 @@
-#include "absl/status/status_payload_printer.h"
+#include "abseil-cpp_absl/status/status_payload_printer.h"
 
-#include "absl/base/config.h"
-#include "absl/base/internal/atomic_hook.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/atomic_hook.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

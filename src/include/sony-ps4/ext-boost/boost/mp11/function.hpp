@@ -4,12 +4,12 @@
 
 #include <boost/mp11/integral.hpp>
 #include <boost/mp11/utility.hpp>
-#include <boost/mp11/detail/mp_list.hpp>
-#include <boost/mp11/detail/mp_count.hpp>
-#include <boost/mp11/detail/mp_plus.hpp>
-#include <boost/mp11/detail/mp_min_element.hpp>
-#include <boost/mp11/detail/mp_void.hpp>
-#include <boost/mp11/detail/config.hpp>
+#include <boost/mp11_detail/mp_list.hpp>
+#include <boost/mp11_detail/mp_count.hpp>
+#include <boost/mp11_detail/mp_plus.hpp>
+#include <boost/mp11_detail/mp_min_element.hpp>
+#include <boost/mp11_detail/mp_void.hpp>
+#include <boost/mp11_detail/config.hpp>
 #include <type_traits>
 
 namespace boost

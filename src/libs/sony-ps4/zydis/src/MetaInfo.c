@@ -1,11 +1,11 @@
 
-#include <Zydis/MetaInfo.h>
-#include <Zycore/Types.h>
+#include <zydis/include_Zydis/MetaInfo.h>
+#include <zydis/dependencies_zycore_include_Zycore/Types.h>
 
 
-#include <Generated/EnumInstructionCategory.inc>
-#include <Generated/EnumISASet.inc>
-#include <Generated/EnumISAExt.inc>
+#include <zydis/src_Generated/EnumInstructionCategory.inc>
+#include <zydis/src_Generated/EnumISASet.inc>
+#include <zydis/src_Generated/EnumISAExt.inc>
 
 
 const char* ZydisCategoryGetString(ZydisInstructionCategory category)

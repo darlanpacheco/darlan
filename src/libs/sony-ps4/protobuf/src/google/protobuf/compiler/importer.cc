@@ -1,6 +1,6 @@
 
 
-#include "google/protobuf/compiler/importer.h"
+#include "protobuf/src_google_protobuf/compiler/importer.h"
 
 #include <string>
 
@@ -17,24 +17,24 @@
 #include <memory>
 #include <vector>
 
-#include "absl/strings/match.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "google/protobuf/compiler/parser.h"
-#include "google/protobuf/descriptor.pb.h"
-#include "google/protobuf/io/tokenizer.h"
-#include "google/protobuf/io/zero_copy_stream_impl.h"
-#include "google/protobuf/text_format.h"
+#include "abseil-cpp_absl/strings/match.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/str_join.h"
+#include "abseil-cpp_absl/strings/str_split.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "protobuf/src_google_protobuf/compiler/parser.h"
+#include "protobuf/src_google_protobuf/descriptor.pb.h"
+#include "protobuf/src_google_protobuf/io/tokenizer.h"
+#include "protobuf/src_google_protobuf/io/zero_copy_stream_impl.h"
+#include "protobuf/src_google_protobuf/text_format.h"
 
 #ifdef _WIN32
-#include "absl/strings/str_replace.h"
-#include "google/protobuf/io/io_win32.h"
+#include "abseil-cpp_absl/strings/str_replace.h"
+#include "protobuf/src_google_protobuf/io/io_win32.h"
 #endif
 
 #if defined(_WIN32) || defined(__CYGWIN__)
-#include "absl/strings/ascii.h"
+#include "abseil-cpp_absl/strings/ascii.h"
 #endif
 
 namespace google {

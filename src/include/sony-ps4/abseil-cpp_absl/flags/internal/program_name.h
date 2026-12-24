@@ -1,0 +1,25 @@
+
+#ifndef ABSL_FLAGS_INTERNAL_PROGRAM_NAME_H_
+#define ABSL_FLAGS_INTERNAL_PROGRAM_NAME_H_
+
+#include <string>
+
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+
+
+namespace absl {
+ABSL_NAMESPACE_BEGIN
+namespace flags_internal {
+
+std::string ProgramInvocationName();
+
+std::string ShortProgramInvocationName();
+
+void SetProgramInvocationName(absl::string_view prog_name_str);
+
+}
+ABSL_NAMESPACE_END
+}
+
+#endif

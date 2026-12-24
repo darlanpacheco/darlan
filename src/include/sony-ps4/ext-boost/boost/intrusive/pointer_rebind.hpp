@@ -3,7 +3,7 @@
 #define BOOST_INTRUSIVE_POINTER_REBIND_HPP
 
 #ifndef BOOST_INTRUSIVE_DETAIL_WORKAROUND_HPP
-#include <boost/intrusive/detail/workaround.hpp>
+#include <boost/intrusive_detail/workaround.hpp>
 #endif
 
 #ifndef BOOST_CONFIG_HPP

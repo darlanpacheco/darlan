@@ -10,7 +10,7 @@
 #  pragma once
 #endif
 
-#include <boost/container/detail/config_begin.hpp>
+#include <boost/container_detail/config_begin.hpp>
 #include <boost/container/container_fwd.hpp>
 #include <boost/intrusive/pack_options.hpp>
 #include <boost/static_assert.hpp>
@@ -434,6 +434,6 @@ BOOST_INTRUSIVE_OPTION_CONSTANT(block_size, std::size_t, BlockSize, block_size)
 }
 }
 
-#include <boost/container/detail/config_end.hpp>
+#include <boost/container_detail/config_end.hpp>
 
 #endif

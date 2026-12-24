@@ -3,12 +3,12 @@
 
 
 #include <ft2build.h>
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 #include FT_CONFIG_CONFIG_H
 #include <freetype/ftmm.h>
-#include <freetype/internal/t1types.h>
-#include <freetype/internal/ftcalc.h>
-#include <freetype/internal/fthash.h>
+#include <freetype_internal/t1types.h>
+#include <freetype_internal/ftcalc.h>
+#include <freetype_internal/fthash.h>
 
 #include "t1load.h"
 #include "t1errors.h"

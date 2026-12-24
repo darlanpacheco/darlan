@@ -1,5 +1,5 @@
 
-#include "google/protobuf/feature_resolver.h"
+#include "protobuf/src_google_protobuf/feature_resolver.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -9,28 +9,28 @@
 #include <utility>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/container/btree_set.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/log/absl_check.h"
-#include "absl/memory/memory.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/strings/substitute.h"
-#include "absl/types/span.h"
-#include "google/protobuf/cpp_features.pb.h"
-#include "google/protobuf/descriptor.h"
-#include "google/protobuf/descriptor.pb.h"
-#include "google/protobuf/dynamic_message.h"
-#include "google/protobuf/message.h"
-#include "google/protobuf/reflection_ops.h"
-#include "google/protobuf/text_format.h"
+#include "abseil-cpp_absl/algorithm/container.h"
+#include "abseil-cpp_absl/container/btree_set.h"
+#include "abseil-cpp_absl/container/flat_hash_set.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/memory/memory.h"
+#include "abseil-cpp_absl/status/status.h"
+#include "abseil-cpp_absl/status/statusor.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/str_join.h"
+#include "abseil-cpp_absl/strings/str_split.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/strings/substitute.h"
+#include "abseil-cpp_absl/types/span.h"
+#include "protobuf/src_google_protobuf/cpp_features.pb.h"
+#include "protobuf/src_google_protobuf/descriptor.h"
+#include "protobuf/src_google_protobuf/descriptor.pb.h"
+#include "protobuf/src_google_protobuf/dynamic_message.h"
+#include "protobuf/src_google_protobuf/message.h"
+#include "protobuf/src_google_protobuf/reflection_ops.h"
+#include "protobuf/src_google_protobuf/text_format.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 #define RETURN_IF_ERROR(expr)                              \
   do {                                                     \
@@ -588,4 +588,4 @@ absl::StatusOr<FeatureSet> GetEditionFeatureSetDefaults(
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

@@ -1,8 +1,8 @@
 
 
 #include <freetype/freetype.h>
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/ftcalc.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal/ftcalc.h>
 #include "pshglob.h"
 
 #ifdef DEBUG_HINTER

@@ -1,6 +1,6 @@
 
-#include <Zycore/String.h>
-#include <Zycore/LibC.h>
+#include <zydis/dependencies_zycore_include_Zycore/String.h>
+#include <zydis/dependencies_zycore_include_Zycore/LibC.h>
 
 
 #define ZYCORE_STRING_NULLTERMINATE(string) \

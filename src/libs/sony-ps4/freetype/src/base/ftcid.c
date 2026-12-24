@@ -1,8 +1,8 @@
 
 
 #include <freetype/ftcid.h>
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/services/svcid.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal_services/svcid.h>
 
 
 

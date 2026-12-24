@@ -4,9 +4,9 @@
 
 
 
-#include <boost/mpl/aux_/common_name_wknd.hpp>
-#include <boost/mpl/aux_/na_spec.hpp>
-#include <boost/mpl/aux_/lambda_support.hpp>
+#include <boost/mpl_aux_/common_name_wknd.hpp>
+#include <boost/mpl_aux_/na_spec.hpp>
+#include <boost/mpl_aux_/lambda_support.hpp>
 
 namespace boost { namespace mpl {
 

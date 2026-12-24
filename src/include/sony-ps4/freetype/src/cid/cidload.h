@@ -4,7 +4,7 @@
 #define CIDLOAD_H_
 
 
-#include <freetype/internal/ftstream.h>
+#include <freetype_internal/ftstream.h>
 #include "cidparse.h"
 
 

@@ -1,5 +1,5 @@
 
-#include "google/protobuf/util/field_mask_util.h"
+#include "protobuf/src_google_protobuf/util/field_mask_util.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -8,20 +8,20 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/btree_map.h"
-#include "absl/log/absl_check.h"
-#include "absl/log/absl_log.h"
-#include "absl/log/die_if_null.h"
-#include "absl/memory/memory.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/strings/strip.h"
-#include "google/protobuf/descriptor.h"
-#include "google/protobuf/message.h"
+#include "abseil-cpp_absl/container/btree_map.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/log/absl_log.h"
+#include "abseil-cpp_absl/log/die_if_null.h"
+#include "abseil-cpp_absl/memory/memory.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/str_join.h"
+#include "abseil-cpp_absl/strings/str_split.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/strings/strip.h"
+#include "protobuf/src_google_protobuf/descriptor.h"
+#include "protobuf/src_google_protobuf/message.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -657,4 +657,4 @@ bool FieldMaskUtil::TrimMessage(const FieldMask& mask, Message* message,
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

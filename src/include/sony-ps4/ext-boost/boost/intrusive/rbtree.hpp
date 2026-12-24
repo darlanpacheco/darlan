@@ -1,19 +1,19 @@
 #ifndef BOOST_INTRUSIVE_RBTREE_HPP
 #define BOOST_INTRUSIVE_RBTREE_HPP
 
-#include <boost/intrusive/detail/config_begin.hpp>
+#include <boost/intrusive_detail/config_begin.hpp>
 #include <boost/intrusive/intrusive_fwd.hpp>
 #include <cstddef>
-#include <boost/intrusive/detail/minimal_less_equal_header.hpp>
-#include <boost/intrusive/detail/minimal_pair_header.hpp>
+#include <boost/intrusive_detail/minimal_less_equal_header.hpp>
+#include <boost/intrusive_detail/minimal_pair_header.hpp>
 
 #include <boost/intrusive/set_hook.hpp>
-#include <boost/intrusive/detail/rbtree_node.hpp>
+#include <boost/intrusive_detail/rbtree_node.hpp>
 #include <boost/intrusive/bstree.hpp>
-#include <boost/intrusive/detail/tree_node.hpp>
-#include <boost/intrusive/detail/mpl.hpp>
+#include <boost/intrusive_detail/tree_node.hpp>
+#include <boost/intrusive_detail/mpl.hpp>
 #include <boost/intrusive/pointer_traits.hpp>
-#include <boost/intrusive/detail/get_value_traits.hpp>
+#include <boost/intrusive_detail/get_value_traits.hpp>
 #include <boost/intrusive/rbtree_algorithms.hpp>
 #include <boost/intrusive/link_mode.hpp>
 
@@ -459,6 +459,6 @@ class rbtree
 }
 }
 
-#include <boost/intrusive/detail/config_end.hpp>
+#include <boost/intrusive_detail/config_end.hpp>
 
 #endif

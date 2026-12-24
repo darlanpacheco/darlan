@@ -1,10 +1,10 @@
 
 
 #include <freetype/freetype.h>
-#include <freetype/internal/ftcalc.h>
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftserv.h>
-#include <freetype/internal/services/svcfftl.h>
+#include <freetype_internal/ftcalc.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftserv.h>
+#include <freetype_internal_services/svcfftl.h>
 
 #include "cffdecode.h"
 #include "psobjs.h"

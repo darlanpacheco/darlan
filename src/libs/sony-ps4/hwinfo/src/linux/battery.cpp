@@ -1,12 +1,12 @@
 
-#include "hwinfo/platform.h"
+#include "hwinfo_include_hwinfo/platform.h"
 
 #ifdef HWINFO_UNIX
 
 #include <fstream>
 
-#include "hwinfo/battery.h"
-#include "hwinfo/utils/filesystem.h"
+#include "hwinfo_include_hwinfo/battery.h"
+#include "hwinfo_include_hwinfo/utils/filesystem.h"
 
 namespace hwinfo {
 

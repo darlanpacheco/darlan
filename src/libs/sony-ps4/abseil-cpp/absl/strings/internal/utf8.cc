@@ -1,12 +1,12 @@
 
 
-#include "absl/strings/internal/utf8.h"
+#include "abseil-cpp_absl/strings/internal/utf8.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 
-#include "absl/base/config.h"
+#include "abseil-cpp_absl/base/config.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

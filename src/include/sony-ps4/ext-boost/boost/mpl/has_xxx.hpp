@@ -5,21 +5,21 @@
 
 
 #include <boost/mpl/bool.hpp>
-#include <boost/mpl/aux_/na_spec.hpp>
-#include <boost/mpl/aux_/type_wrapper.hpp>
-#include <boost/mpl/aux_/yes_no.hpp>
-#include <boost/mpl/aux_/config/gcc.hpp>
-#include <boost/mpl/aux_/config/has_xxx.hpp>
-#include <boost/mpl/aux_/config/msvc_typename.hpp>
-#include <boost/mpl/aux_/config/msvc.hpp>
-#include <boost/mpl/aux_/config/static_constant.hpp>
-#include <boost/mpl/aux_/config/workaround.hpp>
+#include <boost/mpl_aux_/na_spec.hpp>
+#include <boost/mpl_aux_/type_wrapper.hpp>
+#include <boost/mpl_aux_/yes_no.hpp>
+#include <boost/mpl_aux__config/gcc.hpp>
+#include <boost/mpl_aux__config/has_xxx.hpp>
+#include <boost/mpl_aux__config/msvc_typename.hpp>
+#include <boost/mpl_aux__config/msvc.hpp>
+#include <boost/mpl_aux__config/static_constant.hpp>
+#include <boost/mpl_aux__config/workaround.hpp>
 
-#include <boost/preprocessor/array/elem.hpp>
+#include <boost/preprocessor_array/elem.hpp>
 #include <boost/preprocessor/cat.hpp>
-#include <boost/preprocessor/control/if.hpp>
-#include <boost/preprocessor/repetition/enum_params.hpp>
-#include <boost/preprocessor/repetition/enum_trailing_params.hpp>
+#include <boost/preprocessor_control/if.hpp>
+#include <boost/preprocessor_repetition/enum_params.hpp>
+#include <boost/preprocessor_repetition/enum_trailing_params.hpp>
 
 #if BOOST_WORKAROUND( BOOST_BORLANDC, BOOST_TESTED_AT(0x590) )
 # include <boost/type_traits/is_class.hpp>

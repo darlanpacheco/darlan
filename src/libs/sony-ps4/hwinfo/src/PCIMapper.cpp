@@ -1,10 +1,10 @@
 
-#include <hwinfo/utils/PCIMapper.h>
+#include <hwinfo_include_hwinfo/utils/PCIMapper.h>
 
 #ifdef HWINFO_UNIX
 
-#include <hwinfo/utils/pci.ids.h>
-#include <hwinfo/utils/stringutils.h>
+#include <hwinfo_include_hwinfo/utils/pci.ids.h>
+#include <hwinfo_include_hwinfo/utils/stringutils.h>
 
 #include <sstream>
 

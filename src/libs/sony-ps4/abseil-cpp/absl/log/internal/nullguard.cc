@@ -1,10 +1,10 @@
 
-#include "absl/log/internal/nullguard.h"
+#include "abseil-cpp_absl/log/internal/nullguard.h"
 
 #include <array>
 
-#include "absl/base/attributes.h"
-#include "absl/base/config.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

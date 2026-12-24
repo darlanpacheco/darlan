@@ -4,7 +4,7 @@
 #include <deque>
 #include <vector>
 #include <boost/container/static_vector.hpp>
-#include <tsl/robin_map.h>
+#include <robin-map_include_tsl/robin_map.h>
 
 #include "common/types.h"
 #include "video_core/renderer_vulkan/vk_common.h"

@@ -3,8 +3,8 @@
 
 
 #include <boost/describe/modifiers.hpp>
-#include <boost/describe/detail/void_t.hpp>
-#include <boost/describe/detail/config.hpp>
+#include <boost/describe_detail/void_t.hpp>
+#include <boost/describe_detail/config.hpp>
 
 #if defined(BOOST_DESCRIBE_CXX11)
 

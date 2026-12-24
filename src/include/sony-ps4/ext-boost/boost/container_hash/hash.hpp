@@ -8,10 +8,10 @@
 #include <boost/container_hash/is_contiguous_range.hpp>
 #include <boost/container_hash/is_unordered_range.hpp>
 #include <boost/container_hash/is_described_class.hpp>
-#include <boost/container_hash/detail/hash_integral.hpp>
-#include <boost/container_hash/detail/hash_tuple_like.hpp>
-#include <boost/container_hash/detail/hash_mix.hpp>
-#include <boost/container_hash/detail/hash_range.hpp>
+#include <boost/container_hash_detail/hash_integral.hpp>
+#include <boost/container_hash_detail/hash_tuple_like.hpp>
+#include <boost/container_hash_detail/hash_mix.hpp>
+#include <boost/container_hash_detail/hash_range.hpp>
 #include <boost/describe/bases.hpp>
 #include <boost/describe/members.hpp>
 #include <type_traits>

@@ -1,10 +1,10 @@
 
 
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 
 #include <freetype/ftsnames.h>
-#include <freetype/internal/tttypes.h>
-#include <freetype/internal/ftstream.h>
+#include <freetype_internal/tttypes.h>
+#include <freetype_internal/ftstream.h>
 
 
 #ifdef TT_CONFIG_OPTION_SFNT_NAMES

@@ -1,6 +1,6 @@
 
 
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftobjs.h>
 #include "pshrec.h"
 #include "pshalgo.h"
 #include "pshmod.h"

@@ -5,12 +5,12 @@
 
 #include <freetype/freetype.h>
 #include <freetype/t1tables.h>
-#include <freetype/internal/t1types.h>
+#include <freetype_internal/t1types.h>
 #include "t42types.h"
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/ftdrv.h>
-#include <freetype/internal/services/svpscmap.h>
-#include <freetype/internal/pshints.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal/ftdrv.h>
+#include <freetype_internal_services/svpscmap.h>
+#include <freetype_internal/pshints.h>
 
 
 FT_BEGIN_HEADER

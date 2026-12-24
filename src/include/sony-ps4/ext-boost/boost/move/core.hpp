@@ -11,8 +11,8 @@
 #  pragma once
 #endif
 
-#include <boost/move/detail/config_begin.hpp>
-#include <boost/move/detail/workaround.hpp>
+#include <boost/move_detail/config_begin.hpp>
+#include <boost/move_detail/workaround.hpp>
 
 
 #if defined(BOOST_NO_CXX11_DELETED_FUNCTIONS) || defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
@@ -38,7 +38,7 @@
 
 #if defined(BOOST_NO_CXX11_RVALUE_REFERENCES) && !defined(BOOST_MOVE_DOXYGEN_INVOKED)
 
-   #include <boost/move/detail/type_traits.hpp>
+   #include <boost/move_detail/type_traits.hpp>
 
    #define BOOST_MOVE_TO_RV_CAST(RV_TYPE, ARG) reinterpret_cast<RV_TYPE>(ARG)
    #define BOOST_MOVE_TO_LV_CAST(LV_TYPE, ARG) static_cast<LV_TYPE>(ARG)
@@ -346,7 +346,7 @@
 
    #else
 
-      #include <boost/move/detail/meta_utils.hpp>
+      #include <boost/move_detail/meta_utils.hpp>
 
       namespace boost {
       namespace move_detail {
@@ -391,6 +391,6 @@
 
 #endif
 
-#include <boost/move/detail/config_end.hpp>
+#include <boost/move_detail/config_end.hpp>
 
 #endif

@@ -1,10 +1,10 @@
 
-#include "absl/base/log_severity.h"
+#include "abseil-cpp_absl/base/log_severity.h"
 
 #include <ostream>
 
-#include "absl/base/attributes.h"
-#include "absl/base/config.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

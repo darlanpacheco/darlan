@@ -1,6 +1,6 @@
 
 
-#include "absl/debugging/internal/elf_mem_image.h"
+#include "abseil-cpp_absl/debugging/internal/elf_mem_image.h"
 
 #ifdef ABSL_HAVE_ELF_MEM_IMAGE
 
@@ -10,8 +10,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "absl/base/config.h"
-#include "absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
 
 
 #define VERSYM_VERSION 0x7fff

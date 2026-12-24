@@ -5,7 +5,7 @@
 
 #include "common/scope_exit.h"
 #include "common/types.h"
-#include "core/libraries/kernel/orbis_error.h"
+#include "core/libraries_kernel/orbis_error.h"
 
 namespace Core {
 

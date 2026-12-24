@@ -1,5 +1,5 @@
 
-#include "absl/synchronization/internal/futex_waiter.h"
+#include "abseil-cpp_absl/synchronization/internal/futex_waiter.h"
 
 #ifdef ABSL_INTERNAL_HAVE_FUTEX_WAITER
 
@@ -7,12 +7,12 @@
 #include <cstdint>
 #include <cerrno>
 
-#include "absl/base/config.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/internal/thread_identity.h"
-#include "absl/base/optimization.h"
-#include "absl/synchronization/internal/kernel_timeout.h"
-#include "absl/synchronization/internal/futex.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/internal/thread_identity.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/synchronization/internal/kernel_timeout.h"
+#include "abseil-cpp_absl/synchronization/internal/futex.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

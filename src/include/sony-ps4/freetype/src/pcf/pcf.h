@@ -4,8 +4,8 @@
 #define PCF_H_
 
 
-#include <freetype/internal/ftdrv.h>
-#include <freetype/internal/ftstream.h>
+#include <freetype_internal/ftdrv.h>
+#include <freetype_internal/ftstream.h>
 
 
 FT_BEGIN_HEADER

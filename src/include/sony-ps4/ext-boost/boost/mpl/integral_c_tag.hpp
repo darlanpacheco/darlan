@@ -5,8 +5,8 @@
 
 
 
-#include <boost/mpl/aux_/adl_barrier.hpp>
-#include <boost/mpl/aux_/config/static_constant.hpp>
+#include <boost/mpl_aux_/adl_barrier.hpp>
+#include <boost/mpl_aux__config/static_constant.hpp>
 
 BOOST_MPL_AUX_ADL_BARRIER_NAMESPACE_OPEN
 struct integral_c_tag { BOOST_STATIC_CONSTANT(int, value = 0); };

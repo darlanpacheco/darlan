@@ -8,9 +8,9 @@
 
 #include <freetype/freetype.h>
 #include <freetype/ftoutln.h>
-#include <freetype/internal/fthash.h>
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/fthash.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal/ftdebug.h>
 
 #include "afblue.h"
 

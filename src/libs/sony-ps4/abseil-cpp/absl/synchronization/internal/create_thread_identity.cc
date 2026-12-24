@@ -3,16 +3,16 @@
 
 #include <new>
 
-#include "absl/base/internal/low_level_alloc.h"
-#include "absl/synchronization/internal/waiter.h"
+#include "abseil-cpp_absl/base/internal/low_level_alloc.h"
+#include "abseil-cpp_absl/synchronization/internal/waiter.h"
 #ifndef ABSL_LOW_LEVEL_ALLOC_MISSING
 
 #include <string.h>
 
-#include "absl/base/attributes.h"
-#include "absl/base/internal/spinlock.h"
-#include "absl/base/internal/thread_identity.h"
-#include "absl/synchronization/internal/per_thread_sem.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/internal/spinlock.h"
+#include "abseil-cpp_absl/base/internal/thread_identity.h"
+#include "abseil-cpp_absl/synchronization/internal/per_thread_sem.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

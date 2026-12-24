@@ -1,12 +1,12 @@
 
-#include "google/protobuf/implicit_weak_message.h"
+#include "protobuf/src_google_protobuf/implicit_weak_message.h"
 
-#include "google/protobuf/generated_message_tctable_decl.h"
-#include "google/protobuf/message_lite.h"
-#include "google/protobuf/parse_context.h"
-#include "google/protobuf/port.h"
+#include "protobuf/src_google_protobuf/generated_message_tctable_decl.h"
+#include "protobuf/src_google_protobuf/message_lite.h"
+#include "protobuf/src_google_protobuf/parse_context.h"
+#include "protobuf/src_google_protobuf/port.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 #ifndef PROTOBUF_PRAGMA_INIT_SEG_DONE
 PROTOBUF_PRAGMA_INIT_SEG
@@ -127,4 +127,4 @@ const ClassData* ImplicitWeakMessage::GetClassData() const {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

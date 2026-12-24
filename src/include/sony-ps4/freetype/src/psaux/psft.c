@@ -1,7 +1,7 @@
 
 
 #include "psft.h"
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 
 #include "psfont.h"
 #include "pserror.h"
@@ -10,10 +10,10 @@
 
 #ifdef TT_CONFIG_OPTION_GX_VAR_SUPPORT
 #include <freetype/ftmm.h>
-#include <freetype/internal/services/svmm.h>
+#include <freetype_internal_services/svmm.h>
 #endif
 
-#include <freetype/internal/services/svcfftl.h>
+#include <freetype_internal_services/svcfftl.h>
 
 
 #define CF2_MAX_SIZE  cf2_intToFixed( 2000 )

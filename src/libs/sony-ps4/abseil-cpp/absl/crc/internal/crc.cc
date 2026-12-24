@@ -1,13 +1,13 @@
 
 
-#include "absl/crc/internal/crc.h"
+#include "abseil-cpp_absl/crc/internal/crc.h"
 
 #include <cstdint>
 
-#include "absl/base/internal/endian.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/prefetch.h"
-#include "absl/crc/internal/crc_internal.h"
+#include "abseil-cpp_absl/base/internal/endian.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/prefetch.h"
+#include "abseil-cpp_absl/crc/internal/crc_internal.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

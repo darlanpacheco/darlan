@@ -1,10 +1,10 @@
 
 
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 
 #include <freetype/ftbitmap.h>
 #include <freetype/ftimage.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftobjs.h>
 
 
 #undef  FT_COMPONENT

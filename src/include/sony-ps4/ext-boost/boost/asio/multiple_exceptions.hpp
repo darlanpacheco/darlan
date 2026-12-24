@@ -6,9 +6,9 @@
 # pragma once
 #endif
 
-#include <boost/asio/detail/config.hpp>
+#include <boost/asio_detail/config.hpp>
 #include <exception>
-#include <boost/asio/detail/push_options.hpp>
+#include <boost/asio_detail/push_options.hpp>
 
 namespace boost {
 namespace asio {
@@ -32,10 +32,10 @@ private:
 }
 }
 
-#include <boost/asio/detail/pop_options.hpp>
+#include <boost/asio_detail/pop_options.hpp>
 
 #if defined(BOOST_ASIO_HEADER_ONLY)
-# include <boost/asio/impl/multiple_exceptions.ipp>
+# include <boost/asio_impl/multiple_exceptions.ipp>
 #endif
 
 #endif

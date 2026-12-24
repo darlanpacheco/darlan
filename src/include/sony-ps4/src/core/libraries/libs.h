@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-#include <boost/pfr/core.hpp>
+#include <boost-pfr_include_boost_pfr/core.hpp>
 
 #include "common/assert.h"
 #include "common/types.h"

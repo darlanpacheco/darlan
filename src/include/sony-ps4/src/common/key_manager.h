@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 #include "common/types.h"
-#include "nlohmann/json.hpp"
+#include "json_include_nlohmann/json.hpp"
 
 using json = nlohmann::json;
 

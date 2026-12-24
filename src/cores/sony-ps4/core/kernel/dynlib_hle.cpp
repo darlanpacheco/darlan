@@ -13,7 +13,7 @@
 #include "core/aerolib/stubs.h"
 #include "core/kernel/dynlib.h"
 #include "core/kernel/kernel.h"
-#include "core/libraries/sysmodule/sysmodule_internal.h"
+#include "core/libraries_sysmodule/sysmodule_internal.h"
 
 namespace Core {
 

@@ -1,5 +1,5 @@
 
-#include "google/protobuf/arena_align.h"
+#include "protobuf/src_google_protobuf/arena_align.h"
 
 #include <cstddef>
 

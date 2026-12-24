@@ -3,7 +3,7 @@
 #include "pfrgload.h"
 #include "pfrsbit.h"
 #include "pfrload.h"
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 
 #include "pfrerror.h"
 

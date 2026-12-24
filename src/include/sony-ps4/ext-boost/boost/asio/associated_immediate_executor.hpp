@@ -6,17 +6,17 @@
 # pragma once
 #endif
 
-#include <boost/asio/detail/config.hpp>
+#include <boost/asio_detail/config.hpp>
 #include <boost/asio/associator.hpp>
-#include <boost/asio/detail/functional.hpp>
-#include <boost/asio/detail/type_traits.hpp>
-#include <boost/asio/execution/blocking.hpp>
-#include <boost/asio/execution/executor.hpp>
+#include <boost/asio_detail/functional.hpp>
+#include <boost/asio_detail/type_traits.hpp>
+#include <boost/asio_execution/blocking.hpp>
+#include <boost/asio_execution/executor.hpp>
 #include <boost/asio/execution_context.hpp>
 #include <boost/asio/is_executor.hpp>
 #include <boost/asio/require.hpp>
 
-#include <boost/asio/detail/push_options.hpp>
+#include <boost/asio_detail/push_options.hpp>
 
 namespace boost {
 namespace asio {
@@ -227,6 +227,6 @@ struct associated_immediate_executor<reference_wrapper<T>, Executor>
 }
 }
 
-#include <boost/asio/detail/pop_options.hpp>
+#include <boost/asio_detail/pop_options.hpp>
 
 #endif

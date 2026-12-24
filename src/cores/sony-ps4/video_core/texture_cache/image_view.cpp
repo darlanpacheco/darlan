@@ -8,7 +8,7 @@
 #include "video_core/texture_cache/image_view.h"
 #include "vulkan/vulkan.hpp"
 
-#include <magic_enum/magic_enum.hpp>
+#include <magic_enum_include_magic_enum/magic_enum.hpp>
 
 namespace VideoCore {
 

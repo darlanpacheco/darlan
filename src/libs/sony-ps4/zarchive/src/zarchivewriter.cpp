@@ -1,5 +1,5 @@
-#include "zarchive/zarchivewriter.h"
-#include "zarchive/zarchivecommon.h"
+#include "zarchive/include_zarchive/zarchivewriter.h"
+#include "zarchive/include_zarchive/zarchivecommon.h"
 
 #include <string>
 #include <string_view>

@@ -7,8 +7,8 @@
 #include "common/bit_field.h"
 #include "common/types.h"
 #include "common/uint128.h"
-#include "core/libraries/gnmdriver/gnmdriver.h"
-#include "core/libraries/kernel/time.h"
+#include "core/libraries_gnmdriver/gnmdriver.h"
+#include "core/libraries_kernel/time.h"
 #include "video_core/amdgpu/pm4_opcodes.h"
 
 namespace AmdGpu {

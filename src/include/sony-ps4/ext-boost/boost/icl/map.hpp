@@ -15,20 +15,20 @@
 #endif
 
 #include <string>
-#include <boost/call_traits.hpp>
-#include <boost/icl/detail/notate.hpp>
-#include <boost/icl/detail/design_config.hpp>
-#include <boost/icl/detail/concept_check.hpp>
-#include <boost/icl/detail/on_absorbtion.hpp>
-#include <boost/icl/type_traits/is_map.hpp>
-#include <boost/icl/type_traits/absorbs_identities.hpp>
-#include <boost/icl/type_traits/is_total.hpp>
-#include <boost/icl/type_traits/is_element_container.hpp>
-#include <boost/icl/type_traits/has_inverse.hpp>
+#include <ext-boost/libs/utility_include_boost/call_traits.hpp>
+#include <boost/icl_detail/notate.hpp>
+#include <boost/icl_detail/design_config.hpp>
+#include <boost/icl_detail/concept_check.hpp>
+#include <boost/icl_detail/on_absorbtion.hpp>
+#include <boost/icl_type_traits/is_map.hpp>
+#include <boost/icl_type_traits/absorbs_identities.hpp>
+#include <boost/icl_type_traits/is_total.hpp>
+#include <boost/icl_type_traits/is_element_container.hpp>
+#include <boost/icl_type_traits/has_inverse.hpp>
 
 #include <boost/icl/associative_element_container.hpp>
 #include <boost/icl/functors.hpp>
-#include <boost/icl/type_traits/to_string.hpp>
+#include <boost/icl_type_traits/to_string.hpp>
 
 namespace boost{namespace icl
 {

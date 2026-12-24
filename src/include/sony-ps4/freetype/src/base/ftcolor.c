@@ -1,8 +1,8 @@
 
 
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/sfnt.h>
-#include <freetype/internal/tttypes.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/sfnt.h>
+#include <freetype_internal/tttypes.h>
 #include <freetype/ftcolor.h>
 
 

@@ -10,14 +10,14 @@
 #  pragma once
 #endif
 
-#include <boost/move/detail/config_begin.hpp>
-#include <boost/move/detail/workaround.hpp>
+#include <boost/move_detail/config_begin.hpp>
+#include <boost/move_detail/workaround.hpp>
 #include <boost/move/utility_core.hpp>
 #include <boost/move/unique_ptr.hpp>
 #include <cstddef>
-#include <boost/move/detail/unique_ptr_meta_utils.hpp>
+#include <boost/move_detail/unique_ptr_meta_utils.hpp>
 #ifdef BOOST_NO_CXX11_VARIADIC_TEMPLATES
-#  include <boost/move/detail/fwd_macros.hpp>
+#  include <boost/move_detail/fwd_macros.hpp>
 #endif
 
  
@@ -189,6 +189,6 @@ inline BOOST_MOVE_DOC1ST(unspecified,
 
 }
 
-#include <boost/move/detail/config_end.hpp>
+#include <boost/move_detail/config_end.hpp>
 
 #endif

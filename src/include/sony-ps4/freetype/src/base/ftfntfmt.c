@@ -1,8 +1,8 @@
 
 
 #include <freetype/ftfntfmt.h>
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/services/svfntfmt.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal_services/svfntfmt.h>
 
 
 

@@ -6,15 +6,15 @@
 #include <boost/mpl/or.hpp>
 #include <boost/mpl/not.hpp>
 
-#include <boost/icl/detail/notate.hpp> 
-#include <boost/icl/detail/design_config.hpp>
-#include <boost/icl/detail/on_absorbtion.hpp>
-#include <boost/icl/detail/interval_map_algo.hpp>
-#include <boost/icl/detail/exclusive_less_than.hpp>
+#include <boost/icl_detail/notate.hpp> 
+#include <boost/icl_detail/design_config.hpp>
+#include <boost/icl_detail/on_absorbtion.hpp>
+#include <boost/icl_detail/interval_map_algo.hpp>
+#include <boost/icl_detail/exclusive_less_than.hpp>
 
 #include <boost/icl/associative_interval_container.hpp>
 
-#include <boost/icl/type_traits/is_interval_splitter.hpp>
+#include <boost/icl_type_traits/is_interval_splitter.hpp>
 #include <boost/icl/map.hpp>
 
 namespace boost{namespace icl

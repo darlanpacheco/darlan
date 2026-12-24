@@ -2,10 +2,10 @@
 #ifndef BOOST_INTRUSIVE_POINTER_PLUS_BITS_HPP
 #define BOOST_INTRUSIVE_POINTER_PLUS_BITS_HPP
 
-#include <boost/intrusive/detail/config_begin.hpp>
+#include <boost/intrusive_detail/config_begin.hpp>
 #include <boost/intrusive/intrusive_fwd.hpp>
-#include <boost/intrusive/detail/mpl.hpp>
-#include <boost/intrusive/detail/assert.hpp>
+#include <boost/intrusive_detail/mpl.hpp>
+#include <boost/intrusive_detail/assert.hpp>
 
 #if defined(BOOST_HAS_PRAGMA_ONCE)
 #  pragma once
@@ -76,6 +76,6 @@ struct pointer_plus_bits<T*, NumBits>
 #  pragma GCC diagnostic pop
 #endif
 
-#include <boost/intrusive/detail/config_end.hpp>
+#include <boost/intrusive_detail/config_end.hpp>
 
 #endif

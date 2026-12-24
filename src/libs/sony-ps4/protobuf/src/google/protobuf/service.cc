@@ -1,6 +1,6 @@
 
 
-#include "google/protobuf/service.h"
+#include "protobuf/src_google_protobuf/service.h"
 
 namespace google {
 namespace protobuf {

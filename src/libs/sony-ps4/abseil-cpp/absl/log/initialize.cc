@@ -1,9 +1,9 @@
 
-#include "absl/log/initialize.h"
+#include "abseil-cpp_absl/log/initialize.h"
 
-#include "absl/base/config.h"
-#include "absl/log/internal/globals.h"
-#include "absl/time/time.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/log/internal/globals.h"
+#include "abseil-cpp_absl/time/time.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

@@ -1,26 +1,26 @@
 
 
-#include "google/protobuf/unknown_field_set.h"
+#include "protobuf/src_google_protobuf/unknown_field_set.h"
 
 #include <cstdint>
 #include <cstring>
 #include <string>
 #include <utility>
 
-#include "absl/log/absl_check.h"
-#include "absl/strings/cord.h"
-#include "absl/strings/internal/resize_uninitialized.h"
-#include "absl/strings/string_view.h"
-#include "google/protobuf/extension_set.h"
-#include "google/protobuf/generated_message_tctable_impl.h"
-#include "google/protobuf/io/coded_stream.h"
-#include "google/protobuf/io/zero_copy_stream.h"
-#include "google/protobuf/io/zero_copy_stream_impl_lite.h"
-#include "google/protobuf/message_lite.h"
-#include "google/protobuf/parse_context.h"
-#include "google/protobuf/wire_format.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/strings/cord.h"
+#include "abseil-cpp_absl/strings/internal/resize_uninitialized.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "protobuf/src_google_protobuf/extension_set.h"
+#include "protobuf/src_google_protobuf/generated_message_tctable_impl.h"
+#include "protobuf/src_google_protobuf/io/coded_stream.h"
+#include "protobuf/src_google_protobuf/io/zero_copy_stream.h"
+#include "protobuf/src_google_protobuf/io/zero_copy_stream_impl_lite.h"
+#include "protobuf/src_google_protobuf/message_lite.h"
+#include "protobuf/src_google_protobuf/parse_context.h"
+#include "protobuf/src_google_protobuf/wire_format.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -334,4 +334,4 @@ const char* UnknownFieldParse(uint64_t tag, UnknownFieldSet* unknown,
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

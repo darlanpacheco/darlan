@@ -2,12 +2,12 @@
 #define BOOST_SYSTEM_ERRC_HPP_INCLUDED
 
 
-#include <boost/system/detail/errc.hpp>
-#include <boost/system/detail/error_code.hpp>
-#include <boost/system/detail/error_condition.hpp>
-#include <boost/system/detail/generic_category.hpp>
-#include <boost/system/detail/error_category_impl.hpp>
-#include <boost/system/detail/config.hpp>
+#include <boost/system_detail/errc.hpp>
+#include <boost/system_detail/error_code.hpp>
+#include <boost/system_detail/error_condition.hpp>
+#include <boost/system_detail/generic_category.hpp>
+#include <boost/system_detail/error_category_impl.hpp>
+#include <boost/system_detail/config.hpp>
 #include <boost/assert/source_location.hpp>
 #include <boost/config.hpp>
 

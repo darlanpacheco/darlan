@@ -1,8 +1,8 @@
 
 #include <freetype/t1tables.h>
 #include <freetype/tttables.h>
-#include <freetype/internal/ftserv.h>
-#include <freetype/internal/services/svpsinfo.h>
+#include <freetype_internal/ftserv.h>
+#include <freetype_internal_services/svpsinfo.h>
 
 
 

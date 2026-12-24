@@ -1,12 +1,12 @@
 
 #include <iterator>
-#include <spirv/unified1/AMD_gcn_shader.h>
-#include <spirv/unified1/AMD_shader_trinary_minmax.h>
-#include <spirv/unified1/AMD_shader_explicit_vertex_parameter.h>
-#include <spirv/unified1/GLSL.std.450.h>
-#include <spirv/unified1/NonSemanticDebugPrintf.h>
+#include <sirit/externals_SPIRV-Headers_include_spirv_unified1/AMD_gcn_shader.h>
+#include <sirit/externals_SPIRV-Headers_include_spirv_unified1/AMD_shader_trinary_minmax.h>
+#include <sirit/externals_SPIRV-Headers_include_spirv_unified1/AMD_shader_explicit_vertex_parameter.h>
+#include <sirit/externals_SPIRV-Headers_include_spirv_unified1/GLSL.std.450.h>
+#include <sirit/externals_SPIRV-Headers_include_spirv_unified1/NonSemanticDebugPrintf.h>
 
-#include "sirit/sirit.h"
+#include "sirit/include_sirit/sirit.h"
 
 #include "stream.h"
 

@@ -2,15 +2,15 @@
 #ifndef BOOST_INTRUSIVE_RBTREE_ALGORITHMS_HPP
 #define BOOST_INTRUSIVE_RBTREE_ALGORITHMS_HPP
 
-#include <boost/intrusive/detail/config_begin.hpp>
+#include <boost/intrusive_detail/config_begin.hpp>
 #include <boost/intrusive/intrusive_fwd.hpp>
 
 #include <cstddef>
 
-#include <boost/intrusive/detail/assert.hpp>
-#include <boost/intrusive/detail/algo_type.hpp>
+#include <boost/intrusive_detail/assert.hpp>
+#include <boost/intrusive_detail/algo_type.hpp>
 #include <boost/intrusive/bstree_algorithms.hpp>
-#include <boost/intrusive/detail/ebo_functor_holder.hpp>
+#include <boost/intrusive_detail/ebo_functor_holder.hpp>
 
 #if defined(BOOST_HAS_PRAGMA_ONCE)
 #  pragma once
@@ -484,6 +484,6 @@ struct get_node_checker<RbTreeAlgorithms, ValueTraits, NodePtrCompare, ExtraChec
 }
 }
 
-#include <boost/intrusive/detail/config_end.hpp>
+#include <boost/intrusive_detail/config_end.hpp>
 
 #endif

@@ -1,12 +1,12 @@
 
-#include <hwinfo/platform.h>
+#include <hwinfo_include_hwinfo/platform.h>
 
 #ifdef HWINFO_WINDOWS
 
-#include <hwinfo/cpu.h>
+#include <hwinfo_include_hwinfo/cpu.h>
 #include <hwinfo/cpuid.h>
-#include <hwinfo/utils/stringutils.h>
-#include <hwinfo/utils/wmi_wrapper.h>
+#include <hwinfo_include_hwinfo/utils/stringutils.h>
+#include <hwinfo_include_hwinfo/utils/wmi_wrapper.h>
 
 #include <algorithm>
 #include <string>

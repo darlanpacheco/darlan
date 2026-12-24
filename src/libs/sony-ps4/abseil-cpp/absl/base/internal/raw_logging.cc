@@ -1,5 +1,5 @@
 
-#include "absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
 
 #include <cstdarg>
 #include <cstddef>
@@ -12,11 +12,11 @@
 #include <emscripten/console.h>
 #endif
 
-#include "absl/base/attributes.h"
-#include "absl/base/config.h"
-#include "absl/base/internal/atomic_hook.h"
-#include "absl/base/internal/errno_saver.h"
-#include "absl/base/log_severity.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/atomic_hook.h"
+#include "abseil-cpp_absl/base/internal/errno_saver.h"
+#include "abseil-cpp_absl/base/log_severity.h"
 
 
 #if defined(__linux__) || defined(__APPLE__) || defined(__FreeBSD__) || \

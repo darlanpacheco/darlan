@@ -4,7 +4,7 @@
 #define BOOST_TT_HAS_TRIVIAL_ASSIGN_HPP_INCLUDED
 
 #include <cstddef>
-#include <boost/type_traits/detail/config.hpp>
+#include <boost/type_traits_detail/config.hpp>
 #include <boost/type_traits/intrinsics.hpp>
 #include <boost/type_traits/integral_constant.hpp>
 

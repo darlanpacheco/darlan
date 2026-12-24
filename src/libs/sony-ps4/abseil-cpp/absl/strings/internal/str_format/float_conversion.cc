@@ -1,5 +1,5 @@
 
-#include "absl/strings/internal/str_format/float_conversion.h"
+#include "abseil-cpp_absl/strings/internal_str_format/float_conversion.h"
 
 #include <string.h>
 
@@ -10,17 +10,17 @@
 #include <limits>
 #include <string>
 
-#include "absl/base/attributes.h"
-#include "absl/base/config.h"
-#include "absl/base/optimization.h"
-#include "absl/functional/function_ref.h"
-#include "absl/meta/type_traits.h"
-#include "absl/numeric/bits.h"
-#include "absl/numeric/int128.h"
-#include "absl/numeric/internal/representation.h"
-#include "absl/strings/numbers.h"
-#include "absl/types/optional.h"
-#include "absl/types/span.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/functional/function_ref.h"
+#include "abseil-cpp_absl/meta/type_traits.h"
+#include "abseil-cpp_absl/numeric/bits.h"
+#include "abseil-cpp_absl/numeric/int128.h"
+#include "abseil-cpp_absl/numeric/internal/representation.h"
+#include "abseil-cpp_absl/strings/numbers.h"
+#include "abseil-cpp_absl/types/optional.h"
+#include "abseil-cpp_absl/types/span.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

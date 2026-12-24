@@ -1,7 +1,7 @@
 
 
 #include "psft.h"
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 
 #include "psglue.h"
 

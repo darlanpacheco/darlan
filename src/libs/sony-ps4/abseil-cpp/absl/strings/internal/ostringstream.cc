@@ -1,5 +1,5 @@
 
-#include "absl/strings/internal/ostringstream.h"
+#include "abseil-cpp_absl/strings/internal/ostringstream.h"
 
 #include <cassert>
 #include <cstddef>

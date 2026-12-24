@@ -2,7 +2,7 @@
 #define BOOST_SYSTEM_ERROR_CATEGORY_HPP_INCLUDED
 
 
-#include <boost/system/detail/error_category.hpp>
-#include <boost/system/detail/error_category_impl.hpp>
+#include <boost/system_detail/error_category.hpp>
+#include <boost/system_detail/error_category_impl.hpp>
 
 #endif

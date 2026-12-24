@@ -1,11 +1,11 @@
 
-#include "google/protobuf/json/internal/message_path.h"
+#include "protobuf/src_google_protobuf/json_internal/message_path.h"
 
 #include <string>
 
-#include "absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -36,4 +36,4 @@ void MessagePath::Describe(std::string& out) const {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

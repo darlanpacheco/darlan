@@ -9,26 +9,26 @@
 #  pragma once
 #endif
 
-#include <boost/container/detail/config_begin.hpp>
-#include <boost/container/detail/workaround.hpp>
+#include <boost/container_detail/config_begin.hpp>
+#include <boost/container_detail/workaround.hpp>
 #include <boost/container/allocator_traits.hpp>
 #include <boost/container/container_fwd.hpp>
 #include <boost/container/new_allocator.hpp>
 #include <boost/container/throw_exception.hpp>
-#include <boost/container/detail/flat_tree.hpp>
-#include <boost/container/detail/type_traits.hpp>
-#include <boost/container/detail/mpl.hpp>
-#include <boost/container/detail/algorithm.hpp>
-#include <boost/container/detail/container_or_allocator_rebind.hpp>
+#include <boost/container_detail/flat_tree.hpp>
+#include <boost/container_detail/type_traits.hpp>
+#include <boost/container_detail/mpl.hpp>
+#include <boost/container_detail/algorithm.hpp>
+#include <boost/container_detail/container_or_allocator_rebind.hpp>
 #include <boost/move/utility_core.hpp>
 #include <boost/move/traits.hpp>
 #if defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
-#include <boost/move/detail/fwd_macros.hpp>
+#include <boost/move_detail/fwd_macros.hpp>
 #endif
-#include <boost/move/detail/move_helpers.hpp>
-#include <boost/move/detail/force_ptr.hpp>
-#include <boost/intrusive/detail/minimal_pair_header.hpp>
-#include <boost/intrusive/detail/minimal_less_equal_header.hpp>
+#include <boost/move_detail/move_helpers.hpp>
+#include <boost/move_detail/force_ptr.hpp>
+#include <boost/intrusive_detail/minimal_pair_header.hpp>
+#include <boost/intrusive_detail/minimal_less_equal_header.hpp>
 
 #if !defined(BOOST_NO_CXX11_HDR_INITIALIZER_LIST)
 #include <initializer_list>
@@ -1617,6 +1617,6 @@ struct has_trivial_destructor_after_move< boost::container::flat_multimap<Key, T
 
 #endif
 
-#include <boost/container/detail/config_end.hpp>
+#include <boost/container_detail/config_end.hpp>
 
 #endif

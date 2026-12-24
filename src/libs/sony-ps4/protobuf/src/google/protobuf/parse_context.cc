@@ -1,5 +1,5 @@
 
-#include "google/protobuf/parse_context.h"
+#include "protobuf/src_google_protobuf/parse_context.h"
 
 #include <algorithm>
 #include <climits>
@@ -10,24 +10,24 @@
 #include <string>
 #include <utility>
 
-#include "absl/base/optimization.h"
-#include "absl/base/prefetch.h"
-#include "absl/log/absl_check.h"
-#include "absl/numeric/bits.h"
-#include "absl/strings/cord.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
-#include "google/protobuf/internal_visibility.h"
-#include "google/protobuf/message_lite.h"
-#include "google/protobuf/micro_string.h"
-#include "google/protobuf/port.h"
-#include "google/protobuf/repeated_field.h"
-#include "google/protobuf/wire_format_lite.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/base/prefetch.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/numeric/bits.h"
+#include "abseil-cpp_absl/strings/cord.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/types/span.h"
+#include "protobuf/src_google_protobuf/internal_visibility.h"
+#include "protobuf/src_google_protobuf/message_lite.h"
+#include "protobuf/src_google_protobuf/micro_string.h"
+#include "protobuf/src_google_protobuf/port.h"
+#include "protobuf/src_google_protobuf/repeated_field.h"
+#include "protobuf/src_google_protobuf/wire_format_lite.h"
 #include "utf8_validity.h"
 
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -769,4 +769,4 @@ bool VerifyBoolsAssumingLargeArray(const char* ptr, const char* end) {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

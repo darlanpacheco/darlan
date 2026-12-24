@@ -4,7 +4,7 @@
 
 #include <ft2build.h>
 #include <freetype/ftrender.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftobjs.h>
 
 
 FT_BEGIN_HEADER

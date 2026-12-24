@@ -1,5 +1,5 @@
 
-#include <Zycore/API/Thread.h>
+#include <zydis/dependencies_zycore_include_Zycore/API/Thread.h>
 
 #ifndef ZYAN_NO_LIBC
 

@@ -1,5 +1,5 @@
 
-#include "google/protobuf/generated_message_tctable_gen.h"
+#include "protobuf/src_google_protobuf/generated_message_tctable_gen.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -8,21 +8,21 @@
 #include <limits>
 #include <vector>
 
-#include "absl/container/fixed_array.h"
-#include "absl/log/absl_check.h"
-#include "absl/numeric/bits.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/optional.h"
-#include "absl/types/span.h"
-#include "google/protobuf/descriptor.h"
-#include "google/protobuf/descriptor.pb.h"
-#include "google/protobuf/generated_message_tctable_decl.h"
-#include "google/protobuf/generated_message_tctable_impl.h"
-#include "google/protobuf/port.h"
-#include "google/protobuf/wire_format.h"
-#include "google/protobuf/wire_format_lite.h"
+#include "abseil-cpp_absl/container/fixed_array.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/numeric/bits.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/types/optional.h"
+#include "abseil-cpp_absl/types/span.h"
+#include "protobuf/src_google_protobuf/descriptor.h"
+#include "protobuf/src_google_protobuf/descriptor.pb.h"
+#include "protobuf/src_google_protobuf/generated_message_tctable_decl.h"
+#include "protobuf/src_google_protobuf/generated_message_tctable_impl.h"
+#include "protobuf/src_google_protobuf/port.h"
+#include "protobuf/src_google_protobuf/wire_format.h"
+#include "protobuf/src_google_protobuf/wire_format_lite.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -853,4 +853,4 @@ TailCallTableInfo::TailCallTableInfo(
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

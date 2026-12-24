@@ -1,5 +1,5 @@
 
-#include "absl/container/internal/hashtablez_sampler.h"
+#include "abseil-cpp_absl/container/internal/hashtablez_sampler.h"
 
 #include <algorithm>
 #include <atomic>
@@ -10,20 +10,20 @@
 #include <functional>
 #include <limits>
 
-#include "absl/base/attributes.h"
-#include "absl/base/config.h"
-#include "absl/base/internal/per_thread_tls.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/macros.h"
-#include "absl/base/no_destructor.h"
-#include "absl/base/optimization.h"
-#include "absl/debugging/stacktrace.h"
-#include "absl/memory/memory.h"
-#include "absl/profiling/internal/exponential_biased.h"
-#include "absl/profiling/internal/sample_recorder.h"
-#include "absl/synchronization/mutex.h"
-#include "absl/time/clock.h"
-#include "absl/utility/utility.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/per_thread_tls.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/macros.h"
+#include "abseil-cpp_absl/base/no_destructor.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/debugging/stacktrace.h"
+#include "abseil-cpp_absl/memory/memory.h"
+#include "abseil-cpp_absl/profiling_internal/exponential_biased.h"
+#include "abseil-cpp_absl/profiling_internal/sample_recorder.h"
+#include "abseil-cpp_absl/synchronization/mutex.h"
+#include "abseil-cpp_absl/time/clock.h"
+#include "abseil-cpp_absl/utility/utility.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

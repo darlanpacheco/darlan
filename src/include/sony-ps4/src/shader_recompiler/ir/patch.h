@@ -1,7 +1,7 @@
 
 #pragma once
 
-#include <fmt/format.h>
+#include <fmt_include_fmt/format.h>
 #include "common/types.h"
 
 namespace Shader::IR {

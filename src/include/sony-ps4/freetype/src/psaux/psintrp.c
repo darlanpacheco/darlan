@@ -1,9 +1,9 @@
 
 
 #include "psft.h"
-#include <freetype/internal/ftcalc.h>
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/services/svcfftl.h>
+#include <freetype_internal/ftcalc.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal_services/svcfftl.h>
 
 #include "psglue.h"
 #include "psfont.h"

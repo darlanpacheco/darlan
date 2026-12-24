@@ -1,5 +1,5 @@
 
-#include "absl/log/internal/log_sink_set.h"
+#include "abseil-cpp_absl/log/internal/log_sink_set.h"
 
 #ifndef ABSL_HAVE_THREAD_LOCAL
 #include <pthread.h>
@@ -16,22 +16,22 @@
 #include <algorithm>
 #include <vector>
 
-#include "absl/base/attributes.h"
-#include "absl/base/call_once.h"
-#include "absl/base/config.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/log_severity.h"
-#include "absl/base/no_destructor.h"
-#include "absl/base/thread_annotations.h"
-#include "absl/cleanup/cleanup.h"
-#include "absl/log/globals.h"
-#include "absl/log/internal/config.h"
-#include "absl/log/internal/globals.h"
-#include "absl/log/log_entry.h"
-#include "absl/log/log_sink.h"
-#include "absl/strings/string_view.h"
-#include "absl/synchronization/mutex.h"
-#include "absl/types/span.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/call_once.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/log_severity.h"
+#include "abseil-cpp_absl/base/no_destructor.h"
+#include "abseil-cpp_absl/base/thread_annotations.h"
+#include "abseil-cpp_absl/cleanup/cleanup.h"
+#include "abseil-cpp_absl/log/globals.h"
+#include "abseil-cpp_absl/log/internal/config.h"
+#include "abseil-cpp_absl/log/internal/globals.h"
+#include "abseil-cpp_absl/log/log_entry.h"
+#include "abseil-cpp_absl/log/log_sink.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/synchronization/mutex.h"
+#include "abseil-cpp_absl/types/span.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

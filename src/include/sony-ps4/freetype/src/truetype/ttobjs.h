@@ -4,8 +4,8 @@
 #define TTOBJS_H_
 
 
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/tttypes.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal/tttypes.h>
 
 
 FT_BEGIN_HEADER

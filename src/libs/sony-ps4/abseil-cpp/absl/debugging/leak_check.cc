@@ -1,8 +1,8 @@
 
-#include "absl/debugging/leak_check.h"
+#include "abseil-cpp_absl/debugging/leak_check.h"
 
-#include "absl/base/attributes.h"
-#include "absl/base/config.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
 
 #if defined(ABSL_HAVE_LEAK_SANITIZER)
 

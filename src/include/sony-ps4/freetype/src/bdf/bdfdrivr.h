@@ -3,7 +3,7 @@
 #ifndef BDFDRIVR_H_
 #define BDFDRIVR_H_
 
-#include <freetype/internal/ftdrv.h>
+#include <freetype_internal/ftdrv.h>
 
 #include "bdf.h"
 

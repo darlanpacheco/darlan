@@ -1,9 +1,9 @@
 
-#include "absl/profiling/internal/periodic_sampler.h"
+#include "abseil-cpp_absl/profiling_internal/periodic_sampler.h"
 
 #include <atomic>
 
-#include "absl/profiling/internal/exponential_biased.h"
+#include "abseil-cpp_absl/profiling_internal/exponential_biased.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

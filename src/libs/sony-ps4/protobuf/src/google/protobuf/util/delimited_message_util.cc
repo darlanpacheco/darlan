@@ -1,8 +1,8 @@
 
 
-#include "google/protobuf/util/delimited_message_util.h"
+#include "protobuf/src_google_protobuf/util/delimited_message_util.h"
 
-#include "google/protobuf/io/coded_stream.h"
+#include "protobuf/src_google_protobuf/io/coded_stream.h"
 
 namespace google {
 namespace protobuf {

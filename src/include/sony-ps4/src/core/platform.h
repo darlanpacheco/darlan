@@ -6,7 +6,7 @@
 #include "common/singleton.h"
 #include "common/types.h"
 
-#include <magic_enum/magic_enum.hpp>
+#include <magic_enum_include_magic_enum/magic_enum.hpp>
 
 #include <functional>
 #include <mutex>

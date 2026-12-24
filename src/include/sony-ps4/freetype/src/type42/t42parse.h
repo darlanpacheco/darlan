@@ -5,7 +5,7 @@
 
 
 #include "t42objs.h"
-#include <freetype/internal/psaux.h>
+#include <freetype_internal/psaux.h>
 
 
 FT_BEGIN_HEADER

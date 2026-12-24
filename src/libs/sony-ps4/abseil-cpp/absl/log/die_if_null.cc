@@ -1,9 +1,9 @@
 
-#include "absl/log/die_if_null.h"
+#include "abseil-cpp_absl/log/die_if_null.h"
 
-#include "absl/base/config.h"
-#include "absl/log/log.h"
-#include "absl/strings/str_cat.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/log/log.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

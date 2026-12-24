@@ -1,12 +1,12 @@
 
-#include "absl/log/internal/structured_proto.h"
+#include "abseil-cpp_absl/log/internal/structured_proto.h"
 
 #include <cstdint>
 
-#include "absl/base/config.h"
-#include "absl/log/internal/proto.h"
-#include "absl/types/span.h"
-#include "absl/types/variant.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/log/internal/proto.h"
+#include "abseil-cpp_absl/types/span.h"
+#include "abseil-cpp_absl/types/variant.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

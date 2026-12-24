@@ -1,6 +1,6 @@
 
-#include <Zycore/Format.h>
-#include <Zycore/LibC.h>
+#include <zydis/dependencies_zycore_include_Zycore/Format.h>
+#include <zydis/dependencies_zycore_include_Zycore/LibC.h>
 
 
 

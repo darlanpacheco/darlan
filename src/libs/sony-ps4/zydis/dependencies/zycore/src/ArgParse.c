@@ -1,6 +1,6 @@
 
-#include <Zycore/ArgParse.h>
-#include <Zycore/LibC.h>
+#include <zydis/dependencies_zycore_include_Zycore/ArgParse.h>
+#include <zydis/dependencies_zycore_include_Zycore/LibC.h>
 
 
 #ifndef ZYAN_NO_LIBC

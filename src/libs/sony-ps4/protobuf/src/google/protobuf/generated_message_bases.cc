@@ -1,19 +1,19 @@
 
-#include "google/protobuf/generated_message_bases.h"
+#include "protobuf/src_google_protobuf/generated_message_bases.h"
 
 #include <cstddef>
 #include <cstdint>
 
-#include "absl/base/optimization.h"
-#include "absl/log/absl_check.h"
-#include "google/protobuf/generated_message_reflection.h"
-#include "google/protobuf/io/coded_stream.h"
-#include "google/protobuf/message_lite.h"
-#include "google/protobuf/parse_context.h"
-#include "google/protobuf/unknown_field_set.h"
-#include "google/protobuf/wire_format.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "protobuf/src_google_protobuf/generated_message_reflection.h"
+#include "protobuf/src_google_protobuf/io/coded_stream.h"
+#include "protobuf/src_google_protobuf/message_lite.h"
+#include "protobuf/src_google_protobuf/parse_context.h"
+#include "protobuf/src_google_protobuf/unknown_field_set.h"
+#include "protobuf/src_google_protobuf/wire_format.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -76,4 +76,4 @@ void ZeroFieldsBase::InternalSwap(ZeroFieldsBase* other) {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

@@ -1,5 +1,5 @@
 
-#include <fmt/format.h>
+#include <fmt_include_fmt/format.h>
 #include "shader_recompiler/ir/attribute.h"
 
 namespace Shader::IR {

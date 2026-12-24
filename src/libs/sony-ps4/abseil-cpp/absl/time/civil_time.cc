@@ -1,13 +1,13 @@
 
-#include "absl/time/civil_time.h"
+#include "abseil-cpp_absl/time/civil_time.h"
 
 #include <cerrno>
 #include <cstdlib>
 #include <ostream>
 #include <string>
 
-#include "absl/strings/str_cat.h"
-#include "absl/time/time.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/time/time.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

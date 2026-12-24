@@ -5,8 +5,8 @@
 #include "common/singleton.h"
 #include "core/signals.h"
 #include "debug_state.h"
-#include "libraries/kernel/time.h"
-#include "libraries/system/msgdialog.h"
+#include "libraries_kernel/time.h"
+#include "libraries_system/msgdialog.h"
 #include "video_core/amdgpu/pm4_cmds.h"
 #include "video_core/renderer_vulkan/vk_pipeline_cache.h"
 

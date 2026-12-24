@@ -3,7 +3,7 @@
 
 # include <boost/concept/assert.hpp>
 # include <boost/config/workaround.hpp>
-# include <boost/concept/detail/backward_compatibility.hpp>
+# include <boost/concept_detail/backward_compatibility.hpp>
 
 namespace boost { namespace concepts { 
 

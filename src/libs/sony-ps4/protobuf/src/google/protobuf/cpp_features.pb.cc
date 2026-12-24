@@ -1,20 +1,20 @@
 
-#include "google/protobuf/cpp_features.pb.h"
+#include "protobuf/src_google_protobuf/cpp_features.pb.h"
 
 #include <algorithm>
 #include <type_traits>
-#include "google/protobuf/io/coded_stream.h"
-#include "google/protobuf/generated_message_tctable_impl.h"
-#include "google/protobuf/internal_visibility.h"
-#include "google/protobuf/extension_set.h"
-#include "google/protobuf/generated_message_util.h"
-#include "google/protobuf/wire_format_lite.h"
-#include "google/protobuf/descriptor.h"
-#include "google/protobuf/generated_message_reflection.h"
-#include "google/protobuf/reflection_ops.h"
-#include "google/protobuf/wire_format.h"
+#include "protobuf/src_google_protobuf/io/coded_stream.h"
+#include "protobuf/src_google_protobuf/generated_message_tctable_impl.h"
+#include "protobuf/src_google_protobuf/internal_visibility.h"
+#include "protobuf/src_google_protobuf/extension_set.h"
+#include "protobuf/src_google_protobuf/generated_message_util.h"
+#include "protobuf/src_google_protobuf/wire_format_lite.h"
+#include "protobuf/src_google_protobuf/descriptor.h"
+#include "protobuf/src_google_protobuf/generated_message_reflection.h"
+#include "protobuf/src_google_protobuf/reflection_ops.h"
+#include "protobuf/src_google_protobuf/wire_format.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 PROTOBUF_PRAGMA_INIT_SEG
 namespace _pb = ::google::protobuf;
 namespace _pbi = ::google::protobuf::internal;
@@ -502,4 +502,4 @@ namespace google {
 namespace protobuf {
 }
 }
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

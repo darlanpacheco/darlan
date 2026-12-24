@@ -6,20 +6,20 @@
 # pragma once
 #endif
 
-#include <boost/asio/detail/config.hpp>
+#include <boost/asio_detail/config.hpp>
 #include <cstddef>
 #include <utility>
 #include <boost/asio/any_io_executor.hpp>
-#include <boost/asio/detail/chrono_time_traits.hpp>
-#include <boost/asio/detail/deadline_timer_service.hpp>
-#include <boost/asio/detail/handler_type_requirements.hpp>
-#include <boost/asio/detail/io_object_impl.hpp>
-#include <boost/asio/detail/non_const_lvalue.hpp>
-#include <boost/asio/detail/throw_error.hpp>
+#include <boost/asio_detail/chrono_time_traits.hpp>
+#include <boost/asio_detail/deadline_timer_service.hpp>
+#include <boost/asio_detail/handler_type_requirements.hpp>
+#include <boost/asio_detail/io_object_impl.hpp>
+#include <boost/asio_detail/non_const_lvalue.hpp>
+#include <boost/asio_detail/throw_error.hpp>
 #include <boost/asio/error.hpp>
 #include <boost/asio/wait_traits.hpp>
 
-#include <boost/asio/detail/push_options.hpp>
+#include <boost/asio_detail/push_options.hpp>
 
 namespace boost {
 namespace asio {
@@ -318,6 +318,6 @@ private:
 }
 }
 
-#include <boost/asio/detail/pop_options.hpp>
+#include <boost/asio_detail/pop_options.hpp>
 
 #endif

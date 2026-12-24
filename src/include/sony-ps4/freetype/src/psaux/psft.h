@@ -4,7 +4,7 @@
 #define PSFT_H_
 
 
-#include <freetype/internal/compiler-macros.h>
+#include <freetype_internal/compiler-macros.h>
 #include "pstypes.h"
 
 #define CF2_NDEBUG
@@ -13,7 +13,7 @@
 #include <freetype/ftsystem.h>
 
 #include "psglue.h"
-#include <freetype/internal/psaux.h>
+#include <freetype_internal/psaux.h>
 
 
 FT_BEGIN_HEADER

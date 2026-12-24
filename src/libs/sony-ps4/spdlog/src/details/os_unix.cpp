@@ -13,8 +13,8 @@
 #include <string>
 #include <thread>
 
-#include "spdlog/common.h"
-#include "spdlog/details/os.h"
+#include "spdlog_include_spdlog/common.h"
+#include "spdlog_include_spdlog/details/os.h"
 
 #ifdef __linux__
     #include <sys/syscall.h>

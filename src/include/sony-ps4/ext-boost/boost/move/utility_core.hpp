@@ -11,10 +11,10 @@
 #  pragma once
 #endif
 
-#include <boost/move/detail/config_begin.hpp>
-#include <boost/move/detail/workaround.hpp>
+#include <boost/move_detail/config_begin.hpp>
+#include <boost/move_detail/workaround.hpp>
 #include <boost/move/core.hpp>
-#include <boost/move/detail/meta_utils.hpp>
+#include <boost/move_detail/meta_utils.hpp>
 
 #if defined(BOOST_NO_CXX11_RVALUE_REFERENCES) && !defined(BOOST_MOVE_DOXYGEN_INVOKED)
 
@@ -246,6 +246,6 @@ typename boost::move_detail::add_rvalue_reference<T>::type declval();
 #endif
 
 
-#include <boost/move/detail/config_end.hpp>
+#include <boost/move_detail/config_end.hpp>
 
 #endif

@@ -1,5 +1,5 @@
 
-#include "google/protobuf/arena.h"
+#include "protobuf/src_google_protobuf/arena.h"
 
 #include <algorithm>
 #include <atomic>
@@ -9,25 +9,25 @@
 #include <string>
 #include <vector>
 
-#include "absl/base/attributes.h"
-#include "absl/base/dynamic_annotations.h"
-#include "absl/base/optimization.h"
-#include "absl/base/prefetch.h"
-#include "absl/container/internal/layout.h"
-#include "absl/log/absl_check.h"
-#include "absl/log/absl_log.h"
-#include "absl/synchronization/mutex.h"
-#include "absl/types/span.h"
-#include "google/protobuf/arena_allocation_policy.h"
-#include "google/protobuf/arena_cleanup.h"
-#include "google/protobuf/arenaz_sampler.h"
-#include "google/protobuf/port.h"
-#include "google/protobuf/serial_arena.h"
-#include "google/protobuf/string_block.h"
-#include "google/protobuf/thread_safe_arena.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/dynamic_annotations.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/base/prefetch.h"
+#include "abseil-cpp_absl/container/internal/layout.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/log/absl_log.h"
+#include "abseil-cpp_absl/synchronization/mutex.h"
+#include "abseil-cpp_absl/types/span.h"
+#include "protobuf/src_google_protobuf/arena_allocation_policy.h"
+#include "protobuf/src_google_protobuf/arena_cleanup.h"
+#include "protobuf/src_google_protobuf/arenaz_sampler.h"
+#include "protobuf/src_google_protobuf/port.h"
+#include "protobuf/src_google_protobuf/serial_arena.h"
+#include "protobuf/src_google_protobuf/string_block.h"
+#include "protobuf/src_google_protobuf/thread_safe_arena.h"
 
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -849,4 +849,4 @@ std::vector<void*> Arena::PeekCleanupListForTesting() {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

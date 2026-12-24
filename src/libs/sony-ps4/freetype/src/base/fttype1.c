@@ -1,9 +1,9 @@
 
 
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/ftserv.h>
-#include <freetype/internal/services/svpsinfo.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal/ftserv.h>
+#include <freetype_internal_services/svpsinfo.h>
 
 
 

@@ -1,11 +1,11 @@
 
 
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftstream.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftstream.h>
 #include <freetype/tttags.h>
 
 #ifdef TT_CONFIG_OPTION_GX_VAR_SUPPORT
-#include <freetype/internal/services/svmetric.h>
+#include <freetype_internal_services/svmetric.h>
 #endif
 
 #include "ttmtx.h"

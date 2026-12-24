@@ -48,7 +48,7 @@ namespace boost {
 
 #else
 
-#include <boost/type_traits/detail/yes_no_type.hpp>
+#include <boost/type_traits_detail/yes_no_type.hpp>
 #include <boost/type_traits/is_noncopyable.hpp>
 #include <boost/type_traits/add_reference.hpp>
 #include <boost/type_traits/is_rvalue_reference.hpp>

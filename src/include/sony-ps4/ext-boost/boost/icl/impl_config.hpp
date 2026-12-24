@@ -1,8 +1,8 @@
 #ifndef  BOOST_ICL_IMPL_CONFIG_HPP_JOFA_091225
 #define  BOOST_ICL_IMPL_CONFIG_HPP_JOFA_091225
 
-#include <boost/icl/detail/requires_cxx11.hpp>
-#include <boost/icl/detail/boost_config.hpp>
+#include <boost/icl_detail/requires_cxx11.hpp>
+#include <boost/icl_detail/boost_config.hpp>
 
 
 

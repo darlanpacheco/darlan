@@ -5,7 +5,7 @@
 
 
 #include <freetype/freetype.h>
-#include <freetype/internal/pshints.h>
+#include <freetype_internal/pshints.h>
 
 
 FT_BEGIN_HEADER

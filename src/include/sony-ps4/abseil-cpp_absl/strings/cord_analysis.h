@@ -1,0 +1,27 @@
+
+#ifndef ABSL_STRINGS_CORD_ANALYSIS_H_
+#define ABSL_STRINGS_CORD_ANALYSIS_H_
+
+#include <cstddef>
+#include <cstdint>
+
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/nullability.h"
+#include "abseil-cpp_absl/strings/internal/cord_internal.h"
+
+namespace absl {
+ABSL_NAMESPACE_BEGIN
+namespace cord_internal {
+
+size_t GetEstimatedMemoryUsage(const CordRep* absl_nonnull rep);
+
+size_t GetMorePreciseMemoryUsage(const CordRep* absl_nonnull rep);
+
+size_t GetEstimatedFairShareMemoryUsage(const CordRep* absl_nonnull rep);
+
+}
+ABSL_NAMESPACE_END
+}
+
+
+#endif

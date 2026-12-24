@@ -7,9 +7,9 @@
 #include <utility>
 #include <vector>
 #include <boost/intrusive/list.hpp>
-#include <fmt/format.h>
+#include <fmt_include_fmt/format.h>
 #include "shader_recompiler/frontend/structured_control_flow.h"
-#include "shader_recompiler/frontend/translate/translate.h"
+#include "shader_recompiler/frontend_translate/translate.h"
 #include "shader_recompiler/ir/ir_emitter.h"
 #include "shader_recompiler/recompiler.h"
 

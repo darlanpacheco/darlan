@@ -1,7 +1,7 @@
 
 #pragma once
 
-#include <magic_enum/magic_enum.hpp>
+#include <magic_enum_include_magic_enum/magic_enum.hpp>
 
 #include "common/enum.h"
 #include "common/types.h"

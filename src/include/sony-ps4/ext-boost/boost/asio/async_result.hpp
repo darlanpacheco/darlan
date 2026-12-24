@@ -6,10 +6,10 @@
 # pragma once
 #endif
 
-#include <boost/asio/detail/config.hpp>
-#include <boost/asio/detail/type_traits.hpp>
+#include <boost/asio_detail/config.hpp>
+#include <boost/asio_detail/type_traits.hpp>
 
-#include <boost/asio/detail/push_options.hpp>
+#include <boost/asio_detail/push_options.hpp>
 
 namespace boost {
 namespace asio {
@@ -808,6 +808,6 @@ using default_completion_token_t = typename default_completion_token<T>::type;
 }
 }
 
-#include <boost/asio/detail/pop_options.hpp>
+#include <boost/asio_detail/pop_options.hpp>
 
 #endif

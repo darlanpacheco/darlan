@@ -1,5 +1,5 @@
 
-#include "spdlog/pattern_formatter.h"
+#include "spdlog_include_spdlog/pattern_formatter.h"
 
 #include <algorithm>
 #include <array>
@@ -10,11 +10,11 @@
 #include <thread>
 #include <utility>
 
-#include "spdlog/common.h"
-#include "spdlog/details/fmt_helper.h"
-#include "spdlog/details/log_msg.h"
-#include "spdlog/details/os.h"
-#include "spdlog/formatter.h"
+#include "spdlog_include_spdlog/common.h"
+#include "spdlog_include_spdlog/details/fmt_helper.h"
+#include "spdlog_include_spdlog/details/log_msg.h"
+#include "spdlog_include_spdlog/details/os.h"
+#include "spdlog_include_spdlog/formatter.h"
 
 namespace spdlog {
 namespace details {

@@ -1,5 +1,5 @@
 
-#include <hwinfo/cpu.h>
+#include <hwinfo_include_hwinfo/cpu.h>
 
 #include <string>
 #include <vector>

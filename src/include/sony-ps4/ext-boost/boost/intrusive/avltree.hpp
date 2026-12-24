@@ -1,21 +1,21 @@
 #ifndef BOOST_INTRUSIVE_AVLTREE_HPP
 #define BOOST_INTRUSIVE_AVLTREE_HPP
 
-#include <boost/intrusive/detail/config_begin.hpp>
+#include <boost/intrusive_detail/config_begin.hpp>
 #include <boost/intrusive/intrusive_fwd.hpp>
 #include <cstddef>
-#include <boost/intrusive/detail/minimal_less_equal_header.hpp>
-#include <boost/intrusive/detail/minimal_pair_header.hpp>
+#include <boost/intrusive_detail/minimal_less_equal_header.hpp>
+#include <boost/intrusive_detail/minimal_pair_header.hpp>
 
 #include <boost/static_assert.hpp>
 #include <boost/intrusive/avl_set_hook.hpp>
-#include <boost/intrusive/detail/avltree_node.hpp>
+#include <boost/intrusive_detail/avltree_node.hpp>
 #include <boost/intrusive/bstree.hpp>
-#include <boost/intrusive/detail/tree_node.hpp>
-#include <boost/intrusive/detail/ebo_functor_holder.hpp>
-#include <boost/intrusive/detail/mpl.hpp>
+#include <boost/intrusive_detail/tree_node.hpp>
+#include <boost/intrusive_detail/ebo_functor_holder.hpp>
+#include <boost/intrusive_detail/mpl.hpp>
 #include <boost/intrusive/pointer_traits.hpp>
-#include <boost/intrusive/detail/get_value_traits.hpp>
+#include <boost/intrusive_detail/get_value_traits.hpp>
 #include <boost/intrusive/avltree_algorithms.hpp>
 #include <boost/intrusive/link_mode.hpp>
 #include <boost/move/utility_core.hpp>
@@ -457,6 +457,6 @@ class avltree
 }
 }
 
-#include <boost/intrusive/detail/config_end.hpp>
+#include <boost/intrusive_detail/config_end.hpp>
 
 #endif

@@ -1,6 +1,6 @@
 
 
-#include "google/protobuf/repeated_ptr_field.h"
+#include "protobuf/src_google_protobuf/repeated_ptr_field.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -9,15 +9,15 @@
 #include <limits>
 #include <string>
 
-#include "absl/base/optimization.h"
-#include "absl/base/prefetch.h"
-#include "absl/log/absl_check.h"
-#include "google/protobuf/arena.h"
-#include "google/protobuf/message_lite.h"
-#include "google/protobuf/port.h"
-#include "google/protobuf/repeated_field.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/base/prefetch.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "protobuf/src_google_protobuf/arena.h"
+#include "protobuf/src_google_protobuf/message_lite.h"
+#include "protobuf/src_google_protobuf/port.h"
+#include "protobuf/src_google_protobuf/repeated_field.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -246,4 +246,4 @@ void RepeatedPtrFieldBase::MergeFrom<MessageLite>(
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

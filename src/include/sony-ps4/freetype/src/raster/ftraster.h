@@ -8,7 +8,7 @@
 #include FT_CONFIG_CONFIG_H
 #include <freetype/ftimage.h>
 
-#include <freetype/internal/compiler-macros.h>
+#include <freetype_internal/compiler-macros.h>
 
 FT_BEGIN_HEADER
 

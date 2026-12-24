@@ -6,16 +6,16 @@
 #include "ttkern.h"
 #include "sfwoff.h"
 #include "sfwoff2.h"
-#include <freetype/internal/sfnt.h>
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/sfnt.h>
+#include <freetype_internal/ftdebug.h>
 #include <freetype/ttnameid.h>
 #include <freetype/tttags.h>
-#include <freetype/internal/services/svpscmap.h>
+#include <freetype_internal_services/svpscmap.h>
 #include <freetype/ftsnames.h>
 
 #ifdef TT_CONFIG_OPTION_GX_VAR_SUPPORT
-#include <freetype/internal/services/svmm.h>
-#include <freetype/internal/services/svmetric.h>
+#include <freetype_internal_services/svmm.h>
+#include <freetype_internal_services/svmetric.h>
 #endif
 
 #include "sferrors.h"

@@ -8,7 +8,7 @@
 
 #include <cstddef>
 
-#include <boost/pool/detail/mutex.hpp>
+#include <boost/pool_detail/mutex.hpp>
 
 namespace boost {
 

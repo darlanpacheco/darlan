@@ -4,7 +4,7 @@
 #define BOOST_TT_IS_POD_HPP_INCLUDED
 
 #include <cstddef>
-#include <boost/type_traits/detail/config.hpp>
+#include <boost/type_traits_detail/config.hpp>
 #include <boost/type_traits/is_void.hpp>
 #include <boost/type_traits/is_scalar.hpp>
 #include <boost/type_traits/intrinsics.hpp>

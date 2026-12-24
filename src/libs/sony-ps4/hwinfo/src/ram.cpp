@@ -1,5 +1,5 @@
 
-#include <hwinfo/ram.h>
+#include <hwinfo_include_hwinfo/ram.h>
 
 namespace hwinfo {
 

@@ -1,7 +1,7 @@
 
 #include <cassert>
 
-#include "sirit/sirit.h"
+#include "sirit/include_sirit/sirit.h"
 
 #include "stream.h"
 

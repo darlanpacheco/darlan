@@ -1,5 +1,5 @@
 
-#include "google/protobuf/generated_enum_util.h"
+#include "protobuf/src_google_protobuf/generated_enum_util.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -7,12 +7,12 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/absl_check.h"
-#include "absl/types/optional.h"
-#include "absl/types/span.h"
-#include "google/protobuf/generated_message_util.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/types/optional.h"
+#include "abseil-cpp_absl/types/span.h"
+#include "protobuf/src_google_protobuf/generated_message_util.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -197,4 +197,4 @@ std::vector<uint32_t> GenerateEnumData(absl::Span<const int32_t> values) {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

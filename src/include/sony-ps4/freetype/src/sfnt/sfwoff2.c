@@ -2,9 +2,9 @@
 #include "sfwoff2.h"
 #include "woff2tags.h"
 #include <freetype/tttags.h>
-#include <freetype/internal/ftcalc.h>
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftstream.h>
+#include <freetype_internal/ftcalc.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftstream.h>
 
 
 #ifdef FT_CONFIG_OPTION_USE_BROTLI

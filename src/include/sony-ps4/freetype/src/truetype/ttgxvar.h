@@ -4,7 +4,7 @@
 #define TTGXVAR_H_
 
 
-#include <freetype/internal/ftmmtypes.h>
+#include <freetype_internal/ftmmtypes.h>
 #include "ttobjs.h"
 
 

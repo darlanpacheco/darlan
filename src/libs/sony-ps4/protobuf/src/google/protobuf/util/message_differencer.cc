@@ -1,6 +1,6 @@
 
 
-#include "google/protobuf/util/message_differencer.h"
+#include "protobuf/src_google_protobuf/util/message_differencer.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -11,25 +11,25 @@
 #include <utility>
 #include <vector>
 
-#include "google/protobuf/descriptor.pb.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/log/absl_check.h"
-#include "absl/log/absl_log.h"
-#include "absl/strings/escaping.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "google/protobuf/descriptor.h"
-#include "google/protobuf/dynamic_message.h"
-#include "google/protobuf/generated_enum_reflection.h"
-#include "google/protobuf/io/printer.h"
-#include "google/protobuf/io/zero_copy_stream.h"
-#include "google/protobuf/io/zero_copy_stream_impl.h"
-#include "google/protobuf/map_field.h"
-#include "google/protobuf/message.h"
-#include "google/protobuf/text_format.h"
-#include "google/protobuf/util/field_comparator.h"
+#include "protobuf/src_google_protobuf/descriptor.pb.h"
+#include "abseil-cpp_absl/container/flat_hash_map.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/log/absl_log.h"
+#include "abseil-cpp_absl/strings/escaping.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/str_format.h"
+#include "protobuf/src_google_protobuf/descriptor.h"
+#include "protobuf/src_google_protobuf/dynamic_message.h"
+#include "protobuf/src_google_protobuf/generated_enum_reflection.h"
+#include "protobuf/src_google_protobuf/io/printer.h"
+#include "protobuf/src_google_protobuf/io/zero_copy_stream.h"
+#include "protobuf/src_google_protobuf/io/zero_copy_stream_impl.h"
+#include "protobuf/src_google_protobuf/map_field.h"
+#include "protobuf/src_google_protobuf/message.h"
+#include "protobuf/src_google_protobuf/text_format.h"
+#include "protobuf/src_google_protobuf/util/field_comparator.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -2144,4 +2144,4 @@ MessageDifferencer::CreateMultipleFieldsMapKeyComparator(
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

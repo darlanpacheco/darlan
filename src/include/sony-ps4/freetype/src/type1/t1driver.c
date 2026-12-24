@@ -10,20 +10,20 @@
 #include "t1afm.h"
 #endif
 
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftstream.h>
-#include <freetype/internal/fthash.h>
-#include <freetype/internal/ftpsprop.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftstream.h>
+#include <freetype_internal/fthash.h>
+#include <freetype_internal/ftpsprop.h>
 #include <freetype/ftdriver.h>
 
-#include <freetype/internal/services/svmm.h>
-#include <freetype/internal/services/svgldict.h>
-#include <freetype/internal/services/svfntfmt.h>
-#include <freetype/internal/services/svpostnm.h>
-#include <freetype/internal/services/svpscmap.h>
-#include <freetype/internal/services/svpsinfo.h>
-#include <freetype/internal/services/svprop.h>
-#include <freetype/internal/services/svkern.h>
+#include <freetype_internal_services/svmm.h>
+#include <freetype_internal_services/svgldict.h>
+#include <freetype_internal_services/svfntfmt.h>
+#include <freetype_internal_services/svpostnm.h>
+#include <freetype_internal_services/svpscmap.h>
+#include <freetype_internal_services/svpsinfo.h>
+#include <freetype_internal_services/svprop.h>
+#include <freetype_internal_services/svkern.h>
 
 
 #undef  FT_COMPONENT

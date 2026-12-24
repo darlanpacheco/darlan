@@ -3,9 +3,9 @@
 
 
 #include <freetype/freetype.h>
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftstream.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftstream.h>
+#include <freetype_internal/ftobjs.h>
 
 #include "bdf.h"
 #include "bdferror.h"

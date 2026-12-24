@@ -1,10 +1,10 @@
 
 #include <freetype/freetype.h>
 #include <freetype/tttags.h>
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/ftstream.h>
-#include <freetype/internal/services/svsfnt.h>
-#include <freetype/internal/services/svttglyf.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal/ftstream.h>
+#include <freetype_internal_services/svsfnt.h>
+#include <freetype_internal_services/svttglyf.h>
 
 
 

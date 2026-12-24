@@ -6,14 +6,14 @@
 # pragma once
 #endif
 
-#include <boost/asio/detail/config.hpp>
-#include <boost/asio/detail/type_traits.hpp>
+#include <boost/asio_detail/config.hpp>
+#include <boost/asio_detail/type_traits.hpp>
 #include <boost/asio/is_applicable_property.hpp>
-#include <boost/asio/traits/require_member.hpp>
-#include <boost/asio/traits/require_free.hpp>
-#include <boost/asio/traits/static_require.hpp>
+#include <boost/asio_traits/require_member.hpp>
+#include <boost/asio_traits/require_free.hpp>
+#include <boost/asio_traits/static_require.hpp>
 
-#include <boost/asio/detail/push_options.hpp>
+#include <boost/asio_detail/push_options.hpp>
 
 #if defined(GENERATING_DOCUMENTATION)
 
@@ -370,6 +370,6 @@ using require_result_t = typename require_result<T, Properties...>::type;
 
 #endif
 
-#include <boost/asio/detail/pop_options.hpp>
+#include <boost/asio_detail/pop_options.hpp>
 
 #endif

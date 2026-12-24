@@ -1,9 +1,9 @@
 
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftserv.h>
-#include <freetype/internal/services/svprop.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftserv.h>
+#include <freetype_internal_services/svprop.h>
 #include <freetype/otsvg.h>
-#include <freetype/internal/svginterface.h>
+#include <freetype_internal/svginterface.h>
 #include <freetype/ftbbox.h>
 
 #include "ftsvg.h"

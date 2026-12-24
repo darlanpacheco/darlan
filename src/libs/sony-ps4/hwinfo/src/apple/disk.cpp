@@ -1,5 +1,5 @@
 
-#include <hwinfo/platform.h>
+#include <hwinfo_include_hwinfo/platform.h>
 
 #include <cstdint>
 
@@ -9,7 +9,7 @@
 #include <IOKit/IOBSD.h>
 #include <IOKit/IOKitLib.h>
 #include <IOKit/storage/IOMedia.h>
-#include <hwinfo/disk.h>
+#include <hwinfo_include_hwinfo/disk.h>
 #include <sys/mount.h>
 #include <sys/stat.h>
 

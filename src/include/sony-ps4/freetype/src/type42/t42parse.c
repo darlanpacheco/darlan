@@ -2,9 +2,9 @@
 
 #include "t42parse.h"
 #include "t42error.h"
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftstream.h>
-#include <freetype/internal/psaux.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftstream.h>
+#include <freetype_internal/psaux.h>
 
 
 #undef  FT_COMPONENT

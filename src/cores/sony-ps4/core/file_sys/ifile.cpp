@@ -7,8 +7,8 @@
 #include "common/hash.h"
 #include "common/logging/log.h"
 #include "common/path_util.h"
-#include "core/file_sys/backends/host_fs.h"
-#include "core/file_sys/backends/zarchive_fs.h"
+#include "core/file_sys_backends/host_fs.h"
+#include "core/file_sys_backends/zarchive_fs.h"
 #include "core/file_sys/fs.h"
 #include "core/file_sys/ifile.h"
 

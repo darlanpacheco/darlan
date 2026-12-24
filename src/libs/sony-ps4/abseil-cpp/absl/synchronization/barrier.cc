@@ -1,8 +1,8 @@
 
-#include "absl/synchronization/barrier.h"
+#include "abseil-cpp_absl/synchronization/barrier.h"
 
-#include "absl/base/internal/raw_logging.h"
-#include "absl/synchronization/mutex.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/synchronization/mutex.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

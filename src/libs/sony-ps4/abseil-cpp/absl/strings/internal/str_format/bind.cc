@@ -1,5 +1,5 @@
 
-#include "absl/strings/internal/str_format/bind.h"
+#include "abseil-cpp_absl/strings/internal_str_format/bind.h"
 
 #include <algorithm>
 #include <cassert>
@@ -11,14 +11,14 @@
 #include <ostream>
 #include <sstream>
 #include <string>
-#include "absl/base/config.h"
-#include "absl/base/optimization.h"
-#include "absl/strings/internal/str_format/arg.h"
-#include "absl/strings/internal/str_format/constexpr_parser.h"
-#include "absl/strings/internal/str_format/extension.h"
-#include "absl/strings/internal/str_format/output.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/strings/internal_str_format/arg.h"
+#include "abseil-cpp_absl/strings/internal_str_format/constexpr_parser.h"
+#include "abseil-cpp_absl/strings/internal_str_format/extension.h"
+#include "abseil-cpp_absl/strings/internal_str_format/output.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/types/span.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

@@ -4,7 +4,7 @@
 #include "afranges.h"
 #include "afshaper.h"
 #include "afws-decl.h"
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 
 #ifdef FT_CONFIG_OPTION_USE_HARFBUZZ
 #  include "afgsub.h"

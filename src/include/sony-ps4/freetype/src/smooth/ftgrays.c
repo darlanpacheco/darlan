@@ -167,9 +167,9 @@ typedef ptrdiff_t  FT_PtrDist;
 #include <ft2build.h>
 #include FT_CONFIG_CONFIG_H
 #include "ftgrays.h"
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftcalc.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftcalc.h>
 #include <freetype/ftoutln.h>
 
 #include "ftsmerrs.h"

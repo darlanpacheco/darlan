@@ -4,7 +4,7 @@
 #define BOOST_TT_IS_EMPTY_HPP_INCLUDED
 
 #include <boost/type_traits/is_convertible.hpp>
-#include <boost/type_traits/detail/config.hpp>
+#include <boost/type_traits_detail/config.hpp>
 #include <boost/type_traits/intrinsics.hpp>
 
 #include <boost/type_traits/remove_cv.hpp>

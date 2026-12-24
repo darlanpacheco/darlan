@@ -1,13 +1,13 @@
 
-#include "spdlog/details/file_helper.h"
+#include "spdlog_include_spdlog/details/file_helper.h"
 
 #include <cerrno>
 #include <cstdio>
 #include <filesystem>
 #include <utility>
 
-#include "spdlog/common.h"
-#include "spdlog/details/os.h"
+#include "spdlog_include_spdlog/common.h"
+#include "spdlog_include_spdlog/details/os.h"
 
 namespace spdlog {
 namespace details {

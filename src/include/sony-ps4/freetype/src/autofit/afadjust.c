@@ -5,9 +5,9 @@
 #endif
 
 #include <freetype/freetype.h>
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/ftmemory.h>
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal/ftmemory.h>
+#include <freetype_internal/ftdebug.h>
 
 #define AF_ADJUSTMENT_DATABASE_LENGTH           \
           ( sizeof ( adjustment_database ) /    \

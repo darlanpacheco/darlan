@@ -1,5 +1,5 @@
 
-#include <Zycore/API/Synchronization.h>
+#include <zydis/dependencies_zycore_include_Zycore/API/Synchronization.h>
 
 #ifndef ZYAN_NO_LIBC
 

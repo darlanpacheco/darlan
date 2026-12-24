@@ -6,7 +6,7 @@
 #include "aferrors.h"
 #include "afmodule.h"
 
-#include <freetype/internal/ftcalc.h>
+#include <freetype_internal/ftcalc.h>
 
 
 

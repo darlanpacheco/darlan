@@ -99,6 +99,6 @@ struct is_postfix_incrementable :
 
 }
 
-# include <boost/type_traits/detail/bool_trait_undef.hpp>
+# include <boost/type_traits_detail/bool_trait_undef.hpp>
 
 #endif

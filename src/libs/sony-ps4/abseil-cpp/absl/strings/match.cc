@@ -1,16 +1,16 @@
 
-#include "absl/strings/match.h"
+#include "abseil-cpp_absl/strings/match.h"
 
 #include <algorithm>
 #include <cstdint>
 
-#include "absl/base/config.h"
-#include "absl/base/internal/endian.h"
-#include "absl/base/optimization.h"
-#include "absl/numeric/bits.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/internal/memutil.h"
-#include "absl/strings/string_view.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/endian.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/numeric/bits.h"
+#include "abseil-cpp_absl/strings/ascii.h"
+#include "abseil-cpp_absl/strings/internal/memutil.h"
+#include "abseil-cpp_absl/strings/string_view.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

@@ -1,5 +1,5 @@
 
-#include <Zycore/API/Terminal.h>
+#include <zydis/dependencies_zycore_include_Zycore/API/Terminal.h>
 
 #ifndef ZYAN_NO_LIBC
 

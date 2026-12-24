@@ -1,14 +1,14 @@
 
 
-#include "absl/random/internal/randen_hwaes.h"
+#include "abseil-cpp_absl/random/internal/randen_hwaes.h"
 
 #include <cstdint>
 #include <cstring>
 
-#include "absl/base/attributes.h"
-#include "absl/numeric/int128.h"
-#include "absl/random/internal/platform.h"
-#include "absl/random/internal/randen_traits.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/numeric/int128.h"
+#include "abseil-cpp_absl/random/internal/platform.h"
+#include "abseil-cpp_absl/random/internal/randen_traits.h"
 
 #if ABSL_HAVE_ACCELERATED_AES
 #if defined(ABSL_ARCH_X86_64) || defined(ABSL_ARCH_X86_32) || \

@@ -6,13 +6,13 @@
 # pragma once
 #endif
 
-#include <boost/asio/detail/config.hpp>
-#include <boost/asio/detail/scheduler.hpp>
-#include <boost/asio/detail/thread_group.hpp>
+#include <boost/asio_detail/config.hpp>
+#include <boost/asio_detail/scheduler.hpp>
+#include <boost/asio_detail/thread_group.hpp>
 #include <boost/asio/execution.hpp>
 #include <boost/asio/execution_context.hpp>
 
-#include <boost/asio/detail/push_options.hpp>
+#include <boost/asio_detail/push_options.hpp>
 
 namespace boost {
 namespace asio {
@@ -61,11 +61,11 @@ private:
 }
 }
 
-#include <boost/asio/detail/pop_options.hpp>
+#include <boost/asio_detail/pop_options.hpp>
 
-#include <boost/asio/impl/system_context.hpp>
+#include <boost/asio_impl/system_context.hpp>
 #if defined(BOOST_ASIO_HEADER_ONLY)
-# include <boost/asio/impl/system_context.ipp>
+# include <boost/asio_impl/system_context.ipp>
 #endif
 
 #endif

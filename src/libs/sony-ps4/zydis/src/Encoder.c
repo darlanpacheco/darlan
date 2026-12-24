@@ -1,10 +1,10 @@
 
 
-#include <Zycore/LibC.h>
-#include <Zydis/Encoder.h>
-#include <Zydis/Utils.h>
-#include <Zydis/Internal/EncoderData.h>
-#include <Zydis/Internal/SharedData.h>
+#include <zydis/dependencies_zycore_include_Zycore/LibC.h>
+#include <zydis/include_Zydis/Encoder.h>
+#include <zydis/include_Zydis/Utils.h>
+#include <zydis/include_Zydis/Internal/EncoderData.h>
+#include <zydis/include_Zydis/Internal/SharedData.h>
 
 
 

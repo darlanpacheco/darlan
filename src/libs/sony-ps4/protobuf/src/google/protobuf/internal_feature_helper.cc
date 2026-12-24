@@ -1,14 +1,14 @@
-#include "google/protobuf/internal_feature_helper.h"
+#include "protobuf/src_google_protobuf/internal_feature_helper.h"
 
 #include <string>
 
-#include "absl/log/absl_check.h"
-#include "absl/strings/escaping.h"
-#include "absl/strings/string_view.h"
-#include "google/protobuf/descriptor.h"
-#include "google/protobuf/descriptor.pb.h"
-#include "google/protobuf/extension_set.h"
-#include "google/protobuf/feature_resolver.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/strings/escaping.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "protobuf/src_google_protobuf/descriptor.h"
+#include "protobuf/src_google_protobuf/descriptor.pb.h"
+#include "protobuf/src_google_protobuf/extension_set.h"
+#include "protobuf/src_google_protobuf/feature_resolver.h"
 
 namespace google {
 namespace protobuf {

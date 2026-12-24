@@ -1,5 +1,5 @@
 
-#include "hwinfo/os.h"
+#include "hwinfo_include_hwinfo/os.h"
 
 #include <string>
 

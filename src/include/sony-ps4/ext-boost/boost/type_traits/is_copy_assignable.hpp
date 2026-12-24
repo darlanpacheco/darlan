@@ -3,7 +3,7 @@
 #define BOOST_TT_IS_COPY_ASSIGNABLE_HPP_INCLUDED
 
 #include <boost/config.hpp>
-#include <boost/type_traits/detail/yes_no_type.hpp>
+#include <boost/type_traits_detail/yes_no_type.hpp>
 #include <boost/type_traits/is_noncopyable.hpp>
 
 #if !defined(BOOST_NO_CXX11_DELETED_FUNCTIONS) && !defined(BOOST_NO_CXX11_DECLTYPE) \

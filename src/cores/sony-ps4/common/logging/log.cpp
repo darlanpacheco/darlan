@@ -2,13 +2,13 @@
 #include <cstdlib>
 #include <iostream>
 #include <string>
-#include <fmt/std.h>
-#include <spdlog/sinks/async_sink.h>
-#include <spdlog/sinks/dup_filter_sink.h>
+#include <fmt_include_fmt/std.h>
+#include <spdlog_include_spdlog/sinks/async_sink.h>
+#include <spdlog_include_spdlog/sinks/dup_filter_sink.h>
 
-#include <spdlog/details/fmt_helper.h>
-#include <spdlog/sinks/basic_file_sink.h>
-#include <spdlog/sinks/stdout_color_sinks.h>
+#include <spdlog_include_spdlog/details/fmt_helper.h>
+#include <spdlog_include_spdlog/sinks/basic_file_sink.h>
+#include <spdlog_include_spdlog/sinks/stdout_color_sinks.h>
 
 #ifdef _WIN32
 #include <spdlog/sinks/msvc_sink.h>
@@ -18,7 +18,7 @@ using spdlog_stdout = spdlog::sinks::sink;
 using spdlog_stdout = spdlog::sinks::stdout_color_sink_mt;
 #endif
 
-#include <spdlog/spdlog.h>
+#include <spdlog_include_spdlog/spdlog.h>
 
 #ifdef _WIN32
 #include <Windows.h>

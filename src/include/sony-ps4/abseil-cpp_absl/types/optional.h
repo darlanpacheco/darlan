@@ -1,0 +1,20 @@
+
+#ifndef ABSL_TYPES_OPTIONAL_H_
+#define ABSL_TYPES_OPTIONAL_H_
+
+#include <optional>
+
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/utility/utility.h"
+
+namespace absl {
+ABSL_NAMESPACE_BEGIN
+using std::bad_optional_access;
+using std::optional;
+using std::make_optional;
+using std::nullopt_t;
+using std::nullopt;
+ABSL_NAMESPACE_END
+}
+
+#endif

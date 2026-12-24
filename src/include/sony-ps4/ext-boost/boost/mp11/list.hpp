@@ -3,14 +3,14 @@
 
 
 #include <boost/mp11/integral.hpp>
-#include <boost/mp11/detail/mp_list.hpp>
-#include <boost/mp11/detail/mp_list_v.hpp>
-#include <boost/mp11/detail/mp_is_list.hpp>
-#include <boost/mp11/detail/mp_is_value_list.hpp>
-#include <boost/mp11/detail/mp_front.hpp>
-#include <boost/mp11/detail/mp_rename.hpp>
-#include <boost/mp11/detail/mp_append.hpp>
-#include <boost/mp11/detail/config.hpp>
+#include <boost/mp11_detail/mp_list.hpp>
+#include <boost/mp11_detail/mp_list_v.hpp>
+#include <boost/mp11_detail/mp_is_list.hpp>
+#include <boost/mp11_detail/mp_is_value_list.hpp>
+#include <boost/mp11_detail/mp_front.hpp>
+#include <boost/mp11_detail/mp_rename.hpp>
+#include <boost/mp11_detail/mp_append.hpp>
+#include <boost/mp11_detail/config.hpp>
 #include <type_traits>
 
 namespace boost

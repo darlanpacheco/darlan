@@ -1,5 +1,5 @@
 
-#include "absl/log/internal/log_format.h"
+#include "abseil-cpp_absl/log/internal/log_format.h"
 
 #include <string.h>
 
@@ -15,18 +15,18 @@
 #include <string>
 #include <type_traits>
 
-#include "absl/base/config.h"
-#include "absl/base/log_severity.h"
-#include "absl/base/optimization.h"
-#include "absl/log/internal/append_truncated.h"
-#include "absl/log/internal/config.h"
-#include "absl/log/internal/globals.h"
-#include "absl/strings/numbers.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
-#include "absl/time/civil_time.h"
-#include "absl/time/time.h"
-#include "absl/types/span.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/log_severity.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/log/internal/append_truncated.h"
+#include "abseil-cpp_absl/log/internal/config.h"
+#include "abseil-cpp_absl/log/internal/globals.h"
+#include "abseil-cpp_absl/strings/numbers.h"
+#include "abseil-cpp_absl/strings/str_format.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/time/civil_time.h"
+#include "abseil-cpp_absl/time/time.h"
+#include "abseil-cpp_absl/types/span.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

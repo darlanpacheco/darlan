@@ -3,12 +3,12 @@
 
 
 #include <boost/mp11/integral.hpp>
-#include <boost/mp11/detail/mp_list.hpp>
-#include <boost/mp11/detail/mp_fold.hpp>
-#include <boost/mp11/detail/mp_front.hpp>
-#include <boost/mp11/detail/mp_rename.hpp>
-#include <boost/mp11/detail/mp_defer.hpp>
-#include <boost/mp11/detail/config.hpp>
+#include <boost/mp11_detail/mp_list.hpp>
+#include <boost/mp11_detail/mp_fold.hpp>
+#include <boost/mp11_detail/mp_front.hpp>
+#include <boost/mp11_detail/mp_rename.hpp>
+#include <boost/mp11_detail/mp_defer.hpp>
+#include <boost/mp11_detail/config.hpp>
 
 namespace boost
 {

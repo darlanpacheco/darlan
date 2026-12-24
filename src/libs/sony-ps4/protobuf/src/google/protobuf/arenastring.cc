@@ -1,5 +1,5 @@
 
-#include "google/protobuf/arenastring.h"
+#include "protobuf/src_google_protobuf/arenastring.h"
 
 #include <atomic>
 #include <cassert>
@@ -9,17 +9,17 @@
 #include <string>
 #include <utility>
 
-#include "absl/base/const_init.h"
-#include "absl/base/optimization.h"
-#include "absl/log/absl_check.h"
-#include "absl/strings/string_view.h"
-#include "absl/synchronization/mutex.h"
-#include "google/protobuf/io/coded_stream.h"
-#include "google/protobuf/message_lite.h"
-#include "google/protobuf/parse_context.h"
-#include "google/protobuf/port.h"
+#include "abseil-cpp_absl/base/const_init.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/synchronization/mutex.h"
+#include "protobuf/src_google_protobuf/io/coded_stream.h"
+#include "protobuf/src_google_protobuf/message_lite.h"
+#include "protobuf/src_google_protobuf/parse_context.h"
+#include "protobuf/src_google_protobuf/port.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -252,4 +252,4 @@ const char* EpsCopyInputStream::ReadArenaString(const char* ptr,
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

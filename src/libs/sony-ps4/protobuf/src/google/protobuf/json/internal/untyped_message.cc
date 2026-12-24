@@ -1,5 +1,5 @@
 
-#include "google/protobuf/json/internal/untyped_message.h"
+#include "protobuf/src_google_protobuf/json_internal/untyped_message.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -10,24 +10,24 @@
 #include <variant>
 #include <vector>
 
-#include "google/protobuf/type.pb.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/log/absl_check.h"
-#include "absl/log/absl_log.h"
-#include "absl/status/status.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/optional.h"
-#include "absl/types/span.h"
-#include "google/protobuf/io/coded_stream.h"
-#include "google/protobuf/port.h"
-#include "google/protobuf/util/type_resolver.h"
-#include "google/protobuf/wire_format_lite.h"
+#include "protobuf/src_google_protobuf/type.pb.h"
+#include "abseil-cpp_absl/container/flat_hash_map.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/log/absl_log.h"
+#include "abseil-cpp_absl/status/status.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/str_format.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/types/optional.h"
+#include "abseil-cpp_absl/types/span.h"
+#include "protobuf/src_google_protobuf/io/coded_stream.h"
+#include "protobuf/src_google_protobuf/port.h"
+#include "protobuf/src_google_protobuf/util/type_resolver.h"
+#include "protobuf/src_google_protobuf/wire_format_lite.h"
 #include "utf8_validity.h"
-#include "google/protobuf/stubs/status_macros.h"
+#include "protobuf/src_google_protobuf/stubs/status_macros.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -564,4 +564,4 @@ absl::Status UntypedMessage::InsertField(const ResolverPool::Field& field,
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

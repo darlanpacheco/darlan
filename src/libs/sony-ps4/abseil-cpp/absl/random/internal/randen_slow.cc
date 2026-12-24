@@ -1,15 +1,15 @@
 
-#include "absl/random/internal/randen_slow.h"
+#include "abseil-cpp_absl/random/internal/randen_slow.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-#include "absl/base/attributes.h"
-#include "absl/base/internal/endian.h"
-#include "absl/numeric/int128.h"
-#include "absl/random/internal/platform.h"
-#include "absl/random/internal/randen_traits.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/internal/endian.h"
+#include "abseil-cpp_absl/numeric/int128.h"
+#include "abseil-cpp_absl/random/internal/platform.h"
+#include "abseil-cpp_absl/random/internal/randen_traits.h"
 
 #if ABSL_HAVE_ATTRIBUTE(always_inline) || \
     (defined(__GNUC__) && !defined(__clang__))

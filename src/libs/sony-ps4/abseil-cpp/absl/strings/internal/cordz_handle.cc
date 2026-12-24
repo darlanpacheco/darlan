@@ -1,10 +1,10 @@
-#include "absl/strings/internal/cordz_handle.h"
+#include "abseil-cpp_absl/strings/internal/cordz_handle.h"
 
 #include <atomic>
 
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/no_destructor.h"
-#include "absl/synchronization/mutex.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/no_destructor.h"
+#include "abseil-cpp_absl/synchronization/mutex.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

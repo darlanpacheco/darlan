@@ -3,7 +3,7 @@
 #define BOOST_TT_HAS_MINUS_HPP_INCLUDED
 
 #include <boost/config.hpp>
-#include <boost/type_traits/detail/config.hpp>
+#include <boost/type_traits_detail/config.hpp>
 
 #if defined(__GNUC__)
 #   pragma GCC system_header
@@ -124,7 +124,7 @@ namespace boost
 
 #define BOOST_TT_FORBIDDEN_IF_NEW (boost::is_void<typename remove_pointer<typename boost::remove_reference<T>::type>::type>::value || boost::is_void<typename remove_pointer<typename boost::remove_reference<U>::type>::type>::value)
 
-#include <boost/type_traits/detail/has_binary_operator.hpp>
+#include <boost/type_traits_detail/has_binary_operator.hpp>
 
 #undef BOOST_TT_TRAIT_NAME
 #undef BOOST_TT_TRAIT_OP

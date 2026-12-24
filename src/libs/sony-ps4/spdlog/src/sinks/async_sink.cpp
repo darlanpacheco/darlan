@@ -1,15 +1,15 @@
 
-#include "spdlog/sinks/async_sink.h"
+#include "spdlog_include_spdlog/sinks/async_sink.h"
 
 #include <algorithm>
 #include <cassert>
 #include <memory>
 #include <utility>
 
-#include "spdlog/common.h"
-#include "spdlog/details/mpmc_blocking_q.h"
-#include "spdlog/pattern_formatter.h"
-#include "spdlog/spdlog.h"
+#include "spdlog_include_spdlog/common.h"
+#include "spdlog_include_spdlog/details/mpmc_blocking_q.h"
+#include "spdlog_include_spdlog/pattern_formatter.h"
+#include "spdlog_include_spdlog/spdlog.h"
 
 namespace spdlog {
 namespace sinks {

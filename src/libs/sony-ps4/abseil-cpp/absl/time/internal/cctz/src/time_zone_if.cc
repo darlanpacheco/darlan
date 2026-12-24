@@ -1,9 +1,9 @@
 
-#include "absl/time/internal/cctz/src/time_zone_if.h"
+#include "abseil-cpp_absl/time/internal_cctz_src/time_zone_if.h"
 
-#include "absl/base/config.h"
-#include "absl/time/internal/cctz/src/time_zone_info.h"
-#include "absl/time/internal/cctz/src/time_zone_libc.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/time/internal_cctz_src/time_zone_info.h"
+#include "abseil-cpp_absl/time/internal_cctz_src/time_zone_libc.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

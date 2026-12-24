@@ -1,4 +1,4 @@
-#include "google/protobuf/port.h"
+#include "protobuf/src_google_protobuf/port.h"
 
 #include <array>
 #include <atomic>
@@ -10,15 +10,15 @@
 #include <utility>
 #include <variant>
 
-#include "absl/base/attributes.h"
-#include "absl/log/absl_log.h"
-#include "absl/strings/numbers.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/log/absl_log.h"
+#include "abseil-cpp_absl/strings/numbers.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/str_format.h"
+#include "abseil-cpp_absl/strings/str_split.h"
+#include "abseil-cpp_absl/strings/string_view.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 #if !defined(PROTO2_OPENSOURCE)
 #if defined(PROTOBUF_INTERNAL_BOUNDS_CHECK_MODE_ABORT)
@@ -175,4 +175,4 @@ void HandleAddOverflow(int a, int b) {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

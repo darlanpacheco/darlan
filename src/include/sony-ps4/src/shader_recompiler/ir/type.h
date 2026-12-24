@@ -2,7 +2,7 @@
 #pragma once
 
 #include <string>
-#include <fmt/format.h>
+#include <fmt_include_fmt/format.h>
 #include "common/enum.h"
 
 namespace Shader::IR {

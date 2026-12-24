@@ -1,6 +1,6 @@
 
 
-#include "google/protobuf/dynamic_message.h"
+#include "protobuf/src_google_protobuf/dynamic_message.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -11,28 +11,28 @@
 #include <string>
 #include <type_traits>
 
-#include "absl/log/absl_check.h"
-#include "absl/log/absl_log.h"
-#include "google/protobuf/arenastring.h"
-#include "google/protobuf/descriptor.h"
-#include "google/protobuf/descriptor.pb.h"
-#include "google/protobuf/extension_set.h"
-#include "google/protobuf/generated_message_reflection.h"
-#include "google/protobuf/generated_message_util.h"
-#include "google/protobuf/has_bits.h"
-#include "google/protobuf/internal_metadata_locator.h"
-#include "google/protobuf/map.h"
-#include "google/protobuf/map_field.h"
-#include "google/protobuf/message.h"
-#include "google/protobuf/message_lite.h"
-#include "google/protobuf/micro_string.h"
-#include "google/protobuf/port.h"
-#include "google/protobuf/repeated_field.h"
-#include "google/protobuf/unknown_field_set.h"
-#include "google/protobuf/wire_format.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/log/absl_log.h"
+#include "protobuf/src_google_protobuf/arenastring.h"
+#include "protobuf/src_google_protobuf/descriptor.h"
+#include "protobuf/src_google_protobuf/descriptor.pb.h"
+#include "protobuf/src_google_protobuf/extension_set.h"
+#include "protobuf/src_google_protobuf/generated_message_reflection.h"
+#include "protobuf/src_google_protobuf/generated_message_util.h"
+#include "protobuf/src_google_protobuf/has_bits.h"
+#include "protobuf/src_google_protobuf/internal_metadata_locator.h"
+#include "protobuf/src_google_protobuf/map.h"
+#include "protobuf/src_google_protobuf/map_field.h"
+#include "protobuf/src_google_protobuf/message.h"
+#include "protobuf/src_google_protobuf/message_lite.h"
+#include "protobuf/src_google_protobuf/micro_string.h"
+#include "protobuf/src_google_protobuf/port.h"
+#include "protobuf/src_google_protobuf/repeated_field.h"
+#include "protobuf/src_google_protobuf/unknown_field_set.h"
+#include "protobuf/src_google_protobuf/wire_format.h"
 
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -916,4 +916,4 @@ const Message* DynamicMessageFactory::GetPrototypeNoLock(
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

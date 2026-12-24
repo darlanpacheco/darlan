@@ -7,7 +7,7 @@
 #include <optional>
 #include <shared_mutex>
 #include <system_error>
-#include <fmt/format.h>
+#include <fmt_include_fmt/format.h>
 #include "common/alignment.h"
 #include "common/elf_info.h"
 #include "common/io_file.h"
@@ -22,10 +22,10 @@
 #include "core/kernel/kernel.h"
 #include "core/kernel/nid.h"
 #include "core/kernel/self.h"
-#include "core/libraries/kernel/kernel.h"
-#include "core/libraries/kernel/memory.h"
-#include "core/libraries/kernel/threads.h"
-#include "core/libraries/sysmodule/sysmodule_internal.h"
+#include "core/libraries_kernel/kernel.h"
+#include "core/libraries_kernel/memory.h"
+#include "core/libraries_kernel/threads.h"
+#include "core/libraries_sysmodule/sysmodule_internal.h"
 #include "core/signals.h"
 
 namespace Core {

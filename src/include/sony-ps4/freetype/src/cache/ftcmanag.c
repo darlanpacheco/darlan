@@ -2,8 +2,8 @@
 
 #include <freetype/ftcache.h>
 #include "ftcmanag.h"
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal/ftdebug.h>
 #include <freetype/ftsizes.h>
 
 #include "ftcerror.h"

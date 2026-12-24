@@ -1,9 +1,9 @@
 
-#include "absl/debugging/internal/utf8_for_code_point.h"
+#include "abseil-cpp_absl/debugging/internal/utf8_for_code_point.h"
 
 #include <cstdint>
 
-#include "absl/base/config.h"
+#include "abseil-cpp_absl/base/config.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

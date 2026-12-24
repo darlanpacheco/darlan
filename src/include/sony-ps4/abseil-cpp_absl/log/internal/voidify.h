@@ -1,0 +1,24 @@
+
+#ifndef ABSL_LOG_INTERNAL_VOIDIFY_H_
+#define ABSL_LOG_INTERNAL_VOIDIFY_H_
+
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
+
+namespace absl {
+ABSL_NAMESPACE_BEGIN
+namespace log_internal {
+
+class Voidify final {
+ public:
+  template <typename T>
+  ABSL_ATTRIBUTE_COLD void operator&&(T&& message) const&& {
+    message.Flush();
+  }
+};
+
+}
+ABSL_NAMESPACE_END
+}
+
+#endif

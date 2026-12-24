@@ -15,7 +15,7 @@
    )
 
 
-#include <boost/type_traits/detail/has_prefix_operator.hpp>
+#include <boost/type_traits_detail/has_prefix_operator.hpp>
 
 #undef BOOST_TT_TRAIT_NAME
 #undef BOOST_TT_TRAIT_OP

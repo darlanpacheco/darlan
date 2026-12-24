@@ -11,11 +11,11 @@
 #  pragma once
 #endif
 
-#include <boost/move/detail/config_begin.hpp>
+#include <boost/move_detail/config_begin.hpp>
 
 #include <boost/move/utility_core.hpp>
 #include <boost/move/iterator.hpp>
-#include <boost/move/algo/move.hpp>
+#include <boost/move_algo/move.hpp>
 
 #include <algorithm>
 #include <memory>
@@ -90,6 +90,6 @@ inline F copy_or_move(I f, I l, F r
 
 }
 
-#include <boost/move/detail/config_end.hpp>
+#include <boost/move_detail/config_end.hpp>
 
 #endif

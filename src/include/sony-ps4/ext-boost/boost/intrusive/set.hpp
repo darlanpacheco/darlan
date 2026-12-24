@@ -1,10 +1,10 @@
 #ifndef BOOST_INTRUSIVE_SET_HPP
 #define BOOST_INTRUSIVE_SET_HPP
 
-#include <boost/intrusive/detail/config_begin.hpp>
+#include <boost/intrusive_detail/config_begin.hpp>
 #include <boost/intrusive/intrusive_fwd.hpp>
 
-#include <boost/intrusive/detail/mpl.hpp>
+#include <boost/intrusive_detail/mpl.hpp>
 #include <boost/intrusive/rbtree.hpp>
 #include <boost/move/utility_core.hpp>
 #include <boost/static_assert.hpp>
@@ -855,6 +855,6 @@ class multiset
 }
 }
 
-#include <boost/intrusive/detail/config_end.hpp>
+#include <boost/intrusive_detail/config_end.hpp>
 
 #endif

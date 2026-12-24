@@ -7,11 +7,11 @@
 #include <optional>
 #include <string>
 #include <vector>
-#include <tsl/robin_map.h>
+#include <robin-map_include_tsl/robin_map.h>
 #include "common/io_file.h"
 #include "common/logging/formatter.h"
-#include "core/file_sys/devices/base_device.h"
-#include "core/file_sys/directories/base_directory.h"
+#include "core/file_sys_devices/base_device.h"
+#include "core/file_sys_directories/base_directory.h"
 #include "core/file_sys/ifile.h"
 
 namespace Core::FileSys {

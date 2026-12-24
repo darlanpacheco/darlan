@@ -6,9 +6,9 @@
 # pragma once
 #endif
 
-#include <boost/asio/detail/config.hpp>
+#include <boost/asio_detail/config.hpp>
 #include <boost/asio/basic_waitable_timer.hpp>
-#include <boost/asio/detail/chrono.hpp>
+#include <boost/asio_detail/chrono.hpp>
 
 namespace boost {
 namespace asio {

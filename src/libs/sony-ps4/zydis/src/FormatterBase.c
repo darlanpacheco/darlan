@@ -1,9 +1,9 @@
 
-#include <Zydis/Internal/FormatterBase.h>
-#include <Zydis/Utils.h>
+#include <zydis/include_Zydis/Internal/FormatterBase.h>
+#include <zydis/include_Zydis/Utils.h>
 
 
-#include <Generated/FormatterStrings.inc>
+#include <zydis/src_Generated/FormatterStrings.inc>
 
 static const ZydisShortString* const STR_PREF_REX[16] =
 {

@@ -4,7 +4,7 @@
 #define PFRLOAD_H_
 
 #include "pfrobjs.h"
-#include <freetype/internal/ftstream.h>
+#include <freetype_internal/ftstream.h>
 
 
 FT_BEGIN_HEADER

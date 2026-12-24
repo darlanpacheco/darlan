@@ -1,5 +1,5 @@
 
-#include "absl/strings/charconv.h"
+#include "abseil-cpp_absl/strings/charconv.h"
 
 #include <algorithm>
 #include <cassert>
@@ -8,13 +8,13 @@
 #include <limits>
 #include <system_error>
 
-#include "absl/base/casts.h"
-#include "absl/base/config.h"
-#include "absl/base/nullability.h"
-#include "absl/numeric/bits.h"
-#include "absl/numeric/int128.h"
-#include "absl/strings/internal/charconv_bigint.h"
-#include "absl/strings/internal/charconv_parse.h"
+#include "abseil-cpp_absl/base/casts.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/nullability.h"
+#include "abseil-cpp_absl/numeric/bits.h"
+#include "abseil-cpp_absl/numeric/int128.h"
+#include "abseil-cpp_absl/strings/internal/charconv_bigint.h"
+#include "abseil-cpp_absl/strings/internal/charconv_parse.h"
 
 #ifdef ABSL_BIT_PACK_FLOATS
 #error ABSL_BIT_PACK_FLOATS cannot be directly set

@@ -4,8 +4,8 @@
 #define SFOBJS_H_
 
 
-#include <freetype/internal/sfnt.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/sfnt.h>
+#include <freetype_internal/ftobjs.h>
 
 
 FT_BEGIN_HEADER

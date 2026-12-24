@@ -1,10 +1,10 @@
 
-#include "hwinfo/platform.h"
+#include "hwinfo_include_hwinfo/platform.h"
 
 #ifdef HWINFO_UNIX
 
-#include <hwinfo/ram.h>
-#include <hwinfo/utils/stringutils.h>
+#include <hwinfo_include_hwinfo/ram.h>
+#include <hwinfo_include_hwinfo/utils/stringutils.h>
 #include <unistd.h>
 
 #include <fstream>

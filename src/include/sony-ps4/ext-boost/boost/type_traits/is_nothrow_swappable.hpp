@@ -22,7 +22,7 @@ template <class T> struct is_nothrow_swappable_with<T, T> : is_nothrow_swappable
 
 #else
 
-#include <boost/type_traits/detail/is_swappable_cxx_11.hpp>
+#include <boost/type_traits_detail/is_swappable_cxx_11.hpp>
 
 namespace boost
 {

@@ -1,9 +1,9 @@
 
 
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftstream.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftstream.h>
 #include <freetype/tttags.h>
-#include <freetype/internal/sfnt.h>
+#include <freetype_internal/sfnt.h>
 #include <freetype/ftdriver.h>
 
 #include "ttgload.h"

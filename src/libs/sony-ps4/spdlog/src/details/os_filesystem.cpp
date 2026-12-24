@@ -2,8 +2,8 @@
 #include <filesystem>
 #include <string>
 
-#include "spdlog/common.h"
-#include "spdlog/details/os.h"
+#include "spdlog_include_spdlog/common.h"
+#include "spdlog_include_spdlog/details/os.h"
 
 namespace spdlog {
 namespace details {

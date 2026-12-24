@@ -1,7 +1,7 @@
 
 
 #include <freetype/ftadvanc.h>
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 
 #include "afglobal.h"
 #include "aflatin.h"

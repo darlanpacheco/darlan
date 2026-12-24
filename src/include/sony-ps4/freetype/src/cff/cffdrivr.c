@@ -1,16 +1,16 @@
 
 
 #include <freetype/freetype.h>
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftstream.h>
-#include <freetype/internal/sfnt.h>
-#include <freetype/internal/psaux.h>
-#include <freetype/internal/ftpsprop.h>
-#include <freetype/internal/services/svcid.h>
-#include <freetype/internal/services/svpsinfo.h>
-#include <freetype/internal/services/svpostnm.h>
-#include <freetype/internal/services/svttcmap.h>
-#include <freetype/internal/services/svcfftl.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftstream.h>
+#include <freetype_internal/sfnt.h>
+#include <freetype_internal/psaux.h>
+#include <freetype_internal/ftpsprop.h>
+#include <freetype_internal_services/svcid.h>
+#include <freetype_internal_services/svpsinfo.h>
+#include <freetype_internal_services/svpostnm.h>
+#include <freetype_internal_services/svttcmap.h>
+#include <freetype_internal_services/svcfftl.h>
 
 #include "cffdrivr.h"
 #include "cffgload.h"
@@ -20,15 +20,15 @@
 #include "cffobjs.h"
 
 #ifdef TT_CONFIG_OPTION_GX_VAR_SUPPORT
-#include <freetype/internal/services/svmm.h>
-#include <freetype/internal/services/svmetric.h>
+#include <freetype_internal_services/svmm.h>
+#include <freetype_internal_services/svmetric.h>
 #endif
 
 #include "cfferrs.h"
 
-#include <freetype/internal/services/svfntfmt.h>
-#include <freetype/internal/services/svgldict.h>
-#include <freetype/internal/services/svprop.h>
+#include <freetype_internal_services/svfntfmt.h>
+#include <freetype_internal_services/svgldict.h>
+#include <freetype_internal_services/svprop.h>
 #include <freetype/ftdriver.h>
 
 

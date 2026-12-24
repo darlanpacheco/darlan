@@ -2,7 +2,7 @@
 #ifndef BOOST_INTRUSIVE_PACK_OPTIONS_HPP
 #define BOOST_INTRUSIVE_PACK_OPTIONS_HPP
 
-#include <boost/intrusive/detail/config_begin.hpp>
+#include <boost/intrusive_detail/config_begin.hpp>
 
 #if defined(BOOST_HAS_PRAGMA_ONCE)
 #  pragma once
@@ -258,6 +258,6 @@ struct pack_options
 }
 }
 
-#include <boost/intrusive/detail/config_end.hpp>
+#include <boost/intrusive_detail/config_end.hpp>
 
 #endif

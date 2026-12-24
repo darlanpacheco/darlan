@@ -1,15 +1,15 @@
 
-#include "absl/random/internal/distribution_test_util.h"
+#include "abseil-cpp_absl/random/internal/distribution_test_util.h"
 
 #include <cassert>
 #include <cmath>
 #include <string>
 #include <vector>
 
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/macros.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/macros.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/str_format.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

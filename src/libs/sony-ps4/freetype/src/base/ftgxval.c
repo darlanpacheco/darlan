@@ -1,10 +1,10 @@
 
 
 
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/services/svgxval.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal_services/svgxval.h>
 
 
 

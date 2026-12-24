@@ -14,7 +14,7 @@
 #ifndef BOOST_CONTAINER_DOXYGEN_INVOKED
 
 #ifndef BOOST_CONTAINER_DETAIL_STD_FWD_HPP
-   #include <boost/container/detail/std_fwd.hpp>
+   #include <boost/container_detail/std_fwd.hpp>
 #endif
 
 namespace boost{

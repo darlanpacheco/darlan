@@ -1,8 +1,8 @@
-#include <hwinfo/platform.h>
+#include <hwinfo_include_hwinfo/platform.h>
 
 #ifdef HWINFO_UNIX
 #include <arpa/inet.h>
-#include <hwinfo/network.h>
+#include <hwinfo_include_hwinfo/network.h>
 #include <ifaddrs.h>
 #include <net/if.h>
 #ifdef __linux__

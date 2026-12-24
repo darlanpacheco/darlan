@@ -10,18 +10,18 @@
 #  pragma once
 #endif
 
-#include <boost/container/detail/config_begin.hpp>
-#include <boost/container/detail/workaround.hpp>
+#include <boost/container_detail/config_begin.hpp>
+#include <boost/container_detail/workaround.hpp>
 #include <boost/static_assert.hpp>
-#include <boost/container/detail/placement_new.hpp>
-#include <boost/move/detail/to_raw_pointer.hpp>
+#include <boost/container_detail/placement_new.hpp>
+#include <boost/move_detail/to_raw_pointer.hpp>
 #include <boost/container/allocator_traits.hpp>
-#include <boost/container/detail/mpl.hpp>
+#include <boost/container_detail/mpl.hpp>
 
 #include <boost/move/utility_core.hpp>
 #include <boost/move/adl_move_swap.hpp>
 
-#include <boost/container/detail/mpl.hpp>
+#include <boost/container_detail/mpl.hpp>
 #include <boost/assert.hpp>
 
 
@@ -316,6 +316,6 @@ struct insert_return_type_base
 }
 }
 
-#include <boost/container/detail/config_end.hpp>
+#include <boost/container_detail/config_end.hpp>
 
 #endif

@@ -1,5 +1,5 @@
 
-#include "google/protobuf/map_field.h"
+#include "protobuf/src_google_protobuf/map_field.h"
 
 #include <atomic>
 #include <cstddef>
@@ -7,18 +7,18 @@
 #include <string>
 #include <type_traits>
 
-#include "absl/functional/overload.h"
-#include "absl/log/absl_check.h"
-#include "absl/synchronization/mutex.h"
-#include "google/protobuf/arena.h"
-#include "google/protobuf/descriptor.h"
-#include "google/protobuf/map.h"
-#include "google/protobuf/message_lite.h"
-#include "google/protobuf/port.h"
-#include "google/protobuf/raw_ptr.h"
-#include "google/protobuf/repeated_ptr_field.h"
+#include "abseil-cpp_absl/functional/overload.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/synchronization/mutex.h"
+#include "protobuf/src_google_protobuf/arena.h"
+#include "protobuf/src_google_protobuf/descriptor.h"
+#include "protobuf/src_google_protobuf/map.h"
+#include "protobuf/src_google_protobuf/message_lite.h"
+#include "protobuf/src_google_protobuf/port.h"
+#include "protobuf/src_google_protobuf/raw_ptr.h"
+#include "protobuf/src_google_protobuf/repeated_ptr_field.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -556,4 +556,4 @@ template class MapIteratorBase< true>;
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

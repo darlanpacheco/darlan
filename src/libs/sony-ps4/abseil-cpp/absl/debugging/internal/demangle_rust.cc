@@ -1,14 +1,14 @@
 
-#include "absl/debugging/internal/demangle_rust.h"
+#include "abseil-cpp_absl/debugging/internal/demangle_rust.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <limits>
 
-#include "absl/base/attributes.h"
-#include "absl/base/config.h"
-#include "absl/debugging/internal/decode_rust_punycode.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/debugging/internal/decode_rust_punycode.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

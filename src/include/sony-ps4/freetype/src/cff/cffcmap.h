@@ -3,7 +3,7 @@
 #ifndef CFFCMAP_H_
 #define CFFCMAP_H_
 
-#include <freetype/internal/cffotypes.h>
+#include <freetype_internal/cffotypes.h>
 
 FT_BEGIN_HEADER
 

@@ -10,8 +10,8 @@
 #  pragma once
 #endif
 
-#include <boost/container/detail/config_begin.hpp>
-#include <boost/container/detail/workaround.hpp>
+#include <boost/container_detail/config_begin.hpp>
+#include <boost/container_detail/workaround.hpp>
 #include <boost/container/throw_exception.hpp>
 #include <cstddef>
 
@@ -139,6 +139,6 @@ class new_allocator
 }
 }
 
-#include <boost/container/detail/config_end.hpp>
+#include <boost/container_detail/config_end.hpp>
 
 #endif

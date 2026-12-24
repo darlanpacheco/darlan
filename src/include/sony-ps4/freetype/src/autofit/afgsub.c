@@ -4,7 +4,7 @@
 #include <freetype/tttables.h>
 #include <freetype/tttags.h>
 
-#include <freetype/internal/ftstream.h>
+#include <freetype_internal/ftstream.h>
 
 
 #ifdef FT_CONFIG_OPTION_USE_HARFBUZZ

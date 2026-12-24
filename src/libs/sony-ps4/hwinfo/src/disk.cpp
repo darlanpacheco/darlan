@@ -1,5 +1,5 @@
 
-#include <hwinfo/disk.h>
+#include <hwinfo_include_hwinfo/disk.h>
 
 namespace hwinfo {
 

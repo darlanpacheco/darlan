@@ -1,7 +1,7 @@
 
-#include "absl/debugging/failure_signal_handler.h"
+#include "abseil-cpp_absl/debugging/failure_signal_handler.h"
 
-#include "absl/base/config.h"
+#include "abseil-cpp_absl/base/config.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -34,11 +34,11 @@
 #include <cstring>
 #include <ctime>
 
-#include "absl/base/attributes.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/internal/sysinfo.h"
-#include "absl/debugging/internal/examine_stack.h"
-#include "absl/debugging/stacktrace.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/internal/sysinfo.h"
+#include "abseil-cpp_absl/debugging/internal/examine_stack.h"
+#include "abseil-cpp_absl/debugging/stacktrace.h"
 
 #if !defined(_WIN32) && !defined(__wasi__)
 #define ABSL_HAVE_SIGACTION

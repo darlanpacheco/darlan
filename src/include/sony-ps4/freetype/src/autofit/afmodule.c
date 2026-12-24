@@ -36,10 +36,10 @@
   void*  af_debug_hints_ = af_debug_hints_rec_;
 #endif
 
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal/ftdebug.h>
 #include <freetype/ftdriver.h>
-#include <freetype/internal/services/svprop.h>
+#include <freetype_internal_services/svprop.h>
 
 
 #undef  FT_COMPONENT

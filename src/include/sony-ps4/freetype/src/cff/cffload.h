@@ -4,9 +4,9 @@
 #define CFFLOAD_H_
 
 
-#include <freetype/internal/cfftypes.h>
+#include <freetype_internal/cfftypes.h>
 #include "cffparse.h"
-#include <freetype/internal/cffotypes.h>
+#include <freetype_internal/cffotypes.h>
 
 
 FT_BEGIN_HEADER

@@ -8,24 +8,24 @@
 
 
 #if !defined(BOOST_MPL_PREPROCESSING_MODE)
-#   include <boost/mpl/aux_/na.hpp>
+#   include <boost/mpl_aux_/na.hpp>
 #endif
 
-#include <boost/mpl/aux_/config/use_preprocessed.hpp>
+#include <boost/mpl_aux__config/use_preprocessed.hpp>
 
 #if !defined(BOOST_MPL_CFG_NO_PREPROCESSED_HEADERS) \
     && !defined(BOOST_MPL_PREPROCESSING_MODE)
 
 #   define BOOST_MPL_PREPROCESSED_HEADER apply_fwd.hpp
-#   include <boost/mpl/aux_/include_preprocessed.hpp>
+#   include <boost/mpl_aux_/include_preprocessed.hpp>
 
 #else
 
-#   include <boost/mpl/limits/arity.hpp>
-#   include <boost/mpl/aux_/preprocessor/params.hpp>
-#   include <boost/mpl/aux_/preprocessor/default_params.hpp>
-#   include <boost/mpl/aux_/config/ctps.hpp>
-#   include <boost/mpl/aux_/nttp_decl.hpp>
+#   include <boost/mpl_limits/arity.hpp>
+#   include <boost/mpl_aux__preprocessor/params.hpp>
+#   include <boost/mpl_aux__preprocessor/default_params.hpp>
+#   include <boost/mpl_aux__config/ctps.hpp>
+#   include <boost/mpl_aux_/nttp_decl.hpp>
 
 #   include <boost/preprocessor/comma_if.hpp>
 #   include <boost/preprocessor/iterate.hpp>

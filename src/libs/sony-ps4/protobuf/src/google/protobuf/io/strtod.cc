@@ -1,5 +1,5 @@
 
-#include "google/protobuf/io/strtod.h"
+#include "protobuf/src_google_protobuf/io/strtod.h"
 
 #include <float.h>
 
@@ -11,10 +11,10 @@
 #include <string>
 #include <system_error>
 
-#include "absl/log/absl_check.h"
-#include "absl/strings/charconv.h"
-#include "absl/strings/numbers.h"
-#include "absl/strings/str_format.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/strings/charconv.h"
+#include "abseil-cpp_absl/strings/numbers.h"
+#include "abseil-cpp_absl/strings/str_format.h"
 
 namespace google {
 namespace protobuf {

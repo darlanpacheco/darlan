@@ -1,11 +1,11 @@
 
-#include "absl/log/internal/conditions.h"
+#include "abseil-cpp_absl/log/internal/conditions.h"
 
 #include <atomic>
 #include <cstdint>
 
-#include "absl/base/config.h"
-#include "absl/base/internal/cycleclock.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/cycleclock.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

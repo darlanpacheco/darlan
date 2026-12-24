@@ -1,15 +1,15 @@
 
-#include "absl/hash/internal/low_level_hash.h"
+#include "abseil-cpp_absl/hash/internal/low_level_hash.h"
 
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
 
-#include "absl/base/config.h"
-#include "absl/base/internal/unaligned_access.h"
-#include "absl/base/optimization.h"
-#include "absl/base/prefetch.h"
-#include "absl/numeric/int128.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/unaligned_access.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/base/prefetch.h"
+#include "abseil-cpp_absl/numeric/int128.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

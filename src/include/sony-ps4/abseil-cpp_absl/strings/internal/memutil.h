@@ -1,0 +1,21 @@
+
+#ifndef ABSL_STRINGS_INTERNAL_MEMUTIL_H_
+#define ABSL_STRINGS_INTERNAL_MEMUTIL_H_
+
+#include <cstddef>
+#include <cstring>
+
+#include "abseil-cpp_absl/base/port.h"
+#include "abseil-cpp_absl/strings/ascii.h"
+
+namespace absl {
+ABSL_NAMESPACE_BEGIN
+namespace strings_internal {
+
+int memcasecmp(const char* s1, const char* s2, size_t len);
+
+}
+ABSL_NAMESPACE_END
+}
+
+#endif

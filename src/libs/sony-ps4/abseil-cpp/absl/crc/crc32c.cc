@@ -1,12 +1,12 @@
 
-#include "absl/crc/crc32c.h"
+#include "abseil-cpp_absl/crc/crc32c.h"
 
 #include <cstdint>
 
-#include "absl/crc/internal/crc.h"
-#include "absl/crc/internal/crc32c.h"
-#include "absl/crc/internal/crc_memcpy.h"
-#include "absl/strings/string_view.h"
+#include "abseil-cpp_absl/crc/internal/crc.h"
+#include "abseil-cpp_absl/crc/internal/crc32c.h"
+#include "abseil-cpp_absl/crc/internal/crc_memcpy.h"
+#include "abseil-cpp_absl/strings/string_view.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

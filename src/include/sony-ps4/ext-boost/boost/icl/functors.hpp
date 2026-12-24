@@ -3,10 +3,10 @@
 
 #include <boost/type_traits.hpp>
 #include <boost/mpl/if.hpp>
-#include <boost/icl/type_traits/identity_element.hpp>
-#include <boost/icl/type_traits/unit_element.hpp>
-#include <boost/icl/type_traits/is_set.hpp>
-#include <boost/icl/type_traits/has_set_semantics.hpp>
+#include <boost/icl_type_traits/identity_element.hpp>
+#include <boost/icl_type_traits/unit_element.hpp>
+#include <boost/icl_type_traits/is_set.hpp>
+#include <boost/icl_type_traits/has_set_semantics.hpp>
 
 namespace boost{namespace icl
 {

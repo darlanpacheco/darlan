@@ -6,7 +6,7 @@
 
 #include <ft2build.h>
 #include FT_CONFIG_CONFIG_H
-#include <freetype/internal/tttypes.h>
+#include <freetype_internal/tttypes.h>
 
 
 FT_BEGIN_HEADER

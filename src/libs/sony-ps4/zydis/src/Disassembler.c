@@ -1,6 +1,6 @@
 
-#include <Zydis/Disassembler.h>
-#include <Zycore/LibC.h>
+#include <zydis/include_Zydis/Disassembler.h>
+#include <zydis/dependencies_zycore_include_Zycore/LibC.h>
 
 
 static ZyanStatus ZydisDisassemble(ZydisMachineMode machine_mode,

@@ -1,6 +1,6 @@
 
 
-#include "google/protobuf/descriptor_database.h"
+#include "protobuf/src_google_protobuf/descriptor_database.h"
 
 #include <algorithm>
 #include <cassert>
@@ -13,22 +13,22 @@
 #include <utility>
 #include <vector>
 
-#include "absl/container/btree_set.h"
-#include "absl/log/absl_check.h"
-#include "absl/log/absl_log.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/match.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_replace.h"
-#include "absl/strings/string_view.h"
-#include "absl/strings/strip.h"
-#include "google/protobuf/descriptor.pb.h"
-#include "google/protobuf/io/coded_stream.h"
-#include "google/protobuf/parse_context.h"
-#include "google/protobuf/wire_format_lite.h"
+#include "abseil-cpp_absl/container/btree_set.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/log/absl_log.h"
+#include "abseil-cpp_absl/strings/ascii.h"
+#include "abseil-cpp_absl/strings/match.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/str_replace.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/strings/strip.h"
+#include "protobuf/src_google_protobuf/descriptor.pb.h"
+#include "protobuf/src_google_protobuf/io/coded_stream.h"
+#include "protobuf/src_google_protobuf/parse_context.h"
+#include "protobuf/src_google_protobuf/wire_format_lite.h"
 
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -1000,4 +1000,4 @@ bool MergedDescriptorDatabase::FindAllFileNames(
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

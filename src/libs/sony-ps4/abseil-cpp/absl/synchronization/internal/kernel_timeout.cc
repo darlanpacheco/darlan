@@ -1,5 +1,5 @@
 
-#include "absl/synchronization/internal/kernel_timeout.h"
+#include "abseil-cpp_absl/synchronization/internal/kernel_timeout.h"
 
 #ifndef _WIN32
 #include <sys/types.h>
@@ -13,10 +13,10 @@
 #include <ctime>
 #include <limits>
 
-#include "absl/base/attributes.h"
-#include "absl/base/call_once.h"
-#include "absl/base/config.h"
-#include "absl/time/time.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/call_once.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/time/time.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

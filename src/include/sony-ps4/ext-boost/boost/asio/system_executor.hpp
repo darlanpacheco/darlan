@@ -6,11 +6,11 @@
 # pragma once
 #endif
 
-#include <boost/asio/detail/config.hpp>
-#include <boost/asio/detail/memory.hpp>
+#include <boost/asio_detail/config.hpp>
+#include <boost/asio_detail/memory.hpp>
 #include <boost/asio/execution.hpp>
 
-#include <boost/asio/detail/push_options.hpp>
+#include <boost/asio_detail/push_options.hpp>
 
 namespace boost {
 namespace asio {
@@ -433,8 +433,8 @@ struct query_member<
 }
 }
 
-#include <boost/asio/detail/pop_options.hpp>
+#include <boost/asio_detail/pop_options.hpp>
 
-#include <boost/asio/impl/system_executor.hpp>
+#include <boost/asio_impl/system_executor.hpp>
 
 #endif

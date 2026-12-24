@@ -1,5 +1,5 @@
 
-#include "absl/base/internal/thread_identity.h"
+#include "abseil-cpp_absl/base/internal/thread_identity.h"
 
 #if !defined(_WIN32) || defined(__MINGW32__)
 #include <pthread.h>
@@ -12,10 +12,10 @@
 #include <cassert>
 #include <memory>
 
-#include "absl/base/attributes.h"
-#include "absl/base/call_once.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/internal/spinlock.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/call_once.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/internal/spinlock.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

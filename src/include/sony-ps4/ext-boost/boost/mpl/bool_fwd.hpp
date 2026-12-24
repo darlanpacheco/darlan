@@ -4,7 +4,7 @@
 
 
 
-#include <boost/mpl/aux_/adl_barrier.hpp>
+#include <boost/mpl_aux_/adl_barrier.hpp>
 
 BOOST_MPL_AUX_ADL_BARRIER_NAMESPACE_OPEN
 

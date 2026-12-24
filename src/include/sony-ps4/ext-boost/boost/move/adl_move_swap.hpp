@@ -11,7 +11,7 @@
 #endif
 
 #include <cstddef>
-#include <boost/move/detail/workaround.hpp>
+#include <boost/move_detail/workaround.hpp>
 
 #if defined(_MSC_VER) && defined(BOOST_DINKUMWARE_STDLIB)
    #include <utility>

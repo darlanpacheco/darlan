@@ -1,11 +1,11 @@
 
-#include <hwinfo/platform.h>
+#include <hwinfo_include_hwinfo/platform.h>
 
 #ifdef HWINFO_UNIX
 
-#include <hwinfo/disk.h>
-#include <hwinfo/utils/filesystem.h>
-#include <hwinfo/utils/stringutils.h>
+#include <hwinfo_include_hwinfo/disk.h>
+#include <hwinfo_include_hwinfo/utils/filesystem.h>
+#include <hwinfo_include_hwinfo/utils/stringutils.h>
 #include <sys/statvfs.h>
 
 #include <fstream>

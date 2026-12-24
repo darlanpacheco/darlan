@@ -1,11 +1,11 @@
 
-#include "hwinfo/platform.h"
+#include "hwinfo_include_hwinfo/platform.h"
 
 #ifdef HWINFO_APPLE
 
 #include <IOKit/IOKitLib.h>
 
-#include "hwinfo/mainboard.h"
+#include "hwinfo_include_hwinfo/mainboard.h"
 
 #ifndef kIOMainPortDefault
 #define kIOMainPortDefault kIOMasterPortDefault

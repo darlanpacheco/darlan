@@ -4,8 +4,8 @@
 #define WOFF2TAGS_H
 
 
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/compiler-macros.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal/compiler-macros.h>
 
 
 FT_BEGIN_HEADER

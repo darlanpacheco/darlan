@@ -1,8 +1,8 @@
 
-#include "absl/time/clock.h"
+#include "abseil-cpp_absl/time/clock.h"
 
-#include "absl/base/attributes.h"
-#include "absl/base/optimization.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/optimization.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -15,11 +15,11 @@
 #include <ctime>
 #include <limits>
 
-#include "absl/base/internal/spinlock.h"
-#include "absl/base/internal/unscaledcycleclock.h"
-#include "absl/base/macros.h"
-#include "absl/base/port.h"
-#include "absl/base/thread_annotations.h"
+#include "abseil-cpp_absl/base/internal/spinlock.h"
+#include "abseil-cpp_absl/base/internal/unscaledcycleclock.h"
+#include "abseil-cpp_absl/base/macros.h"
+#include "abseil-cpp_absl/base/port.h"
+#include "abseil-cpp_absl/base/thread_annotations.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN
@@ -41,7 +41,7 @@ ABSL_NAMESPACE_END
 #if defined(__APPLE__) || defined(_WIN32)
 #include "absl/time/internal/get_current_time_chrono.inc"
 #else
-#include "absl/time/internal/get_current_time_posix.inc"
+#include "abseil-cpp_absl/time/internal/get_current_time_posix.inc"
 #endif
 
 #ifndef GET_CURRENT_TIME_NANOS_FROM_SYSTEM

@@ -1,5 +1,5 @@
 
-#include "absl/status/internal/status_internal.h"
+#include "abseil-cpp_absl/status/internal/status_internal.h"
 
 #include <atomic>
 #include <cassert>
@@ -11,23 +11,23 @@
 #include <string>
 #include <utility>
 
-#include "absl/base/attributes.h"
-#include "absl/base/config.h"
-#include "absl/base/macros.h"
-#include "absl/base/nullability.h"
-#include "absl/debugging/leak_check.h"
-#include "absl/debugging/stacktrace.h"
-#include "absl/debugging/symbolize.h"
-#include "absl/memory/memory.h"
-#include "absl/status/status.h"
-#include "absl/status/status_payload_printer.h"
-#include "absl/strings/cord.h"
-#include "absl/strings/escaping.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/optional.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/macros.h"
+#include "abseil-cpp_absl/base/nullability.h"
+#include "abseil-cpp_absl/debugging/leak_check.h"
+#include "abseil-cpp_absl/debugging/stacktrace.h"
+#include "abseil-cpp_absl/debugging/symbolize.h"
+#include "abseil-cpp_absl/memory/memory.h"
+#include "abseil-cpp_absl/status/status.h"
+#include "abseil-cpp_absl/status/status_payload_printer.h"
+#include "abseil-cpp_absl/strings/cord.h"
+#include "abseil-cpp_absl/strings/escaping.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/str_format.h"
+#include "abseil-cpp_absl/strings/str_split.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/types/optional.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

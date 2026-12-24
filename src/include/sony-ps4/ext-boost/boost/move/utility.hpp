@@ -11,8 +11,8 @@
 #  pragma once
 #endif
 
-#include <boost/move/detail/config_begin.hpp>
-#include <boost/move/detail/workaround.hpp>
+#include <boost/move_detail/config_begin.hpp>
+#include <boost/move_detail/workaround.hpp>
 #include <boost/move/utility_core.hpp>
 #include <boost/move/traits.hpp>
 
@@ -116,6 +116,6 @@
 
 #endif
 
-#include <boost/move/detail/config_end.hpp>
+#include <boost/move_detail/config_end.hpp>
 
 #endif

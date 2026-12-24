@@ -5,7 +5,7 @@
 
 
 #include <freetype/freetype.h>
-#include <freetype/internal/cffotypes.h>
+#include <freetype_internal/cffotypes.h>
 
 
 FT_BEGIN_HEADER

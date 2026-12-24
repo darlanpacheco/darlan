@@ -1,5 +1,5 @@
-#include "zarchive/zarchivereader.h"
-#include "zarchive/zarchivecommon.h"
+#include "zarchive/include_zarchive/zarchivereader.h"
+#include "zarchive/include_zarchive/zarchivecommon.h"
 
 #include <fstream>
 

@@ -2,8 +2,8 @@
 #ifndef TTSVG_H_
 #define TTSVG_H_
 
-#include <freetype/internal/ftstream.h>
-#include <freetype/internal/tttypes.h>
+#include <freetype_internal/ftstream.h>
+#include <freetype_internal/tttypes.h>
 
 
 FT_BEGIN_HEADER

@@ -1,6 +1,6 @@
 
-#include "absl/base/config.h"
-#include "absl/time/internal/cctz/include/cctz/time_zone.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/time/internal_cctz_include_cctz/time_zone.h"
 
 #if defined(__ANDROID__)
 #include <sys/system_properties.h>
@@ -46,8 +46,8 @@
 #include <cstring>
 #include <string>
 
-#include "absl/time/internal/cctz/src/time_zone_fixed.h"
-#include "absl/time/internal/cctz/src/time_zone_impl.h"
+#include "abseil-cpp_absl/time/internal_cctz_src/time_zone_fixed.h"
+#include "abseil-cpp_absl/time/internal_cctz_src/time_zone_impl.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

@@ -1,7 +1,7 @@
 
-#include "absl/container/internal/hashtablez_sampler.h"
+#include "abseil-cpp_absl/container/internal/hashtablez_sampler.h"
 
-#include "absl/base/attributes.h"
+#include "abseil-cpp_absl/base/attributes.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

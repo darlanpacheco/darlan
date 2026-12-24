@@ -1,12 +1,12 @@
 
-#include "absl/time/internal/cctz/src/time_zone_posix.h"
+#include "abseil-cpp_absl/time/internal_cctz_src/time_zone_posix.h"
 
 #include <cstddef>
 #include <cstring>
 #include <limits>
 #include <string>
 
-#include "absl/base/config.h"
+#include "abseil-cpp_absl/base/config.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

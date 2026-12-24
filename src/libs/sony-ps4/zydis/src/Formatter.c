@@ -1,9 +1,9 @@
 
-#include <Zycore/LibC.h>
-#include <Zydis/Formatter.h>
-#include <Zydis/Internal/FormatterATT.h>
-#include <Zydis/Internal/FormatterIntel.h>
-#include <Zydis/Internal/String.h>
+#include <zydis/dependencies_zycore_include_Zycore/LibC.h>
+#include <zydis/include_Zydis/Formatter.h>
+#include <zydis/include_Zydis/Internal/FormatterATT.h>
+#include <zydis/include_Zydis/Internal/FormatterIntel.h>
+#include <zydis/include_Zydis/Internal/String.h>
 
 
 

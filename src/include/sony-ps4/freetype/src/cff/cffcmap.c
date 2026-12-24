@@ -1,6 +1,6 @@
 
 
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 #include "cffcmap.h"
 #include "cffload.h"
 

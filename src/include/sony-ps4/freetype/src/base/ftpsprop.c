@@ -1,10 +1,10 @@
 
 
 #include <freetype/ftdriver.h>
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/psaux.h>
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/ftpsprop.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/psaux.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal/ftpsprop.h>
 
 
 #undef  FT_COMPONENT

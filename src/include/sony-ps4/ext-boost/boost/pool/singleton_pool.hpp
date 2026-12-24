@@ -6,7 +6,7 @@
 #include <boost/pool/poolfwd.hpp>
 
 #include <boost/pool/pool.hpp>
-#include <boost/pool/detail/guard.hpp>
+#include <boost/pool_detail/guard.hpp>
 
 #include <boost/type_traits/aligned_storage.hpp>
 

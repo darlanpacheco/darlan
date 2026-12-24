@@ -11,9 +11,9 @@
 #  pragma once
 #endif
 
-#include <boost/move/detail/config_begin.hpp>
-#include <boost/move/detail/workaround.hpp>
-#include <boost/move/detail/iterator_traits.hpp>
+#include <boost/move_detail/config_begin.hpp>
+#include <boost/move_detail/workaround.hpp>
+#include <boost/move_detail/iterator_traits.hpp>
 #include <boost/move/utility_core.hpp>
 
 namespace boost {
@@ -252,6 +252,6 @@ inline move_insert_iterator<C> move_inserter(C& x, typename C::iterator it)
 
 }
 
-#include <boost/move/detail/config_end.hpp>
+#include <boost/move_detail/config_end.hpp>
 
 #endif

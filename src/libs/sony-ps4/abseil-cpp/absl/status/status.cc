@@ -1,4 +1,4 @@
-#include "absl/status/status.h"
+#include "abseil-cpp_absl/status/status.h"
 
 #include <errno.h>
 
@@ -10,21 +10,21 @@
 #include <ostream>
 #include <string>
 
-#include "absl/base/attributes.h"
-#include "absl/base/config.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/internal/strerror.h"
-#include "absl/base/macros.h"
-#include "absl/base/no_destructor.h"
-#include "absl/base/nullability.h"
-#include "absl/debugging/stacktrace.h"
-#include "absl/debugging/symbolize.h"
-#include "absl/status/internal/status_internal.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/optional.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/internal/strerror.h"
+#include "abseil-cpp_absl/base/macros.h"
+#include "abseil-cpp_absl/base/no_destructor.h"
+#include "abseil-cpp_absl/base/nullability.h"
+#include "abseil-cpp_absl/debugging/stacktrace.h"
+#include "abseil-cpp_absl/debugging/symbolize.h"
+#include "abseil-cpp_absl/status/internal/status_internal.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/str_format.h"
+#include "abseil-cpp_absl/strings/str_split.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/types/optional.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

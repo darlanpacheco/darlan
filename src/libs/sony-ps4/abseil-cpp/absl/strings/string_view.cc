@@ -1,5 +1,5 @@
 
-#include "absl/strings/string_view.h"
+#include "abseil-cpp_absl/strings/string_view.h"
 
 #ifndef ABSL_USES_STD_STRING_VIEW
 
@@ -8,7 +8,7 @@
 #include <cstring>
 #include <ostream>
 
-#include "absl/base/nullability.h"
+#include "abseil-cpp_absl/base/nullability.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

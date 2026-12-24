@@ -1,10 +1,10 @@
 
-#include "absl/random/seed_sequences.h"
+#include "abseil-cpp_absl/random/seed_sequences.h"
 
 #include <iterator>
 
-#include "absl/base/config.h"
-#include "absl/random/internal/entropy_pool.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/random/internal/entropy_pool.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

@@ -1,6 +1,6 @@
 
 #include <bit>
-#include <magic_enum/magic_enum.hpp>
+#include <magic_enum_include_magic_enum/magic_enum.hpp>
 #include "video_core/amdgpu/tiling.h"
 
 namespace AmdGpu {

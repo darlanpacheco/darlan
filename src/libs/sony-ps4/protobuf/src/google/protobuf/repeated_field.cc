@@ -1,19 +1,19 @@
 
 
-#include "google/protobuf/repeated_field.h"
+#include "protobuf/src_google_protobuf/repeated_field.h"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string>
 
-#include "absl/base/optimization.h"
-#include "absl/log/absl_check.h"
-#include "absl/log/absl_log.h"
-#include "absl/strings/cord.h"
-#include "google/protobuf/repeated_ptr_field.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/log/absl_log.h"
+#include "abseil-cpp_absl/strings/cord.h"
+#include "protobuf/src_google_protobuf/repeated_ptr_field.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 
 namespace google {
@@ -68,4 +68,4 @@ RepeatedField<absl::Cord>::SpaceUsedExcludingSelfLong() const {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

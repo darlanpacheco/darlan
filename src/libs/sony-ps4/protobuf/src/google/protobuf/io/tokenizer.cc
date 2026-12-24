@@ -1,21 +1,21 @@
 
 
-#include "google/protobuf/io/tokenizer.h"
+#include "protobuf/src_google_protobuf/io/tokenizer.h"
 
 #include <limits>
 #include <string>
 
-#include "absl/log/absl_check.h"
-#include "absl/log/absl_log.h"
-#include "absl/strings/charset.h"
-#include "absl/strings/escaping.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
-#include "google/protobuf/io/strtod.h"
-#include "google/protobuf/io/zero_copy_stream.h"
-#include "google/protobuf/stubs/common.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/log/absl_log.h"
+#include "abseil-cpp_absl/strings/charset.h"
+#include "abseil-cpp_absl/strings/escaping.h"
+#include "abseil-cpp_absl/strings/str_format.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "protobuf/src_google_protobuf/io/strtod.h"
+#include "protobuf/src_google_protobuf/io/zero_copy_stream.h"
+#include "protobuf/src_google_protobuf/stubs/common.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -1008,4 +1008,4 @@ bool Tokenizer::IsIdentifier(absl::string_view text) {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

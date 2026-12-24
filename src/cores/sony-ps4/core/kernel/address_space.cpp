@@ -2,7 +2,7 @@
 #include <map>
 #include <span>
 #include <vector>
-#include <fmt/format.h>
+#include <fmt_include_fmt/format.h>
 #include "common/alignment.h"
 #include "common/arch.h"
 #include "common/assert.h"
@@ -11,7 +11,7 @@
 #include "core/emulator_settings.h"
 #include "core/kernel/address_space.h"
 #include "core/kernel/vm_map.h"
-#include "core/libraries/kernel/memory.h"
+#include "core/libraries_kernel/memory.h"
 
 #ifdef _WIN32
 #include <windows.h>

@@ -1,0 +1,36 @@
+
+#ifndef ABSL_FLAGS_INTERNAL_COMMANDLINEFLAG_H_
+#define ABSL_FLAGS_INTERNAL_COMMANDLINEFLAG_H_
+
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/fast_type_id.h"
+
+namespace absl {
+ABSL_NAMESPACE_BEGIN
+namespace flags_internal {
+
+using FlagFastTypeId = absl::FastTypeIdType;
+
+enum FlagSettingMode {
+  SET_FLAGS_VALUE,
+  SET_FLAG_IF_DEFAULT,
+  SET_FLAGS_DEFAULT
+};
+
+enum ValueSource {
+  kCommandLine,
+  kProgrammaticChange,
+};
+
+class FlagStateInterface {
+ public:
+  virtual ~FlagStateInterface();
+
+  virtual void Restore() const = 0;
+};
+
+}
+ABSL_NAMESPACE_END
+}
+
+#endif

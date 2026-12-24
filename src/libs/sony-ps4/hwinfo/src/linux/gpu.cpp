@@ -1,12 +1,12 @@
 
 
-#include <hwinfo/platform.h>
+#include <hwinfo_include_hwinfo/platform.h>
 
 #ifdef HWINFO_UNIX
 
-#include <hwinfo/gpu.h>
-#include <hwinfo/utils/PCIMapper.h>
-#include <hwinfo/utils/filesystem.h>
+#include <hwinfo_include_hwinfo/gpu.h>
+#include <hwinfo_include_hwinfo/utils/PCIMapper.h>
+#include <hwinfo_include_hwinfo/utils/filesystem.h>
 
 #ifdef USE_OCL
 #include <hwinfo/opencl/device.h>

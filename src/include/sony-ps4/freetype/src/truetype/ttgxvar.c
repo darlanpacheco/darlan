@@ -3,12 +3,12 @@
 
 
 #include <ft2build.h>
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 #include FT_CONFIG_CONFIG_H
-#include <freetype/internal/ftcalc.h>
-#include <freetype/internal/ftstream.h>
-#include <freetype/internal/sfnt.h>
-#include <freetype/internal/services/svmetric.h>
+#include <freetype_internal/ftcalc.h>
+#include <freetype_internal/ftstream.h>
+#include <freetype_internal/sfnt.h>
+#include <freetype_internal_services/svmetric.h>
 #include <freetype/tttags.h>
 #include <freetype/ttnameid.h>
 #include <freetype/ftmm.h>

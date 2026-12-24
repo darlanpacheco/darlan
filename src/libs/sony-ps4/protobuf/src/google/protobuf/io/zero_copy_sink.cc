@@ -1,5 +1,5 @@
 
-#include "google/protobuf/io/zero_copy_sink.h"
+#include "protobuf/src_google_protobuf/io/zero_copy_sink.h"
 
 #include <algorithm>
 #include <cstddef>

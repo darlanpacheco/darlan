@@ -7,7 +7,7 @@
 # ifndef BOOST_PREPROCESSOR_STRINGIZE_HPP
 # define BOOST_PREPROCESSOR_STRINGIZE_HPP
 #
-# include <boost/preprocessor/config/config.hpp>
+# include <boost/preprocessor_config/config.hpp>
 #
 #
 #

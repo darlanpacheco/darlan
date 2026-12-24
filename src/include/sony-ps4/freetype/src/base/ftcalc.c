@@ -4,9 +4,9 @@
 
 #include <freetype/ftglyph.h>
 #include <freetype/fttrigon.h>
-#include <freetype/internal/ftcalc.h>
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftcalc.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftobjs.h>
 
 #ifdef FT_MulFix
 #  undef FT_MulFix

@@ -1,13 +1,13 @@
 
-#include "absl/base/internal/throw_delegate.h"
+#include "abseil-cpp_absl/base/internal/throw_delegate.h"
 
 #include <cstdlib>
 #include <functional>
 #include <new>
 #include <stdexcept>
 
-#include "absl/base/config.h"
-#include "absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

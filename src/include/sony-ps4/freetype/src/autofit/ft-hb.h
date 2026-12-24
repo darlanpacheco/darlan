@@ -3,7 +3,7 @@
 #ifndef FT_HB_H
 #define FT_HB_H
 
-#include <freetype/internal/compiler-macros.h>
+#include <freetype_internal/compiler-macros.h>
 #include <freetype/freetype.h>
 
 

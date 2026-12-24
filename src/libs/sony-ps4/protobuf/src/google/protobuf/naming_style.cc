@@ -1,13 +1,13 @@
 
-#include "google/protobuf/naming_style.h"
+#include "protobuf/src_google_protobuf/naming_style.h"
 
 #include <cstdint>
 #include <string>
 
-#include "absl/status/status.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/charset.h"
-#include "absl/strings/string_view.h"
+#include "abseil-cpp_absl/status/status.h"
+#include "abseil-cpp_absl/strings/ascii.h"
+#include "abseil-cpp_absl/strings/charset.h"
+#include "abseil-cpp_absl/strings/string_view.h"
 
 namespace google {
 namespace protobuf {

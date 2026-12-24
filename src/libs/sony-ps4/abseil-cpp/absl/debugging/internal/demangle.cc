@@ -1,6 +1,6 @@
 
 
-#include "absl/debugging/internal/demangle.h"
+#include "abseil-cpp_absl/debugging/internal/demangle.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -10,8 +10,8 @@
 #include <limits>
 #include <string>
 
-#include "absl/base/config.h"
-#include "absl/debugging/internal/demangle_rust.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/debugging/internal/demangle_rust.h"
 
 #if ABSL_INTERNAL_HAS_CXA_DEMANGLE
 #include <cxxabi.h>

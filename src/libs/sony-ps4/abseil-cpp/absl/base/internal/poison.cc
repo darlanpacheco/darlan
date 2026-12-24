@@ -1,10 +1,10 @@
 
-#include "absl/base/internal/poison.h"
+#include "abseil-cpp_absl/base/internal/poison.h"
 
 #include <cstdlib>
 
-#include "absl/base/config.h"
-#include "absl/base/internal/direct_mmap.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/direct_mmap.h"
 
 #ifndef _WIN32
 #include <unistd.h>

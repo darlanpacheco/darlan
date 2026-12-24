@@ -1,5 +1,5 @@
 
-#include "hwinfo/platform.h"
+#include "hwinfo_include_hwinfo/platform.h"
 
 #ifdef HWINFO_APPLE
 
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-#include "hwinfo/cpu.h"
+#include "hwinfo_include_hwinfo/cpu.h"
 #include "hwinfo/utils/sysctl.h"
 
 #if defined(HWINFO_X86)

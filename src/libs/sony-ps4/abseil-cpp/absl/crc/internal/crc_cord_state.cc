@@ -1,11 +1,11 @@
 
-#include "absl/crc/internal/crc_cord_state.h"
+#include "abseil-cpp_absl/crc/internal/crc_cord_state.h"
 
 #include <cassert>
 
-#include "absl/base/config.h"
-#include "absl/base/no_destructor.h"
-#include "absl/numeric/bits.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/no_destructor.h"
+#include "abseil-cpp_absl/numeric/bits.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

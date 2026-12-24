@@ -2,11 +2,11 @@
 #ifndef BOOST_INTRUSIVE_POINTER_TRAITS_HPP
 #define BOOST_INTRUSIVE_POINTER_TRAITS_HPP
 
-#include <boost/intrusive/detail/config_begin.hpp>
-#include <boost/intrusive/detail/workaround.hpp>
+#include <boost/intrusive_detail/config_begin.hpp>
+#include <boost/intrusive_detail/workaround.hpp>
 #include <boost/intrusive/pointer_rebind.hpp>
-#include <boost/move/detail/pointer_element.hpp>
-#include <boost/intrusive/detail/mpl.hpp>
+#include <boost/move_detail/pointer_element.hpp>
+#include <boost/intrusive_detail/mpl.hpp>
 #include <cstddef>
 
 #if defined(BOOST_HAS_PRAGMA_ONCE)
@@ -217,6 +217,6 @@ struct pointer_traits<T*>
 }
 }
 
-#include <boost/intrusive/detail/config_end.hpp>
+#include <boost/intrusive_detail/config_end.hpp>
 
 #endif

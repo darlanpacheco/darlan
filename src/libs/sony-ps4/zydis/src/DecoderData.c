@@ -1,9 +1,9 @@
 
-#include <Zydis/Internal/DecoderData.h>
+#include <zydis/include_Zydis/Internal/DecoderData.h>
 
 
 
-#include <Generated/InstructionEncodings.inc>
+#include <zydis/src_Generated/InstructionEncodings.inc>
 
 
 #define ZYDIS_INVALID \
@@ -13,7 +13,7 @@
 #define ZYDIS_DEFINITION(encoding_id, id) \
     { ZYDIS_NODETYPE_DEFINITION_MASK | encoding_id, id }
 
-#include <Generated/DecoderTables.inc>
+#include <zydis/src_Generated/DecoderTables.inc>
 
 #undef ZYDIS_INVALID
 #undef ZYDIS_FILTER

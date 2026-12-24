@@ -2,9 +2,9 @@
 
 
 #include <ft2build.h>
-#include <freetype/internal/ftstream.h>
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftstream.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal/ftdebug.h>
 #include <freetype/tttags.h>
 #include <freetype/ftgzip.h>
 #include <freetype/otsvg.h>

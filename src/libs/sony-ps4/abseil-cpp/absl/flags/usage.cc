@@ -1,17 +1,17 @@
-#include "absl/flags/usage.h"
+#include "abseil-cpp_absl/flags/usage.h"
 
 #include <stdlib.h>
 
 #include <string>
 
-#include "absl/base/attributes.h"
-#include "absl/base/config.h"
-#include "absl/base/const_init.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/thread_annotations.h"
-#include "absl/flags/internal/usage.h"
-#include "absl/strings/string_view.h"
-#include "absl/synchronization/mutex.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/const_init.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/thread_annotations.h"
+#include "abseil-cpp_absl/flags/internal/usage.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/synchronization/mutex.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

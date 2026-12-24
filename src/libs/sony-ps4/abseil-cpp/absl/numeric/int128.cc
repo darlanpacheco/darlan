@@ -1,5 +1,5 @@
 
-#include "absl/numeric/int128.h"
+#include "abseil-cpp_absl/numeric/int128.h"
 
 #include <stddef.h>
 
@@ -10,8 +10,8 @@
 #include <string>
 #include <type_traits>
 
-#include "absl/base/optimization.h"
-#include "absl/numeric/bits.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/numeric/bits.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

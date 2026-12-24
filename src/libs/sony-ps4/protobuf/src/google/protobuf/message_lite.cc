@@ -1,6 +1,6 @@
 
 
-#include "google/protobuf/message_lite.h"
+#include "protobuf/src_google_protobuf/message_lite.h"
 
 #include <climits>
 #include <cstddef>
@@ -11,27 +11,27 @@
 #include <string>
 #include <utility>
 
-#include "absl/base/optimization.h"
-#include "absl/log/absl_check.h"
-#include "absl/log/absl_log.h"
-#include "absl/strings/cord.h"
-#include "absl/strings/cord_buffer.h"
-#include "absl/strings/internal/resize_uninitialized.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
-#include "google/protobuf/arena.h"
-#include "google/protobuf/generated_message_tctable_impl.h"
-#include "google/protobuf/io/coded_stream.h"
-#include "google/protobuf/io/zero_copy_stream.h"
-#include "google/protobuf/io/zero_copy_stream_impl.h"
-#include "google/protobuf/io/zero_copy_stream_impl_lite.h"
-#include "google/protobuf/metadata_lite.h"
-#include "google/protobuf/parse_context.h"
-#include "google/protobuf/port.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/log/absl_log.h"
+#include "abseil-cpp_absl/strings/cord.h"
+#include "abseil-cpp_absl/strings/cord_buffer.h"
+#include "abseil-cpp_absl/strings/internal/resize_uninitialized.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/types/span.h"
+#include "protobuf/src_google_protobuf/arena.h"
+#include "protobuf/src_google_protobuf/generated_message_tctable_impl.h"
+#include "protobuf/src_google_protobuf/io/coded_stream.h"
+#include "protobuf/src_google_protobuf/io/zero_copy_stream.h"
+#include "protobuf/src_google_protobuf/io/zero_copy_stream_impl.h"
+#include "protobuf/src_google_protobuf/io/zero_copy_stream_impl_lite.h"
+#include "protobuf/src_google_protobuf/metadata_lite.h"
+#include "protobuf/src_google_protobuf/parse_context.h"
+#include "protobuf/src_google_protobuf/port.h"
 
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -759,4 +759,4 @@ void ShutdownProtobufLibrary() {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

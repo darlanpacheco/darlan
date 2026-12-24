@@ -1,8 +1,8 @@
 
 
 
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftstream.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftstream.h>
 #include <freetype/tttags.h>
 
 
@@ -21,7 +21,7 @@
 #ifdef FT_CONFIG_OPTION_POSTSCRIPT_NAMES
 
 
-#include <freetype/internal/services/svpscmap.h>
+#include <freetype_internal_services/svpscmap.h>
 
 #define MAC_NAME( x )  (FT_String*)psnames->macintosh_name( (FT_UInt)(x) )
 

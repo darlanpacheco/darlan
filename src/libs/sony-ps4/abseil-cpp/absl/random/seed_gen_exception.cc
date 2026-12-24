@@ -1,8 +1,8 @@
 
-#include "absl/random/seed_gen_exception.h"
+#include "abseil-cpp_absl/random/seed_gen_exception.h"
 
-#include "absl/base/config.h"
-#include "absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

@@ -1,6 +1,6 @@
 
 
-#include "absl/debugging/internal/vdso_support.h"
+#include "abseil-cpp_absl/debugging/internal/vdso_support.h"
 
 #ifdef ABSL_HAVE_VDSO_SUPPORT
 
@@ -26,9 +26,9 @@
 #include <sys/auxv.h>
 #endif
 
-#include "absl/base/dynamic_annotations.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/port.h"
+#include "abseil-cpp_absl/base/dynamic_annotations.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/port.h"
 
 #ifndef AT_SYSINFO_EHDR
 #define AT_SYSINFO_EHDR 33

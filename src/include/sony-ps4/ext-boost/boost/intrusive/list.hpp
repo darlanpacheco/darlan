@@ -2,32 +2,32 @@
 #ifndef BOOST_INTRUSIVE_LIST_HPP
 #define BOOST_INTRUSIVE_LIST_HPP
 
-#include <boost/intrusive/detail/config_begin.hpp>
+#include <boost/intrusive_detail/config_begin.hpp>
 #include <boost/intrusive/intrusive_fwd.hpp>
-#include <boost/intrusive/detail/assert.hpp>
+#include <boost/intrusive_detail/assert.hpp>
 #include <boost/intrusive/list_hook.hpp>
 #include <boost/intrusive/circular_list_algorithms.hpp>
 #include <boost/intrusive/pointer_traits.hpp>
-#include <boost/intrusive/detail/mpl.hpp>
+#include <boost/intrusive_detail/mpl.hpp>
 #include <boost/intrusive/link_mode.hpp>
-#include <boost/intrusive/detail/get_value_traits.hpp>
-#include <boost/intrusive/detail/is_stateful_value_traits.hpp>
-#include <boost/intrusive/detail/default_header_holder.hpp>
-#include <boost/intrusive/detail/reverse_iterator.hpp>
-#include <boost/intrusive/detail/uncast.hpp>
-#include <boost/intrusive/detail/list_iterator.hpp>
-#include <boost/intrusive/detail/array_initializer.hpp>
-#include <boost/intrusive/detail/exception_disposer.hpp>
-#include <boost/intrusive/detail/equal_to_value.hpp>
-#include <boost/intrusive/detail/key_nodeptr_comp.hpp>
-#include <boost/intrusive/detail/simple_disposers.hpp>
-#include <boost/intrusive/detail/size_holder.hpp>
-#include <boost/intrusive/detail/algorithm.hpp>
+#include <boost/intrusive_detail/get_value_traits.hpp>
+#include <boost/intrusive_detail/is_stateful_value_traits.hpp>
+#include <boost/intrusive_detail/default_header_holder.hpp>
+#include <boost/intrusive_detail/reverse_iterator.hpp>
+#include <boost/intrusive_detail/uncast.hpp>
+#include <boost/intrusive_detail/list_iterator.hpp>
+#include <boost/intrusive_detail/array_initializer.hpp>
+#include <boost/intrusive_detail/exception_disposer.hpp>
+#include <boost/intrusive_detail/equal_to_value.hpp>
+#include <boost/intrusive_detail/key_nodeptr_comp.hpp>
+#include <boost/intrusive_detail/simple_disposers.hpp>
+#include <boost/intrusive_detail/size_holder.hpp>
+#include <boost/intrusive_detail/algorithm.hpp>
 
 #include <boost/move/utility_core.hpp>
 #include <boost/static_assert.hpp>
 
-#include <boost/intrusive/detail/value_functors.hpp>
+#include <boost/intrusive_detail/value_functors.hpp>
 #include <cstddef>
 
 #if defined(BOOST_HAS_PRAGMA_ONCE)
@@ -816,6 +816,6 @@ class list
 }
 }
 
-#include <boost/intrusive/detail/config_end.hpp>
+#include <boost/intrusive_detail/config_end.hpp>
 
 #endif

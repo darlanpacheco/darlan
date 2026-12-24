@@ -1,15 +1,15 @@
 
-#include "absl/strings/internal/cordz_functions.h"
+#include "abseil-cpp_absl/strings/internal/cordz_functions.h"
 
 #include <atomic>
 #include <cmath>
 #include <limits>
 #include <random>
 
-#include "absl/base/attributes.h"
-#include "absl/base/config.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/profiling/internal/exponential_biased.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/profiling_internal/exponential_biased.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

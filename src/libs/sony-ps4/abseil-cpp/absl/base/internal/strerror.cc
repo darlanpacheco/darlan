@@ -1,5 +1,5 @@
 
-#include "absl/base/internal/strerror.h"
+#include "abseil-cpp_absl/base/internal/strerror.h"
 
 #include <array>
 #include <cerrno>
@@ -9,7 +9,7 @@
 #include <string>
 #include <type_traits>
 
-#include "absl/base/internal/errno_saver.h"
+#include "abseil-cpp_absl/base/internal/errno_saver.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

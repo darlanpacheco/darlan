@@ -7,7 +7,7 @@
 #include <boost/config.hpp>
 
 #ifndef BOOST_TT_CONFIG_HPP_INCLUDED
-#include <boost/type_traits/detail/config.hpp>
+#include <boost/type_traits_detail/config.hpp>
 #endif
 
 

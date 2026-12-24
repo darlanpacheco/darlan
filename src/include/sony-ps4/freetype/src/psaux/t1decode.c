@@ -1,9 +1,9 @@
 
 
-#include <freetype/internal/ftcalc.h>
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/pshints.h>
-#include <freetype/internal/fthash.h>
+#include <freetype_internal/ftcalc.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/pshints.h>
+#include <freetype_internal/fthash.h>
 #include <freetype/ftoutln.h>
 
 #include "t1decode.h"

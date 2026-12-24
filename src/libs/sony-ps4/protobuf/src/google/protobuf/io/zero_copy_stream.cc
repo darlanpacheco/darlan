@@ -1,17 +1,17 @@
 
 
-#include "google/protobuf/io/zero_copy_stream.h"
+#include "protobuf/src_google_protobuf/io/zero_copy_stream.h"
 
 #include <cstring>
 #include <utility>
 
-#include "absl/log/absl_log.h"
-#include "absl/strings/cord.h"
-#include "absl/strings/cord_buffer.h"
-#include "absl/strings/string_view.h"
-#include "absl/types/span.h"
+#include "abseil-cpp_absl/log/absl_log.h"
+#include "abseil-cpp_absl/strings/cord.h"
+#include "abseil-cpp_absl/strings/cord_buffer.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/types/span.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -110,4 +110,4 @@ bool ZeroCopyOutputStream::WriteAliasedRaw(const void* ,
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

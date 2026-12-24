@@ -3,7 +3,7 @@
 #define BOOST_TT_HAS_PLUS_ASSIGN_HPP_INCLUDED
 
 #include <boost/config.hpp>
-#include <boost/type_traits/detail/config.hpp>
+#include <boost/type_traits_detail/config.hpp>
 
 #if defined(__GNUC__)
 #   pragma GCC system_header
@@ -127,7 +127,7 @@ namespace boost
       )
 
 
-#include <boost/type_traits/detail/has_binary_operator.hpp>
+#include <boost/type_traits_detail/has_binary_operator.hpp>
 
 #undef BOOST_TT_TRAIT_NAME
 #undef BOOST_TT_TRAIT_OP

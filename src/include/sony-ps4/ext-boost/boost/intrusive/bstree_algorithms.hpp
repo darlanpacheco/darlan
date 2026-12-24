@@ -3,15 +3,15 @@
 #define BOOST_INTRUSIVE_BSTREE_ALGORITHMS_HPP
 
 #include <cstddef>
-#include <boost/intrusive/detail/config_begin.hpp>
+#include <boost/intrusive_detail/config_begin.hpp>
 #include <boost/intrusive/intrusive_fwd.hpp>
-#include <boost/intrusive/detail/bstree_algorithms_base.hpp>
-#include <boost/intrusive/detail/assert.hpp>
-#include <boost/intrusive/detail/uncast.hpp>
-#include <boost/intrusive/detail/math.hpp>
-#include <boost/intrusive/detail/algo_type.hpp>
+#include <boost/intrusive_detail/bstree_algorithms_base.hpp>
+#include <boost/intrusive_detail/assert.hpp>
+#include <boost/intrusive_detail/uncast.hpp>
+#include <boost/intrusive_detail/math.hpp>
+#include <boost/intrusive_detail/algo_type.hpp>
 
-#include <boost/intrusive/detail/minimal_pair_header.hpp>
+#include <boost/intrusive_detail/minimal_pair_header.hpp>
 
 #if defined(BOOST_HAS_PRAGMA_ONCE)
 #  pragma once
@@ -1331,6 +1331,6 @@ struct get_node_checker<BsTreeAlgorithms, ValueTraits, NodePtrCompare, ExtraChec
 }
 }
 
-#include <boost/intrusive/detail/config_end.hpp>
+#include <boost/intrusive_detail/config_end.hpp>
 
 #endif

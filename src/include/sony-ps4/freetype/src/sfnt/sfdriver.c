@@ -1,8 +1,8 @@
 
 
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/sfnt.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/sfnt.h>
+#include <freetype_internal/ftobjs.h>
 #include <freetype/ttnameid.h>
 
 #include "sfdriver.h"
@@ -30,7 +30,7 @@
 
 #ifdef TT_CONFIG_OPTION_BDF
 #include "ttbdf.h"
-#include <freetype/internal/services/svbdf.h>
+#include <freetype_internal_services/svbdf.h>
 #endif
 
 #ifdef TT_CONFIG_OPTION_GPOS_KERNING
@@ -41,14 +41,14 @@
 #include "ttkern.h"
 #include "ttmtx.h"
 
-#include <freetype/internal/services/svgldict.h>
-#include <freetype/internal/services/svpostnm.h>
-#include <freetype/internal/services/svsfnt.h>
-#include <freetype/internal/services/svttcmap.h>
+#include <freetype_internal_services/svgldict.h>
+#include <freetype_internal_services/svpostnm.h>
+#include <freetype_internal_services/svsfnt.h>
+#include <freetype_internal_services/svttcmap.h>
 
 #ifdef TT_CONFIG_OPTION_GX_VAR_SUPPORT
 #include <freetype/ftmm.h>
-#include <freetype/internal/services/svmm.h>
+#include <freetype_internal_services/svmm.h>
 #endif
 
 

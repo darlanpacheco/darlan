@@ -7,7 +7,7 @@
 #include "common/path_util.h"
 #include "core/debug_state.h"
 #include "core/emulator_settings.h"
-#include "shader_recompiler/backend/spirv/emit_spirv.h"
+#include "shader_recompiler/backend_spirv/emit_spirv.h"
 #include "shader_recompiler/info.h"
 #include "shader_recompiler/recompiler.h"
 #include "shader_recompiler/runtime_info.h"

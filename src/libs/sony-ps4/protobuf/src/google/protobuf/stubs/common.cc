@@ -1,6 +1,6 @@
 
 
-#include "google/protobuf/stubs/common.h"
+#include "protobuf/src_google_protobuf/stubs/common.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -20,13 +20,13 @@
 #include <android/log.h>
 #endif
 
-#include "absl/log/absl_log.h"
-#include "absl/status/status.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "google/protobuf/stubs/callback.h"
+#include "abseil-cpp_absl/log/absl_log.h"
+#include "abseil-cpp_absl/status/status.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "protobuf/src_google_protobuf/stubs/callback.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -98,4 +98,4 @@ uint32_t ghtonl(uint32_t x) {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

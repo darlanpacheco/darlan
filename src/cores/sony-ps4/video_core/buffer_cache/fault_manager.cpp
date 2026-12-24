@@ -7,7 +7,7 @@
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/renderer_vulkan/vk_shader_util.h"
 
-#include "video_core/host_shaders/fault_buffer_process_comp.h"
+#include "generated/src_video_core_host_shaders_include_video_core_host_shaders/fault_buffer_process_comp.h"
 
 namespace VideoCore {
 

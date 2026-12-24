@@ -1,7 +1,7 @@
 
-#include "spdlog/details/err_helper.h"
+#include "spdlog_include_spdlog/details/err_helper.h"
 
-#include "spdlog/details/os.h"
+#include "spdlog_include_spdlog/details/os.h"
 
 namespace spdlog {
 namespace details {

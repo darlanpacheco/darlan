@@ -1,6 +1,6 @@
 
-#include <Zycore/Defines.h>
-#include <Zycore/API/Process.h>
+#include <zydis/dependencies_zycore_include_Zycore/Defines.h>
+#include <zydis/dependencies_zycore_include_Zycore/API/Process.h>
 
 #ifndef ZYAN_NO_LIBC
 

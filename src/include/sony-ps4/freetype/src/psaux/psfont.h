@@ -4,7 +4,7 @@
 #define PSFONT_H_
 
 
-#include <freetype/internal/services/svcfftl.h>
+#include <freetype_internal_services/svcfftl.h>
 
 #include "psft.h"
 #include "psblues.h"

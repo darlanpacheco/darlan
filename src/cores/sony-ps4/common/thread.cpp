@@ -3,10 +3,10 @@
 #include <ctime>
 #include <string>
 #include <thread>
-#include <fmt/format.h>
+#include <fmt_include_fmt/format.h>
 
-#include "core/libraries/fiber/fiber.h"
-#include "core/libraries/kernel/threads/pthread.h"
+#include "core/libraries_fiber/fiber.h"
+#include "core/libraries_kernel_threads/pthread.h"
 
 #include "common/error.h"
 #include "common/logging/log.h"

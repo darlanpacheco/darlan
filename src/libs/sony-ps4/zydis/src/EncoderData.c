@@ -1,8 +1,8 @@
 
-#include <Zydis/Internal/EncoderData.h>
+#include <zydis/include_Zydis/Internal/EncoderData.h>
 
-#include <Generated/EncoderTables.inc>
-#include <Generated/GetRelInfo.inc>
+#include <zydis/src_Generated/EncoderTables.inc>
+#include <zydis/src_Generated/GetRelInfo.inc>
 
 ZyanU8 ZydisGetEncodableInstructions(ZydisMnemonic mnemonic, 
     const ZydisEncodableInstruction **instruction)

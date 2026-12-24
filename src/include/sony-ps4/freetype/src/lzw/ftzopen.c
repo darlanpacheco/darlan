@@ -1,8 +1,8 @@
 
 #include "ftzopen.h"
-#include <freetype/internal/ftmemory.h>
-#include <freetype/internal/ftstream.h>
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftmemory.h>
+#include <freetype_internal/ftstream.h>
+#include <freetype_internal/ftdebug.h>
 
 
   static int

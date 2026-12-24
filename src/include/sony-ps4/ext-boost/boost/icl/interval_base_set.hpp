@@ -12,21 +12,21 @@
 #endif
 
 #include <limits>
-#include <boost/next_prior.hpp>
+#include <ext-boost/libs/iterator_include_boost/next_prior.hpp>
 #include <boost/icl/associative_interval_container.hpp>
-#include <boost/icl/type_traits/interval_type_default.hpp>
+#include <boost/icl_type_traits/interval_type_default.hpp>
 #include <boost/icl/interval.hpp>
-#include <boost/icl/type_traits/infinity.hpp>
-#include <boost/icl/type_traits/is_interval_joiner.hpp>
-#include <boost/icl/type_traits/is_interval_separator.hpp>
-#include <boost/icl/type_traits/is_interval_splitter.hpp>
-#include <boost/icl/detail/interval_set_algo.hpp>
-#include <boost/icl/detail/exclusive_less_than.hpp>
+#include <boost/icl_type_traits/infinity.hpp>
+#include <boost/icl_type_traits/is_interval_joiner.hpp>
+#include <boost/icl_type_traits/is_interval_separator.hpp>
+#include <boost/icl_type_traits/is_interval_splitter.hpp>
+#include <boost/icl_detail/interval_set_algo.hpp>
+#include <boost/icl_detail/exclusive_less_than.hpp>
 
 #include <boost/icl/right_open_interval.hpp>
 #include <boost/icl/continuous_interval.hpp>
-#include <boost/icl/detail/notate.hpp>
-#include <boost/icl/detail/element_iterator.hpp>
+#include <boost/icl_detail/notate.hpp>
+#include <boost/icl_detail/element_iterator.hpp>
 
 namespace boost{namespace icl
 {

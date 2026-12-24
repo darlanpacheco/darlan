@@ -5,12 +5,12 @@
 #include "t42drivr.h"
 #include "t42objs.h"
 #include "t42error.h"
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 
-#include <freetype/internal/services/svfntfmt.h>
-#include <freetype/internal/services/svgldict.h>
-#include <freetype/internal/services/svpostnm.h>
-#include <freetype/internal/services/svpsinfo.h>
+#include <freetype_internal_services/svfntfmt.h>
+#include <freetype_internal_services/svgldict.h>
+#include <freetype_internal_services/svpostnm.h>
+#include <freetype_internal_services/svpsinfo.h>
 
 #undef  FT_COMPONENT
 #define FT_COMPONENT  t42

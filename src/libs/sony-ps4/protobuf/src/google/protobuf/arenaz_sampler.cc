@@ -1,15 +1,15 @@
 
-#include "google/protobuf/arenaz_sampler.h"
+#include "protobuf/src_google_protobuf/arenaz_sampler.h"
 
 #include <atomic>
 #include <cstdint>
 #include <limits>
 #include <utility>
 
-#include "absl/base/optimization.h"
+#include "abseil-cpp_absl/base/optimization.h"
 
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -204,4 +204,4 @@ void SetThreadSafeArenazGlobalNextSample(int64_t next_sample) {}
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

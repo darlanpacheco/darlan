@@ -1,14 +1,14 @@
 
-#include "absl/base/internal/low_level_alloc.h"
+#include "abseil-cpp_absl/base/internal/low_level_alloc.h"
 #ifndef ABSL_LOW_LEVEL_ALLOC_MISSING
 
-#include "absl/synchronization/internal/per_thread_sem.h"
+#include "abseil-cpp_absl/synchronization/internal/per_thread_sem.h"
 
 #include <atomic>
 
-#include "absl/base/attributes.h"
-#include "absl/base/internal/thread_identity.h"
-#include "absl/synchronization/internal/waiter.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/internal/thread_identity.h"
+#include "abseil-cpp_absl/synchronization/internal/waiter.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

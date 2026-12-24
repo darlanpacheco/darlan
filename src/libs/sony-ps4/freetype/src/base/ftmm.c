@@ -1,11 +1,11 @@
 
 
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 
 #include <freetype/ftmm.h>
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/services/svmm.h>
-#include <freetype/internal/services/svmetric.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal_services/svmm.h>
+#include <freetype_internal_services/svmetric.h>
 
 
 #undef  FT_COMPONENT

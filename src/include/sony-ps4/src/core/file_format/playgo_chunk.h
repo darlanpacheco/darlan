@@ -5,7 +5,7 @@
 #include <span>
 #include <vector>
 #include "common/io_file.h"
-#include "core/libraries/playgo/playgo_types.h"
+#include "core/libraries_playgo/playgo_types.h"
 
 constexpr u32 PLAYGO_MAGIC = 0x6F676C70;
 

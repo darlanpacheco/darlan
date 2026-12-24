@@ -1,6 +1,6 @@
 
-#include <Zycore/LibC.h>
-#include <Zycore/Vector.h>
+#include <zydis/dependencies_zycore_include_Zycore/LibC.h>
+#include <zydis/dependencies_zycore_include_Zycore/Vector.h>
 
 
 #define ZYCORE_VECTOR_SHOULD_GROW(size, capacity) \

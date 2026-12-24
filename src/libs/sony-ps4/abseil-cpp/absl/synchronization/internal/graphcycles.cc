@@ -1,18 +1,18 @@
 
 
-#include "absl/base/attributes.h"
-#include "absl/base/internal/low_level_alloc.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/internal/low_level_alloc.h"
 #ifndef ABSL_LOW_LEVEL_ALLOC_MISSING
 
-#include "absl/synchronization/internal/graphcycles.h"
+#include "abseil-cpp_absl/synchronization/internal/graphcycles.h"
 
 #include <algorithm>
 #include <array>
 #include <cinttypes>
 #include <limits>
-#include "absl/base/internal/hide_ptr.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/internal/spinlock.h"
+#include "abseil-cpp_absl/base/internal/hide_ptr.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/internal/spinlock.h"
 
 
 namespace absl {

@@ -6,13 +6,13 @@
 # pragma once
 #endif
 
-#include <boost/asio/detail/config.hpp>
+#include <boost/asio_detail/config.hpp>
 #include <cstddef>
 #include <stdexcept>
 #include <typeinfo>
-#include <boost/asio/detail/noncopyable.hpp>
+#include <boost/asio_detail/noncopyable.hpp>
 
-#include <boost/asio/detail/push_options.hpp>
+#include <boost/asio_detail/push_options.hpp>
 
 namespace boost {
 namespace asio {
@@ -155,11 +155,11 @@ service_id<Type> execution_context_service_base<Type>::id;
 }
 }
 
-#include <boost/asio/detail/pop_options.hpp>
+#include <boost/asio_detail/pop_options.hpp>
 
-#include <boost/asio/impl/execution_context.hpp>
+#include <boost/asio_impl/execution_context.hpp>
 #if defined(BOOST_ASIO_HEADER_ONLY)
-# include <boost/asio/impl/execution_context.ipp>
+# include <boost/asio_impl/execution_context.ipp>
 #endif
 
 #endif

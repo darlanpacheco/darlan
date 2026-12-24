@@ -3,7 +3,7 @@
 #ifndef PFRTYPES_H_
 #define PFRTYPES_H_
 
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftobjs.h>
 
 FT_BEGIN_HEADER
 

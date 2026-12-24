@@ -4,7 +4,7 @@
 #define CFFDECODE_H_
 
 
-#include <freetype/internal/psaux.h>
+#include <freetype_internal/psaux.h>
 
 
 FT_BEGIN_HEADER

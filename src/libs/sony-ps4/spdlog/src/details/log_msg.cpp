@@ -1,7 +1,7 @@
 
-#include "spdlog/details/log_msg.h"
+#include "spdlog_include_spdlog/details/log_msg.h"
 
-#include "spdlog/details/os.h"
+#include "spdlog_include_spdlog/details/os.h"
 
 namespace spdlog {
 namespace details {

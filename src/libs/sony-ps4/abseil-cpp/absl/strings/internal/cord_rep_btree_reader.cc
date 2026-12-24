@@ -1,14 +1,14 @@
 
-#include "absl/strings/internal/cord_rep_btree_reader.h"
+#include "abseil-cpp_absl/strings/internal/cord_rep_btree_reader.h"
 
 #include <cassert>
 
-#include "absl/base/config.h"
-#include "absl/strings/internal/cord_data_edge.h"
-#include "absl/strings/internal/cord_internal.h"
-#include "absl/strings/internal/cord_rep_btree.h"
-#include "absl/strings/internal/cord_rep_btree_navigator.h"
-#include "absl/strings/internal/cord_rep_flat.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/strings/internal/cord_data_edge.h"
+#include "abseil-cpp_absl/strings/internal/cord_internal.h"
+#include "abseil-cpp_absl/strings/internal/cord_rep_btree.h"
+#include "abseil-cpp_absl/strings/internal/cord_rep_btree_navigator.h"
+#include "abseil-cpp_absl/strings/internal/cord_rep_flat.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

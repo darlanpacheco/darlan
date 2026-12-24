@@ -1,5 +1,5 @@
 
-#include "absl/synchronization/mutex.h"
+#include "abseil-cpp_absl/synchronization/mutex.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -27,25 +27,25 @@
 #include <cstring>
 #include <thread>
 
-#include "absl/base/attributes.h"
-#include "absl/base/call_once.h"
-#include "absl/base/config.h"
-#include "absl/base/dynamic_annotations.h"
-#include "absl/base/internal/atomic_hook.h"
-#include "absl/base/internal/cycleclock.h"
-#include "absl/base/internal/hide_ptr.h"
-#include "absl/base/internal/low_level_alloc.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/internal/spinlock.h"
-#include "absl/base/internal/sysinfo.h"
-#include "absl/base/internal/thread_identity.h"
-#include "absl/base/internal/tsan_mutex_interface.h"
-#include "absl/base/optimization.h"
-#include "absl/debugging/stacktrace.h"
-#include "absl/debugging/symbolize.h"
-#include "absl/synchronization/internal/graphcycles.h"
-#include "absl/synchronization/internal/per_thread_sem.h"
-#include "absl/time/time.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/call_once.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/dynamic_annotations.h"
+#include "abseil-cpp_absl/base/internal/atomic_hook.h"
+#include "abseil-cpp_absl/base/internal/cycleclock.h"
+#include "abseil-cpp_absl/base/internal/hide_ptr.h"
+#include "abseil-cpp_absl/base/internal/low_level_alloc.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/internal/spinlock.h"
+#include "abseil-cpp_absl/base/internal/sysinfo.h"
+#include "abseil-cpp_absl/base/internal/thread_identity.h"
+#include "abseil-cpp_absl/base/internal/tsan_mutex_interface.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/debugging/stacktrace.h"
+#include "abseil-cpp_absl/debugging/symbolize.h"
+#include "abseil-cpp_absl/synchronization/internal/graphcycles.h"
+#include "abseil-cpp_absl/synchronization/internal/per_thread_sem.h"
+#include "abseil-cpp_absl/time/time.h"
 
 using absl::base_internal::CurrentThreadIdentityIfPresent;
 using absl::base_internal::CycleClock;

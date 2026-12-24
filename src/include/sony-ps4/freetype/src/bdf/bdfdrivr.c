@@ -1,13 +1,13 @@
 
 
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftstream.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftstream.h>
+#include <freetype_internal/ftobjs.h>
 #include <freetype/ftbdf.h>
 #include <freetype/ttnameid.h>
 
-#include <freetype/internal/services/svbdf.h>
-#include <freetype/internal/services/svfntfmt.h>
+#include <freetype_internal_services/svbdf.h>
+#include <freetype_internal_services/svfntfmt.h>
 
 #include "bdf.h"
 #include "bdfdrivr.h"

@@ -1,11 +1,11 @@
 
-#include <hwinfo/platform.h>
+#include <hwinfo_include_hwinfo/platform.h>
 
 #ifdef HWINFO_WINDOWS
 #include <Windows.h>
-#include <hwinfo/ram.h>
-#include <hwinfo/utils/stringutils.h>
-#include <hwinfo/utils/wmi_wrapper.h>
+#include <hwinfo_include_hwinfo/ram.h>
+#include <hwinfo_include_hwinfo/utils/stringutils.h>
+#include <hwinfo_include_hwinfo/utils/wmi_wrapper.h>
 
 #include <string>
 #include <vector>

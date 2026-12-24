@@ -4,8 +4,8 @@
 
 #include <freetype/freetype.h>
 #include <freetype/ftlogging.h>
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftobjs.h>
 
 
 #ifdef FT_DEBUG_LOGGING

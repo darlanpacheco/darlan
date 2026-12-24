@@ -1,15 +1,15 @@
 
 
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/ftstream.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal/ftstream.h>
 #include <freetype/tttags.h>
 #include <freetype/t1tables.h>
-#include <freetype/internal/psaux.h>
+#include <freetype_internal/psaux.h>
 
 #ifdef TT_CONFIG_OPTION_GX_VAR_SUPPORT
 #include <freetype/ftmm.h>
-#include <freetype/internal/services/svmm.h>
+#include <freetype_internal_services/svmm.h>
 #endif
 
 #include "cffload.h"

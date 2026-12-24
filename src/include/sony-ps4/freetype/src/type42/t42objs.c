@@ -3,7 +3,7 @@
 #include "t42objs.h"
 #include "t42parse.h"
 #include "t42error.h"
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 #include <freetype/ftlist.h>
 #include <freetype/ttnameid.h>
 

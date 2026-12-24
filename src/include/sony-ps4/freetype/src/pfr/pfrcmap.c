@@ -1,6 +1,6 @@
 
 
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 #include "pfrcmap.h"
 #include "pfrobjs.h"
 

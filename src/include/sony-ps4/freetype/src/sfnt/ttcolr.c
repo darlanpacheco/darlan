@@ -2,15 +2,15 @@
 
 
 
-#include <freetype/internal/ftcalc.h>
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftstream.h>
+#include <freetype_internal/ftcalc.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftstream.h>
 #include <freetype/tttags.h>
 #include <freetype/ftcolor.h>
-#include <freetype/config/integer-types.h>
+#include <freetype_config/integer-types.h>
 
 #ifdef TT_CONFIG_OPTION_GX_VAR_SUPPORT
-#include <freetype/internal/services/svmm.h>
+#include <freetype_internal_services/svmm.h>
 #endif
 
 #ifdef TT_CONFIG_OPTION_COLOR_LAYERS

@@ -11,8 +11,8 @@
 #endif
 #endif
 
-#include "absl/base/config.h"
-#include "absl/time/internal/cctz/include/cctz/time_zone.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/time/internal_cctz_include_cctz/time_zone.h"
 
 #include <time.h>
 
@@ -30,8 +30,8 @@
 #include <sstream>
 #endif
 
-#include "absl/time/internal/cctz/include/cctz/civil_time.h"
-#include "absl/time/internal/cctz/src/time_zone_if.h"
+#include "abseil-cpp_absl/time/internal_cctz_include_cctz/civil_time.h"
+#include "abseil-cpp_absl/time/internal_cctz_src/time_zone_if.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

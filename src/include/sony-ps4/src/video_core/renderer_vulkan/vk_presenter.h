@@ -3,9 +3,9 @@
 
 #include <condition_variable>
 
-#include "core/libraries/videoout/buffer.h"
-#include "video_core/renderer_vulkan/host_passes/fsr_pass.h"
-#include "video_core/renderer_vulkan/host_passes/pp_pass.h"
+#include "core/libraries_videoout/buffer.h"
+#include "video_core/renderer_vulkan_host_passes/fsr_pass.h"
+#include "video_core/renderer_vulkan_host_passes/pp_pass.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
 #include "video_core/renderer_vulkan/vk_runtime.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"

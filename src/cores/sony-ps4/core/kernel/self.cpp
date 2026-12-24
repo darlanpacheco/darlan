@@ -12,10 +12,10 @@
 #include "core/kernel/kernel.h"
 #include "core/kernel/self.h"
 #include "core/kernel/self_patches.h"
-#include "core/libraries/kernel/kernel.h"
+#include "core/libraries_kernel/kernel.h"
 #include "core/loader/dwarf.h"
 
-#include "core/file_sys/backends/host_fs.h"
+#include "core/file_sys_backends/host_fs.h"
 
 namespace Core {
 

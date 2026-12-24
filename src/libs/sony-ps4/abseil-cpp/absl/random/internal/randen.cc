@@ -1,8 +1,8 @@
 
-#include "absl/random/internal/randen.h"
+#include "abseil-cpp_absl/random/internal/randen.h"
 
-#include "absl/base/internal/raw_logging.h"
-#include "absl/random/internal/randen_detect.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/random/internal/randen_detect.h"
 
 
 namespace absl {

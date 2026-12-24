@@ -1,8 +1,8 @@
 
-#include "spdlog/logger.h"
+#include "spdlog_include_spdlog/logger.h"
 
-#include "spdlog/pattern_formatter.h"
-#include "spdlog/sinks/sink.h"
+#include "spdlog_include_spdlog/pattern_formatter.h"
+#include "spdlog_include_spdlog/sinks/sink.h"
 
 namespace spdlog {
 

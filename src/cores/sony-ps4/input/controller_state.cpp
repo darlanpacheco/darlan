@@ -4,7 +4,7 @@
 #include <utility>
 
 #include "common/types.h"
-#include "core/libraries/pad/pad.h"
+#include "core/libraries_pad/pad.h"
 #include "input/controller.h"
 
 namespace Input {

@@ -4,7 +4,7 @@
 #define T1AFM_H_
 
 #include "t1objs.h"
-#include <freetype/internal/t1types.h>
+#include <freetype_internal/t1types.h>
 
 FT_BEGIN_HEADER
 

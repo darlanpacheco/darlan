@@ -1,5 +1,5 @@
 
-#include "absl/base/internal/scoped_set_env.h"
+#include "abseil-cpp_absl/base/internal/scoped_set_env.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -7,7 +7,7 @@
 
 #include <cstdlib>
 
-#include "absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

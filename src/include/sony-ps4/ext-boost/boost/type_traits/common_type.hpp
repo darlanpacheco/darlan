@@ -16,7 +16,7 @@
 #endif
 
 #if !defined(BOOST_NO_CXX11_TEMPLATE_ALIASES) && !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
-#include <boost/type_traits/detail/mp_defer.hpp>
+#include <boost/type_traits_detail/mp_defer.hpp>
 #endif
 
 namespace boost

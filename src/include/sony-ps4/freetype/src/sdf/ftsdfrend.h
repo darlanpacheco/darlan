@@ -5,7 +5,7 @@
 
 #include <freetype/ftrender.h>
 #include <freetype/ftmodapi.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftobjs.h>
 
 FT_BEGIN_HEADER
 

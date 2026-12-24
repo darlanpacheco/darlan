@@ -1,5 +1,5 @@
 
-#include "google/protobuf/json/internal/zero_copy_buffered_stream.h"
+#include "protobuf/src_google_protobuf/json_internal/zero_copy_buffered_stream.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -7,15 +7,15 @@
 #include <string>
 #include <utility>
 
-#include "absl/algorithm/container.h"
-#include "absl/log/absl_check.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
-#include "google/protobuf/stubs/status_macros.h"
+#include "abseil-cpp_absl/algorithm/container.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/status/status.h"
+#include "abseil-cpp_absl/status/statusor.h"
+#include "abseil-cpp_absl/strings/str_format.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "protobuf/src_google_protobuf/stubs/status_macros.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -119,4 +119,4 @@ bool ZeroCopyBufferedStream::ReadChunk() {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

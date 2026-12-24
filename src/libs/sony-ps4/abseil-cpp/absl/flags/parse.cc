@@ -1,5 +1,5 @@
 
-#include "absl/flags/parse.h"
+#include "abseil-cpp_absl/flags/parse.h"
 
 #include <stdlib.h>
 
@@ -18,30 +18,30 @@
 #include <windows.h>
 #endif
 
-#include "absl/algorithm/container.h"
-#include "absl/base/attributes.h"
-#include "absl/base/config.h"
-#include "absl/base/no_destructor.h"
-#include "absl/base/thread_annotations.h"
-#include "absl/flags/commandlineflag.h"
-#include "absl/flags/config.h"
-#include "absl/flags/flag.h"
-#include "absl/flags/internal/commandlineflag.h"
-#include "absl/flags/internal/flag.h"
-#include "absl/flags/internal/parse.h"
-#include "absl/flags/internal/private_handle_accessor.h"
-#include "absl/flags/internal/program_name.h"
-#include "absl/flags/internal/usage.h"
-#include "absl/flags/reflection.h"
-#include "absl/flags/usage.h"
-#include "absl/flags/usage_config.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/internal/damerau_levenshtein_distance.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/string_view.h"
-#include "absl/strings/strip.h"
-#include "absl/synchronization/mutex.h"
+#include "abseil-cpp_absl/algorithm/container.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/no_destructor.h"
+#include "abseil-cpp_absl/base/thread_annotations.h"
+#include "abseil-cpp_absl/flags/commandlineflag.h"
+#include "abseil-cpp_absl/flags/config.h"
+#include "abseil-cpp_absl/flags/flag.h"
+#include "abseil-cpp_absl/flags/internal/commandlineflag.h"
+#include "abseil-cpp_absl/flags/internal/flag.h"
+#include "abseil-cpp_absl/flags/internal/parse.h"
+#include "abseil-cpp_absl/flags/internal/private_handle_accessor.h"
+#include "abseil-cpp_absl/flags/internal/program_name.h"
+#include "abseil-cpp_absl/flags/internal/usage.h"
+#include "abseil-cpp_absl/flags/reflection.h"
+#include "abseil-cpp_absl/flags/usage.h"
+#include "abseil-cpp_absl/flags/usage_config.h"
+#include "abseil-cpp_absl/strings/ascii.h"
+#include "abseil-cpp_absl/strings/internal/damerau_levenshtein_distance.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/str_join.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/strings/strip.h"
+#include "abseil-cpp_absl/synchronization/mutex.h"
 
 
 namespace absl {

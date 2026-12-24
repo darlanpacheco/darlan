@@ -10,19 +10,19 @@
 #  pragma once
 #endif
 
-#include <boost/container/detail/config_begin.hpp>
-#include <boost/container/detail/workaround.hpp>
+#include <boost/container_detail/config_begin.hpp>
+#include <boost/container_detail/workaround.hpp>
 #include <boost/container/container_fwd.hpp>
-#include <boost/container/detail/mpl.hpp>
-#include <boost/container/detail/tree.hpp>
+#include <boost/container_detail/mpl.hpp>
+#include <boost/container_detail/tree.hpp>
 #include <boost/container/new_allocator.hpp>
-#include <boost/intrusive/detail/minimal_pair_header.hpp>
-#include <boost/intrusive/detail/minimal_less_equal_header.hpp>
+#include <boost/intrusive_detail/minimal_pair_header.hpp>
+#include <boost/intrusive_detail/minimal_less_equal_header.hpp>
 #include <boost/move/traits.hpp>
 #include <boost/move/utility_core.hpp>
-#include <boost/move/detail/move_helpers.hpp>
+#include <boost/move_detail/move_helpers.hpp>
 #if defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
-#include <boost/move/detail/fwd_macros.hpp>
+#include <boost/move_detail/fwd_macros.hpp>
 #endif
 #if !defined(BOOST_NO_CXX11_HDR_INITIALIZER_LIST)
 #include <initializer_list>
@@ -958,6 +958,6 @@ namespace container {
 
 }}
 
-#include <boost/container/detail/config_end.hpp>
+#include <boost/container_detail/config_end.hpp>
 
 #endif

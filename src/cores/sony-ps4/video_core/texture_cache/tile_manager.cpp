@@ -8,20 +8,20 @@
 #include "video_core/texture_cache/image_view.h"
 #include "video_core/texture_cache/tile_manager.h"
 
-#include "video_core/host_shaders/tiling_macro_128_comp.h"
-#include "video_core/host_shaders/tiling_macro_16_comp.h"
-#include "video_core/host_shaders/tiling_macro_32_comp.h"
-#include "video_core/host_shaders/tiling_macro_64_comp.h"
-#include "video_core/host_shaders/tiling_macro_8_comp.h"
-#include "video_core/host_shaders/tiling_macro_96_comp.h"
-#include "video_core/host_shaders/tiling_micro_128_comp.h"
-#include "video_core/host_shaders/tiling_micro_16_comp.h"
-#include "video_core/host_shaders/tiling_micro_32_comp.h"
-#include "video_core/host_shaders/tiling_micro_64_comp.h"
-#include "video_core/host_shaders/tiling_micro_8_comp.h"
-#include "video_core/host_shaders/tiling_micro_96_comp.h"
+#include "generated/src_video_core_host_shaders_include_video_core_host_shaders/tiling_macro_128_comp.h"
+#include "generated/src_video_core_host_shaders_include_video_core_host_shaders/tiling_macro_16_comp.h"
+#include "generated/src_video_core_host_shaders_include_video_core_host_shaders/tiling_macro_32_comp.h"
+#include "generated/src_video_core_host_shaders_include_video_core_host_shaders/tiling_macro_64_comp.h"
+#include "generated/src_video_core_host_shaders_include_video_core_host_shaders/tiling_macro_8_comp.h"
+#include "generated/src_video_core_host_shaders_include_video_core_host_shaders/tiling_macro_96_comp.h"
+#include "generated/src_video_core_host_shaders_include_video_core_host_shaders/tiling_micro_128_comp.h"
+#include "generated/src_video_core_host_shaders_include_video_core_host_shaders/tiling_micro_16_comp.h"
+#include "generated/src_video_core_host_shaders_include_video_core_host_shaders/tiling_micro_32_comp.h"
+#include "generated/src_video_core_host_shaders_include_video_core_host_shaders/tiling_micro_64_comp.h"
+#include "generated/src_video_core_host_shaders_include_video_core_host_shaders/tiling_micro_8_comp.h"
+#include "generated/src_video_core_host_shaders_include_video_core_host_shaders/tiling_micro_96_comp.h"
 
-#include <magic_enum/magic_enum.hpp>
+#include <magic_enum_include_magic_enum/magic_enum.hpp>
 #include <vk_mem_alloc.h>
 
 namespace VideoCore {

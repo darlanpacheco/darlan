@@ -1,21 +1,21 @@
 
-#include "absl/strings/internal/cordz_info.h"
+#include "abseil-cpp_absl/strings/internal/cordz_info.h"
 
 #include <cstdint>
 
-#include "absl/base/config.h"
-#include "absl/base/internal/spinlock.h"
-#include "absl/container/inlined_vector.h"
-#include "absl/debugging/stacktrace.h"
-#include "absl/strings/internal/cord_internal.h"
-#include "absl/strings/internal/cord_rep_btree.h"
-#include "absl/strings/internal/cord_rep_crc.h"
-#include "absl/strings/internal/cordz_handle.h"
-#include "absl/strings/internal/cordz_statistics.h"
-#include "absl/strings/internal/cordz_update_tracker.h"
-#include "absl/synchronization/mutex.h"
-#include "absl/time/clock.h"
-#include "absl/types/span.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/spinlock.h"
+#include "abseil-cpp_absl/container/inlined_vector.h"
+#include "abseil-cpp_absl/debugging/stacktrace.h"
+#include "abseil-cpp_absl/strings/internal/cord_internal.h"
+#include "abseil-cpp_absl/strings/internal/cord_rep_btree.h"
+#include "abseil-cpp_absl/strings/internal/cord_rep_crc.h"
+#include "abseil-cpp_absl/strings/internal/cordz_handle.h"
+#include "abseil-cpp_absl/strings/internal/cordz_statistics.h"
+#include "abseil-cpp_absl/strings/internal/cordz_update_tracker.h"
+#include "abseil-cpp_absl/synchronization/mutex.h"
+#include "abseil-cpp_absl/time/clock.h"
+#include "abseil-cpp_absl/types/span.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

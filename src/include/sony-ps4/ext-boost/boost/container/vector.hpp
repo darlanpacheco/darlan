@@ -10,42 +10,42 @@
 #  pragma once
 #endif
 
-#include <boost/container/detail/config_begin.hpp>
-#include <boost/container/detail/workaround.hpp>
+#include <boost/container_detail/config_begin.hpp>
+#include <boost/container_detail/workaround.hpp>
 
 #include <boost/container/container_fwd.hpp>
 #include <boost/container/allocator_traits.hpp>
 #include <boost/container/new_allocator.hpp>
 #include <boost/container/throw_exception.hpp>
 #include <boost/container/options.hpp>
-#include <boost/container/detail/advanced_insert_int.hpp>
-#include <boost/container/detail/algorithm.hpp>
-#include <boost/container/detail/alloc_helpers.hpp>
-#include <boost/container/detail/allocation_type.hpp>
-#include <boost/container/detail/copy_move_algo.hpp>
-#include <boost/container/detail/destroyers.hpp>
-#include <boost/container/detail/iterator.hpp>
-#include <boost/container/detail/iterators.hpp>
-#include <boost/move/detail/iterator_to_raw_pointer.hpp>
-#include <boost/container/detail/mpl.hpp>
-#include <boost/container/detail/next_capacity.hpp>
-#include <boost/container/detail/value_functors.hpp>
-#include <boost/move/detail/to_raw_pointer.hpp>
-#include <boost/container/detail/type_traits.hpp>
-#include <boost/container/detail/version_type.hpp>
+#include <boost/container_detail/advanced_insert_int.hpp>
+#include <boost/container_detail/algorithm.hpp>
+#include <boost/container_detail/alloc_helpers.hpp>
+#include <boost/container_detail/allocation_type.hpp>
+#include <boost/container_detail/copy_move_algo.hpp>
+#include <boost/container_detail/destroyers.hpp>
+#include <boost/container_detail/iterator.hpp>
+#include <boost/container_detail/iterators.hpp>
+#include <boost/move_detail/iterator_to_raw_pointer.hpp>
+#include <boost/container_detail/mpl.hpp>
+#include <boost/container_detail/next_capacity.hpp>
+#include <boost/container_detail/value_functors.hpp>
+#include <boost/move_detail/to_raw_pointer.hpp>
+#include <boost/container_detail/type_traits.hpp>
+#include <boost/container_detail/version_type.hpp>
 #include <boost/intrusive/pointer_traits.hpp>
 #include <boost/move/adl_move_swap.hpp>
 #include <boost/move/iterator.hpp>
 #include <boost/move/traits.hpp>
 #include <boost/move/utility_core.hpp>
 #if defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
-#include <boost/move/detail/fwd_macros.hpp>
+#include <boost/move_detail/fwd_macros.hpp>
 #endif
-#include <boost/move/detail/move_helpers.hpp>
-#include <boost/move/algo/adaptive_merge.hpp>
-#include <boost/move/algo/unique.hpp>
-#include <boost/move/algo/predicate.hpp>
-#include <boost/move/algo/detail/set_difference.hpp>
+#include <boost/move_detail/move_helpers.hpp>
+#include <boost/move_algo/adaptive_merge.hpp>
+#include <boost/move_algo/unique.hpp>
+#include <boost/move_algo/predicate.hpp>
+#include <boost/move_algo_detail/set_difference.hpp>
 #include <boost/assert.hpp>
 #include <boost/cstdint.hpp>
 
@@ -2327,6 +2327,6 @@ BOOST_MOVE_STD_NS_END
 
 #endif
 
-#include <boost/container/detail/config_end.hpp>
+#include <boost/container_detail/config_end.hpp>
 
 #endif

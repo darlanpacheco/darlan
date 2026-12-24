@@ -10,9 +10,9 @@
 #  pragma once
 #endif
 
-#include <boost/move/detail/config_begin.hpp>
-#include <boost/move/detail/workaround.hpp>
-#include <boost/move/detail/unique_ptr_meta_utils.hpp>
+#include <boost/move_detail/config_begin.hpp>
+#include <boost/move_detail/workaround.hpp>
+#include <boost/move_detail/unique_ptr_meta_utils.hpp>
 #include <boost/move/utility_core.hpp>
 
 #include <cstddef>
@@ -169,6 +169,6 @@ struct default_delete
 }
 }
 
-#include <boost/move/detail/config_end.hpp>
+#include <boost/move_detail/config_end.hpp>
 
 #endif

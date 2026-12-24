@@ -3,7 +3,7 @@
 
 
 #include <boost/system/errc.hpp>
-#include <boost/system/detail/error_code.hpp>
+#include <boost/system_detail/error_code.hpp>
 #include <string>
 #include <stdexcept>
 #include <cassert>

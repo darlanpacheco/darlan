@@ -1,15 +1,15 @@
-#include "absl/strings/internal/cord_internal.h"
+#include "abseil-cpp_absl/strings/internal/cord_internal.h"
 
 #include <atomic>
 #include <cassert>
 #include <memory>
 
-#include "absl/base/internal/raw_logging.h"
-#include "absl/container/inlined_vector.h"
-#include "absl/strings/internal/cord_rep_btree.h"
-#include "absl/strings/internal/cord_rep_crc.h"
-#include "absl/strings/internal/cord_rep_flat.h"
-#include "absl/strings/str_cat.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/container/inlined_vector.h"
+#include "abseil-cpp_absl/strings/internal/cord_rep_btree.h"
+#include "abseil-cpp_absl/strings/internal/cord_rep_crc.h"
+#include "abseil-cpp_absl/strings/internal/cord_rep_flat.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

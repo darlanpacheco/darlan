@@ -17,7 +17,7 @@
 #include <cstring>
 #endif
 
-#include <spirv/unified1/spirv.hpp>
+#include <sirit/externals_SPIRV-Headers_include_spirv_unified1/spirv.hpp>
 
 #include "common_types.h"
 

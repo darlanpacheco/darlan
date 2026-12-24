@@ -10,8 +10,8 @@
 #  pragma once
 #endif
 
-#include <boost/container/detail/config_begin.hpp>
-#include <boost/container/detail/workaround.hpp>
+#include <boost/container_detail/config_begin.hpp>
+#include <boost/container_detail/workaround.hpp>
 
 #ifndef BOOST_NO_EXCEPTIONS
 #include <exception>
@@ -201,6 +201,6 @@ namespace container {
 
 }}
 
-#include <boost/container/detail/config_end.hpp>
+#include <boost/container_detail/config_end.hpp>
 
 #endif

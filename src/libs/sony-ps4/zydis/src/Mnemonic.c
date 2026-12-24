@@ -1,6 +1,6 @@
 
-#include <Zydis/Mnemonic.h>
-#include <Generated/EnumMnemonic.inc>
+#include <zydis/include_Zydis/Mnemonic.h>
+#include <zydis/src_Generated/EnumMnemonic.inc>
 
 
 const char* ZydisMnemonicGetString(ZydisMnemonic mnemonic)

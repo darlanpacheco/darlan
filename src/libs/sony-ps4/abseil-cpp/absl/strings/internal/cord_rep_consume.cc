@@ -1,12 +1,12 @@
 
-#include "absl/strings/internal/cord_rep_consume.h"
+#include "abseil-cpp_absl/strings/internal/cord_rep_consume.h"
 
 #include <array>
 #include <utility>
 
-#include "absl/container/inlined_vector.h"
-#include "absl/functional/function_ref.h"
-#include "absl/strings/internal/cord_internal.h"
+#include "abseil-cpp_absl/container/inlined_vector.h"
+#include "abseil-cpp_absl/functional/function_ref.h"
+#include "abseil-cpp_absl/strings/internal/cord_internal.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

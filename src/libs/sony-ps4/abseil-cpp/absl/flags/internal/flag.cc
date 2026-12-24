@@ -1,5 +1,5 @@
 
-#include "absl/flags/internal/flag.h"
+#include "abseil-cpp_absl/flags/internal/flag.h"
 
 #include <assert.h>
 #include <stddef.h>
@@ -14,23 +14,23 @@
 #include <typeinfo>
 #include <vector>
 
-#include "absl/base/attributes.h"
-#include "absl/base/call_once.h"
-#include "absl/base/casts.h"
-#include "absl/base/config.h"
-#include "absl/base/const_init.h"
-#include "absl/base/dynamic_annotations.h"
-#include "absl/base/fast_type_id.h"
-#include "absl/base/no_destructor.h"
-#include "absl/base/optimization.h"
-#include "absl/base/thread_annotations.h"
-#include "absl/flags/config.h"
-#include "absl/flags/internal/commandlineflag.h"
-#include "absl/flags/usage_config.h"
-#include "absl/memory/memory.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/synchronization/mutex.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/call_once.h"
+#include "abseil-cpp_absl/base/casts.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/const_init.h"
+#include "abseil-cpp_absl/base/dynamic_annotations.h"
+#include "abseil-cpp_absl/base/fast_type_id.h"
+#include "abseil-cpp_absl/base/no_destructor.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/base/thread_annotations.h"
+#include "abseil-cpp_absl/flags/config.h"
+#include "abseil-cpp_absl/flags/internal/commandlineflag.h"
+#include "abseil-cpp_absl/flags/usage_config.h"
+#include "abseil-cpp_absl/memory/memory.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/synchronization/mutex.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

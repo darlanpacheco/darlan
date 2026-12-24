@@ -1,10 +1,10 @@
 
-#include <Zydis/Internal/FormatterIntel.h>
-#include <Zydis/Utils.h>
-#include <Zycore/Format.h>
+#include <zydis/include_Zydis/Internal/FormatterIntel.h>
+#include <zydis/include_Zydis/Utils.h>
+#include <zydis/dependencies_zycore_include_Zycore/Format.h>
 
 
-#include <Generated/FormatterStrings.inc>
+#include <zydis/src_Generated/FormatterStrings.inc>
 
 
 

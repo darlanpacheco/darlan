@@ -1,11 +1,11 @@
 
-#include "absl/crc/internal/cpu_detect.h"
+#include "abseil-cpp_absl/crc/internal/cpu_detect.h"
 
 #include <cstdint>
 #include <string>
 
-#include "absl/base/config.h"
-#include "absl/types/optional.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/types/optional.h"
 
 #if defined(__aarch64__) && defined(__linux__)
 #include <asm/hwcap.h>

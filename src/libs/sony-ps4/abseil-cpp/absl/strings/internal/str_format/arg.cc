@@ -1,5 +1,5 @@
 
-#include "absl/strings/internal/str_format/arg.h"
+#include "abseil-cpp_absl/strings/internal_str_format/arg.h"
 
 #include <algorithm>
 #include <cassert>
@@ -12,15 +12,15 @@
 #include <string_view>
 #include <type_traits>
 
-#include "absl/base/config.h"
-#include "absl/base/optimization.h"
-#include "absl/container/fixed_array.h"
-#include "absl/numeric/int128.h"
-#include "absl/strings/internal/str_format/extension.h"
-#include "absl/strings/internal/str_format/float_conversion.h"
-#include "absl/strings/internal/utf8.h"
-#include "absl/strings/numbers.h"
-#include "absl/strings/string_view.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/container/fixed_array.h"
+#include "abseil-cpp_absl/numeric/int128.h"
+#include "abseil-cpp_absl/strings/internal_str_format/extension.h"
+#include "abseil-cpp_absl/strings/internal_str_format/float_conversion.h"
+#include "abseil-cpp_absl/strings/internal/utf8.h"
+#include "abseil-cpp_absl/strings/numbers.h"
+#include "abseil-cpp_absl/strings/string_view.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

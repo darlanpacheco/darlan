@@ -9,7 +9,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
-#include <nlohmann/json.hpp>
+#include <json_include_nlohmann/json.hpp>
 #include "common/logging/log.h"
 #include "common/types.h"
 

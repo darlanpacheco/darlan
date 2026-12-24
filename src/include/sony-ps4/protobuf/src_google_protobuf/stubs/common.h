@@ -1,0 +1,68 @@
+
+
+#ifndef GOOGLE_PROTOBUF_COMMON_H__
+#define GOOGLE_PROTOBUF_COMMON_H__
+
+#include <algorithm>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "protobuf/src_google_protobuf/stubs/platform_macros.h"
+#include "protobuf/src_google_protobuf/stubs/port.h"
+
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+
+#if defined(__ANDROID__) || defined(GOOGLE_PROTOBUF_OS_ANDROID) || \
+    (defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE) ||             \
+    defined(GOOGLE_PROTOBUF_OS_IPHONE)
+#include <pthread.h>
+#endif
+
+#include "protobuf/src_google_protobuf/port_def.inc"
+
+namespace std {}
+
+namespace google {
+namespace protobuf {
+namespace internal {
+
+
+#define GOOGLE_PROTOBUF_VERSION 7036000
+
+#define GOOGLE_PROTOBUF_VERSION_SUFFIX "-dev"
+
+void PROTOBUF_EXPORT VerifyVersion(int protobufVersionCompiledWith,
+                                   const char* filename);
+
+std::string PROTOBUF_EXPORT
+VersionString(int version);
+
+std::string PROTOBUF_EXPORT
+ProtocVersionString(int version);
+
+}
+
+#define GOOGLE_PROTOBUF_VERIFY_VERSION \
+  ::google::protobuf::internal::VerifyVersion(GOOGLE_PROTOBUF_VERSION, __FILE__)
+
+PROTOBUF_EXPORT void ShutdownProtobufLibrary();
+
+namespace internal {
+
+template <typename T>
+void StrongReference(const T& var) {
+  auto volatile unused = &var;
+  (void)&unused;
+}
+
+}
+}
+}
+
+#include "protobuf/src_google_protobuf/port_undef.inc"
+
+#endif

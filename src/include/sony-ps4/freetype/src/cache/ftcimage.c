@@ -2,8 +2,8 @@
 
 #include <freetype/ftcache.h>
 #include "ftcimage.h"
-#include <freetype/internal/ftmemory.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftmemory.h>
+#include <freetype_internal/ftobjs.h>
 
 #include "ftccback.h"
 #include "ftcerror.h"

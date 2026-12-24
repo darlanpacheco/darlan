@@ -1,5 +1,5 @@
 
-#include "absl/time/internal/cctz/src/time_zone_impl.h"
+#include "abseil-cpp_absl/time/internal_cctz_src/time_zone_impl.h"
 
 #include <deque>
 #include <memory>
@@ -8,8 +8,8 @@
 #include <unordered_map>
 #include <utility>
 
-#include "absl/base/config.h"
-#include "absl/time/internal/cctz/src/time_zone_fixed.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/time/internal_cctz_src/time_zone_fixed.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

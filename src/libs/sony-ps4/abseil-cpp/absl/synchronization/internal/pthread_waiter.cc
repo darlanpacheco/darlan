@@ -1,5 +1,5 @@
 
-#include "absl/synchronization/internal/pthread_waiter.h"
+#include "abseil-cpp_absl/synchronization/internal/pthread_waiter.h"
 
 #ifdef ABSL_INTERNAL_HAVE_PTHREAD_WAITER
 
@@ -10,11 +10,11 @@
 #include <cassert>
 #include <cerrno>
 
-#include "absl/base/config.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/internal/thread_identity.h"
-#include "absl/base/optimization.h"
-#include "absl/synchronization/internal/kernel_timeout.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/internal/thread_identity.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/synchronization/internal/kernel_timeout.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

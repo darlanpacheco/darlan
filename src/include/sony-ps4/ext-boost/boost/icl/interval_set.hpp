@@ -2,7 +2,7 @@
 #define BOOST_ICL_INTERVAL_SET_HPP_JOFA_990223
 
 #include <boost/assert.hpp>
-#include <boost/icl/type_traits/is_interval_joiner.hpp>
+#include <boost/icl_type_traits/is_interval_joiner.hpp>
 #include <boost/icl/interval_base_set.hpp>
 
 namespace boost{namespace icl

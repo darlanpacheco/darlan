@@ -3,12 +3,12 @@
 #include <atomic>
 #include <cstdint>
 
-#include "absl/base/internal/spinlock_wait.h"
+#include "abseil-cpp_absl/base/internal/spinlock_wait.h"
 
 #if defined(_WIN32)
 #include "absl/base/internal/spinlock_win32.inc"
 #elif defined(__linux__)
-#include "absl/base/internal/spinlock_linux.inc"
+#include "abseil-cpp_absl/base/internal/spinlock_linux.inc"
 #elif defined(__akaros__)
 #include "absl/base/internal/spinlock_akaros.inc"
 #else

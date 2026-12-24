@@ -11,7 +11,7 @@
 #include "shader_recompiler/frontend/copy_shader.h"
 #include "shader_recompiler/frontend/tessellation.h"
 #include "shader_recompiler/ir/attribute.h"
-#include "shader_recompiler/ir/passes/srt.h"
+#include "shader_recompiler/ir_passes/srt.h"
 #include "shader_recompiler/ir/reg.h"
 #include "shader_recompiler/ir/type.h"
 #include "shader_recompiler/ordered_count.h"

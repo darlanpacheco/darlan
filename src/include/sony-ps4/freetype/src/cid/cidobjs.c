@@ -1,14 +1,14 @@
 
 
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftstream.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftstream.h>
 
 #include "cidgload.h"
 #include "cidload.h"
 
-#include <freetype/internal/services/svpscmap.h>
-#include <freetype/internal/psaux.h>
-#include <freetype/internal/pshints.h>
+#include <freetype_internal_services/svpscmap.h>
+#include <freetype_internal/psaux.h>
+#include <freetype_internal/pshints.h>
 #include <freetype/ftdriver.h>
 
 #include "ciderrs.h"

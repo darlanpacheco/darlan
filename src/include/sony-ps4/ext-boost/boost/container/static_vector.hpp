@@ -10,9 +10,9 @@
 #  pragma once
 #endif
 
-#include <boost/container/detail/config_begin.hpp>
-#include <boost/container/detail/workaround.hpp>
-#include <boost/container/detail/type_traits.hpp>
+#include <boost/container_detail/config_begin.hpp>
+#include <boost/container_detail/workaround.hpp>
+#include <boost/container_detail/type_traits.hpp>
 #include <boost/container/vector.hpp>
 
 #include <cstddef>
@@ -401,6 +401,6 @@ inline void swap(static_vector<V, C1, O1> & x, static_vector<V, C2, O2> & y
 
 }}
 
-#include <boost/container/detail/config_end.hpp>
+#include <boost/container_detail/config_end.hpp>
 
 #endif

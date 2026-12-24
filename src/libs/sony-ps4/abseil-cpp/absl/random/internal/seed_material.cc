@@ -1,5 +1,5 @@
 
-#include "absl/random/internal/seed_material.h"
+#include "abseil-cpp_absl/random/internal/seed_material.h"
 
 #include <fcntl.h>
 
@@ -18,15 +18,15 @@
 #include <string>
 #include <vector>
 
-#include "absl/base/config.h"
-#include "absl/base/dynamic_annotations.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/escaping.h"
-#include "absl/strings/string_view.h"
-#include "absl/strings/strip.h"
-#include "absl/types/optional.h"
-#include "absl/types/span.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/dynamic_annotations.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/strings/ascii.h"
+#include "abseil-cpp_absl/strings/escaping.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/strings/strip.h"
+#include "abseil-cpp_absl/types/optional.h"
+#include "abseil-cpp_absl/types/span.h"
 
 #if defined(__native_client__)
 

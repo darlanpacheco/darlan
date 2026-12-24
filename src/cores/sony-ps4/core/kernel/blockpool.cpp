@@ -5,7 +5,7 @@
 #include "core/kernel/blockpool.h"
 #include "core/kernel/dmem_map.h"
 #include "core/kernel/vm_map.h"
-#include "core/libraries/kernel/memory.h"
+#include "core/libraries_kernel/memory.h"
 #include "video_core/renderer_vulkan/vk_rasterizer.h"
 
 namespace Core {

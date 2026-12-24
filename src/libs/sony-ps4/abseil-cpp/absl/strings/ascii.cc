@@ -1,13 +1,13 @@
 
-#include "absl/strings/ascii.h"
+#include "abseil-cpp_absl/strings/ascii.h"
 
 #include <climits>
 #include <cstddef>
 #include <cstring>
 #include <string>
 
-#include "absl/base/config.h"
-#include "absl/base/nullability.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/nullability.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

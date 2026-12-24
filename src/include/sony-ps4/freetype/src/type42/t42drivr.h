@@ -4,7 +4,7 @@
 #define T42DRIVR_H_
 
 
-#include <freetype/internal/ftdrv.h>
+#include <freetype_internal/ftdrv.h>
 
 
 FT_BEGIN_HEADER

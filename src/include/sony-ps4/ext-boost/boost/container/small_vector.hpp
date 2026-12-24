@@ -10,23 +10,23 @@
 #  pragma once
 #endif
 
-#include <boost/container/detail/config_begin.hpp>
-#include <boost/container/detail/workaround.hpp>
+#include <boost/container_detail/config_begin.hpp>
+#include <boost/container_detail/workaround.hpp>
 
 #include <boost/container/container_fwd.hpp>
 #include <boost/container/vector.hpp>
 #include <boost/container/allocator_traits.hpp>
 #include <boost/container/new_allocator.hpp>
-#include <boost/container/detail/type_traits.hpp>
-#include <boost/container/detail/version_type.hpp>
+#include <boost/container_detail/type_traits.hpp>
+#include <boost/container_detail/version_type.hpp>
 
 #include <boost/move/adl_move_swap.hpp>
 #include <boost/move/iterator.hpp>
 
 #if defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
-#include <boost/move/detail/fwd_macros.hpp>
+#include <boost/move_detail/fwd_macros.hpp>
 #endif
-#include <boost/move/detail/force_ptr.hpp>
+#include <boost/move_detail/force_ptr.hpp>
 
 #if !defined(BOOST_NO_CXX11_HDR_INITIALIZER_LIST)
 #include <initializer_list>
@@ -536,6 +536,6 @@ class small_vector
 #ifndef BOOST_CONTAINER_DOXYGEN_INVOKED
 #endif
 
-#include <boost/container/detail/config_end.hpp>
+#include <boost/container_detail/config_end.hpp>
 
 #endif

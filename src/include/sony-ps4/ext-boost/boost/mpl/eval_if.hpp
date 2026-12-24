@@ -5,11 +5,11 @@
 
 
 #include <boost/mpl/if.hpp>
-#include <boost/mpl/aux_/na_spec.hpp>
-#include <boost/mpl/aux_/lambda_support.hpp>
-#include <boost/mpl/aux_/config/msvc.hpp>
-#include <boost/mpl/aux_/config/gcc.hpp>
-#include <boost/mpl/aux_/config/workaround.hpp>
+#include <boost/mpl_aux_/na_spec.hpp>
+#include <boost/mpl_aux_/lambda_support.hpp>
+#include <boost/mpl_aux__config/msvc.hpp>
+#include <boost/mpl_aux__config/gcc.hpp>
+#include <boost/mpl_aux__config/workaround.hpp>
 
 namespace boost { namespace mpl {
 

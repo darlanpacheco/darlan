@@ -1,10 +1,10 @@
 
-#include "spdlog/sinks/ansicolor_sink.h"
+#include "spdlog_include_spdlog/sinks/ansicolor_sink.h"
 
 #include <mutex>
 
-#include "spdlog/details/os.h"
-#include "spdlog/pattern_formatter.h"
+#include "spdlog_include_spdlog/details/os.h"
+#include "spdlog_include_spdlog/pattern_formatter.h"
 
 namespace spdlog {
 namespace sinks {
@@ -105,7 +105,7 @@ ansicolor_stderr_sink<Mutex>::ansicolor_stderr_sink(color_mode mode)
 }
 }
 
-#include "spdlog/details/null_mutex.h"
+#include "spdlog_include_spdlog/details/null_mutex.h"
 template class SPDLOG_API spdlog::sinks::ansicolor_sink<std::mutex>;
 template class SPDLOG_API spdlog::sinks::ansicolor_sink<spdlog::details::null_mutex>;
 template class SPDLOG_API spdlog::sinks::ansicolor_stdout_sink<std::mutex>;

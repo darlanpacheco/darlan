@@ -1,10 +1,10 @@
 
-#include "absl/log/internal/fnmatch.h"
+#include "abseil-cpp_absl/log/internal/fnmatch.h"
 
 #include <cstddef>
 
-#include "absl/base/config.h"
-#include "absl/strings/string_view.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/strings/string_view.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

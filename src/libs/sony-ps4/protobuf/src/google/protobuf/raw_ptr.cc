@@ -1,12 +1,12 @@
 
-#include "google/protobuf/raw_ptr.h"
+#include "protobuf/src_google_protobuf/raw_ptr.h"
 
 #include <algorithm>
 
-#include "absl/base/attributes.h"
-#include "absl/base/optimization.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/optimization.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -19,4 +19,4 @@ ABSL_CONST_INIT PROTOBUF_EXPORT ABSL_CACHELINE_ALIGNED const char
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

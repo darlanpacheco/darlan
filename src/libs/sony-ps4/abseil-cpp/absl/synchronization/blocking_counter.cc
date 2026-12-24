@@ -1,10 +1,10 @@
 
-#include "absl/synchronization/blocking_counter.h"
+#include "abseil-cpp_absl/synchronization/blocking_counter.h"
 
 #include <atomic>
 
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/internal/tracing.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/internal/tracing.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

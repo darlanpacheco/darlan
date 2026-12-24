@@ -3,7 +3,7 @@
 
 #include "common/alignment.h"
 #include "common/arch.h"
-#include "core/libraries/kernel/threads/pthread.h"
+#include "core/libraries_kernel_threads/pthread.h"
 #include "thread.h"
 #ifdef _WIN64
 #include <windows.h>

@@ -15,7 +15,7 @@
 # include <boost/config/workaround.hpp>
 
 # include <boost/concept/usage.hpp>
-# include <boost/concept/detail/concept_def.hpp>
+# include <boost/concept_detail/concept_def.hpp>
 
 #if (defined _MSC_VER)
 # pragma warning( push )
@@ -1007,7 +1007,7 @@ namespace boost
 # pragma warning( pop )
 #endif
 
-# include <boost/concept/detail/concept_undef.hpp>
+# include <boost/concept_detail/concept_undef.hpp>
 
 #endif
 

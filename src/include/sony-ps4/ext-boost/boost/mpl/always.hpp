@@ -4,9 +4,9 @@
 
 
 
-#include <boost/mpl/aux_/preprocessor/default_params.hpp>
-#include <boost/mpl/aux_/na.hpp>
-#include <boost/mpl/aux_/arity_spec.hpp>
+#include <boost/mpl_aux__preprocessor/default_params.hpp>
+#include <boost/mpl_aux_/na.hpp>
+#include <boost/mpl_aux_/arity_spec.hpp>
 
 namespace boost { namespace mpl {
 

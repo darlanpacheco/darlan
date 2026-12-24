@@ -3,9 +3,9 @@
 #include <freetype/ftstroke.h>
 #include <freetype/fttrigon.h>
 #include <freetype/ftoutln.h>
-#include <freetype/internal/ftmemory.h>
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftmemory.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftobjs.h>
 
 
   FT_CALLBACK_TABLE const FT_Glyph_Class  ft_outline_glyph_class;

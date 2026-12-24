@@ -1,5 +1,5 @@
 
-#include "hwinfo/platform.h"
+#include "hwinfo_include_hwinfo/platform.h"
 
 #ifdef HWINFO_UNIX
 
@@ -9,8 +9,8 @@
 #include <fstream>
 #include <string>
 
-#include "hwinfo/os.h"
-#include "hwinfo/utils/stringutils.h"
+#include "hwinfo_include_hwinfo/os.h"
+#include "hwinfo_include_hwinfo/utils/stringutils.h"
 
 namespace hwinfo {
 

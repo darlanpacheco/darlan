@@ -1,19 +1,19 @@
 
 
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftstream.h>
-#include <freetype/internal/sfnt.h>
-#include <freetype/internal/services/svfntfmt.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftstream.h>
+#include <freetype_internal/sfnt.h>
+#include <freetype_internal_services/svfntfmt.h>
 
 #ifdef TT_CONFIG_OPTION_GX_VAR_SUPPORT
 #include <freetype/ftmm.h>
-#include <freetype/internal/services/svmm.h>
-#include <freetype/internal/services/svmetric.h>
+#include <freetype_internal_services/svmm.h>
+#include <freetype_internal_services/svmetric.h>
 #endif
 
-#include <freetype/internal/services/svtteng.h>
-#include <freetype/internal/services/svttglyf.h>
-#include <freetype/internal/services/svprop.h>
+#include <freetype_internal_services/svtteng.h>
+#include <freetype_internal_services/svttglyf.h>
+#include <freetype_internal_services/svprop.h>
 #include <freetype/ftdriver.h>
 
 #include "ttdriver.h"

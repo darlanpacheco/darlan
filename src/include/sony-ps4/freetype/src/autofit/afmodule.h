@@ -3,7 +3,7 @@
 #ifndef AFMODULE_H_
 #define AFMODULE_H_
 
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftobjs.h>
 #include <freetype/ftmodapi.h>
 
 #include "ft-hb.h"

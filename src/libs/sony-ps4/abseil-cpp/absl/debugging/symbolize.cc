@@ -1,6 +1,6 @@
 
 
-#include "absl/debugging/symbolize.h"
+#include "abseil-cpp_absl/debugging/symbolize.h"
 
 #ifdef _WIN32
 #include <winapifamily.h>
@@ -14,7 +14,7 @@
 #endif
 
 #if defined(ABSL_INTERNAL_HAVE_ELF_SYMBOLIZE)
-#include "absl/debugging/symbolize_elf.inc"
+#include "abseil-cpp_absl/debugging/symbolize_elf.inc"
 #elif defined(ABSL_INTERNAL_HAVE_SYMBOLIZE_WIN32)
 #include "absl/debugging/symbolize_win32.inc"
 #elif defined(__APPLE__)

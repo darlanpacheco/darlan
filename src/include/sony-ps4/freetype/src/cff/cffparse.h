@@ -4,8 +4,8 @@
 #define CFFPARSE_H_
 
 
-#include <freetype/internal/cfftypes.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/cfftypes.h>
+#include <freetype_internal/ftobjs.h>
 
 
 FT_BEGIN_HEADER

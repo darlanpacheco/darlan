@@ -1,8 +1,8 @@
 
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/services/svpfr.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal_services/svpfr.h>
 
 
   static FT_Service_PfrMetrics

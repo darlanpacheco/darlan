@@ -3,10 +3,10 @@
 
 #include <memory>
 #include <string_view>
-#include <spdlog/common.h>
-#include <spdlog/details/log_msg.h>
-#include <spdlog/formatter.h>
-#include <spdlog/sinks/base_sink.h>
+#include <spdlog_include_spdlog/common.h>
+#include <spdlog_include_spdlog/details/log_msg.h>
+#include <spdlog_include_spdlog/formatter.h>
+#include <spdlog_include_spdlog/sinks/base_sink.h>
 
 namespace Common::Log {
 static constexpr unsigned long long UNLIMITED_SIZE = 0;

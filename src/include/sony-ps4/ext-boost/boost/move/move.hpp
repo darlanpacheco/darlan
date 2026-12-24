@@ -11,11 +11,11 @@
 #  pragma once
 #endif
 
-#include <boost/move/detail/config_begin.hpp>
+#include <boost/move_detail/config_begin.hpp>
 #include <boost/move/utility.hpp>
 #include <boost/move/iterator.hpp>
 #include <boost/move/traits.hpp>
 #include <boost/move/algorithm.hpp>
-#include <boost/move/detail/config_end.hpp>
+#include <boost/move_detail/config_end.hpp>
 
 #endif

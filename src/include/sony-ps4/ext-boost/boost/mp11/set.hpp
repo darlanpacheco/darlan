@@ -4,11 +4,11 @@
 
 #include <boost/mp11/utility.hpp>
 #include <boost/mp11/function.hpp>
-#include <boost/mp11/detail/mp_list.hpp>
-#include <boost/mp11/detail/mp_append.hpp>
-#include <boost/mp11/detail/mp_copy_if.hpp>
-#include <boost/mp11/detail/mp_remove_if.hpp>
-#include <boost/mp11/detail/mp_is_list.hpp>
+#include <boost/mp11_detail/mp_list.hpp>
+#include <boost/mp11_detail/mp_append.hpp>
+#include <boost/mp11_detail/mp_copy_if.hpp>
+#include <boost/mp11_detail/mp_remove_if.hpp>
+#include <boost/mp11_detail/mp_is_list.hpp>
 #include <type_traits>
 
 namespace boost

@@ -1,6 +1,6 @@
 
 
-#include "absl/random/internal/randen_detect.h"
+#include "abseil-cpp_absl/random/internal/randen_detect.h"
 
 #if defined(__APPLE__) && defined(__aarch64__)
 #if defined(__has_include)
@@ -15,8 +15,8 @@
 #include <cstdint>
 #include <cstring>
 
-#include "absl/random/internal/platform.h"
-#include "absl/types/optional.h"
+#include "abseil-cpp_absl/random/internal/platform.h"
+#include "abseil-cpp_absl/types/optional.h"
 
 #if !defined(__UCLIBC__) && defined(__GLIBC__) && \
     (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 16))

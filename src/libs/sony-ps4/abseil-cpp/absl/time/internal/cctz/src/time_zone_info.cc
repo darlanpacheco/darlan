@@ -1,6 +1,6 @@
 
 
-#include "absl/time/internal/cctz/src/time_zone_info.h"
+#include "abseil-cpp_absl/time/internal_cctz_src/time_zone_info.h"
 
 #include <algorithm>
 #include <cassert>
@@ -17,10 +17,10 @@
 #include <utility>
 #include <vector>
 
-#include "absl/base/config.h"
-#include "absl/time/internal/cctz/include/cctz/civil_time.h"
-#include "absl/time/internal/cctz/src/time_zone_fixed.h"
-#include "absl/time/internal/cctz/src/time_zone_posix.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/time/internal_cctz_include_cctz/civil_time.h"
+#include "abseil-cpp_absl/time/internal_cctz_src/time_zone_fixed.h"
+#include "abseil-cpp_absl/time/internal_cctz_src/time_zone_posix.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

@@ -6,8 +6,8 @@
 # pragma once
 #endif
 
-#include <boost/asio/detail/config.hpp>
-#include <boost/asio/detail/type_traits.hpp>
+#include <boost/asio_detail/config.hpp>
+#include <boost/asio_detail/type_traits.hpp>
 
 namespace boost {
 namespace asio {

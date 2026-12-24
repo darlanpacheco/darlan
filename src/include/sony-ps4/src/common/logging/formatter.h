@@ -2,7 +2,7 @@
 #pragma once
 
 #include <type_traits>
-#include <fmt/format.h>
+#include <fmt_include_fmt/format.h>
 
 #if FMT_VERSION >= 80100
 template <typename T>

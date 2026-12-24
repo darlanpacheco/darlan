@@ -12,7 +12,7 @@
 #include <boost/type_traits/integral_constant.hpp>
 #ifndef BOOST_IS_ABSTRACT
 #include <boost/static_assert.hpp>
-#include <boost/type_traits/detail/yes_no_type.hpp>
+#include <boost/type_traits_detail/yes_no_type.hpp>
 #include <boost/type_traits/is_class.hpp>
 #ifdef BOOST_NO_IS_ABSTRACT
 #include <boost/type_traits/is_polymorphic.hpp>

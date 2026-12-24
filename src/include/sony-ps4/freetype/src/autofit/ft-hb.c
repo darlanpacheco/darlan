@@ -5,7 +5,7 @@
 #endif
 
 #include <freetype/freetype.h>
-#include <freetype/internal/ftmemory.h>
+#include <freetype_internal/ftmemory.h>
 
 #include "afglobal.h"
 

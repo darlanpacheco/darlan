@@ -3,8 +3,8 @@
 #ifndef T1CMAP_H_
 #define T1CMAP_H_
 
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/t1types.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal/t1types.h>
 
 FT_BEGIN_HEADER
 

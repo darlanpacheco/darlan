@@ -2,7 +2,7 @@
 #define BOOST_DESCRIBE_MODIFIERS_HPP_INCLUDED
 
 
-#include <boost/describe/detail/config.hpp>
+#include <boost/describe_detail/config.hpp>
 
 namespace boost
 {

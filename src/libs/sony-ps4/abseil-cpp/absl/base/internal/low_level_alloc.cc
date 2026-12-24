@@ -1,15 +1,15 @@
 
 
-#include "absl/base/internal/low_level_alloc.h"
+#include "abseil-cpp_absl/base/internal/low_level_alloc.h"
 
 #include <type_traits>
 
-#include "absl/base/call_once.h"
-#include "absl/base/config.h"
-#include "absl/base/internal/direct_mmap.h"
-#include "absl/base/internal/scheduling_mode.h"
-#include "absl/base/macros.h"
-#include "absl/base/thread_annotations.h"
+#include "abseil-cpp_absl/base/call_once.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/direct_mmap.h"
+#include "abseil-cpp_absl/base/internal/scheduling_mode.h"
+#include "abseil-cpp_absl/base/macros.h"
+#include "abseil-cpp_absl/base/thread_annotations.h"
 
 #ifndef ABSL_LOW_LEVEL_ALLOC_MISSING
 
@@ -34,9 +34,9 @@
 #include <cstddef>
 #include <new>
 
-#include "absl/base/dynamic_annotations.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/internal/spinlock.h"
+#include "abseil-cpp_absl/base/dynamic_annotations.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/internal/spinlock.h"
 
 #if defined(MAP_ANON) && !defined(MAP_ANONYMOUS)
 #define MAP_ANONYMOUS MAP_ANON

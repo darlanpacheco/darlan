@@ -1,9 +1,9 @@
 
 
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftstream.h>
-#include <freetype/internal/services/svpfr.h>
-#include <freetype/internal/services/svfntfmt.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftstream.h>
+#include <freetype_internal_services/svpfr.h>
+#include <freetype_internal_services/svfntfmt.h>
 #include "pfrdrivr.h"
 #include "pfrobjs.h"
 

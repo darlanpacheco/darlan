@@ -1,6 +1,6 @@
 
 
-#include "google/protobuf/message.h"
+#include "protobuf/src_google_protobuf/message.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -13,45 +13,45 @@
 #include <variant>
 #include <vector>
 
-#include "absl/algorithm/container.h"
-#include "absl/base/call_once.h"
-#include "absl/base/optimization.h"
-#include "absl/container/flat_hash_map.h"
-#include "absl/container/flat_hash_set.h"
-#include "absl/hash/hash.h"
-#include "absl/log/absl_check.h"
-#include "absl/log/absl_log.h"
-#include "absl/strings/escaping.h"
-#include "absl/strings/match.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/str_join.h"
-#include "absl/strings/str_split.h"
-#include "absl/strings/string_view.h"
-#include "absl/strings/strip.h"
-#include "absl/synchronization/mutex.h"
-#include "absl/types/optional.h"
-#include "google/protobuf/descriptor.h"
-#include "google/protobuf/descriptor.pb.h"
-#include "google/protobuf/dynamic_message.h"
-#include "google/protobuf/generated_message_reflection.h"
-#include "google/protobuf/generated_message_tctable_impl.h"
-#include "google/protobuf/generated_message_util.h"
-#include "google/protobuf/io/coded_stream.h"
-#include "google/protobuf/io/tokenizer.h"
-#include "google/protobuf/map_field.h"
-#include "google/protobuf/message_lite.h"
-#include "google/protobuf/parse_context.h"
-#include "google/protobuf/port.h"
-#include "google/protobuf/reflection_internal.h"
-#include "google/protobuf/reflection_ops.h"
-#include "google/protobuf/reflection_visit_fields.h"
-#include "google/protobuf/text_format.h"
-#include "google/protobuf/unknown_field_set.h"
-#include "google/protobuf/wire_format.h"
+#include "abseil-cpp_absl/algorithm/container.h"
+#include "abseil-cpp_absl/base/call_once.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/container/flat_hash_map.h"
+#include "abseil-cpp_absl/container/flat_hash_set.h"
+#include "abseil-cpp_absl/hash/hash.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/log/absl_log.h"
+#include "abseil-cpp_absl/strings/escaping.h"
+#include "abseil-cpp_absl/strings/match.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/str_format.h"
+#include "abseil-cpp_absl/strings/str_join.h"
+#include "abseil-cpp_absl/strings/str_split.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/strings/strip.h"
+#include "abseil-cpp_absl/synchronization/mutex.h"
+#include "abseil-cpp_absl/types/optional.h"
+#include "protobuf/src_google_protobuf/descriptor.h"
+#include "protobuf/src_google_protobuf/descriptor.pb.h"
+#include "protobuf/src_google_protobuf/dynamic_message.h"
+#include "protobuf/src_google_protobuf/generated_message_reflection.h"
+#include "protobuf/src_google_protobuf/generated_message_tctable_impl.h"
+#include "protobuf/src_google_protobuf/generated_message_util.h"
+#include "protobuf/src_google_protobuf/io/coded_stream.h"
+#include "protobuf/src_google_protobuf/io/tokenizer.h"
+#include "protobuf/src_google_protobuf/map_field.h"
+#include "protobuf/src_google_protobuf/message_lite.h"
+#include "protobuf/src_google_protobuf/parse_context.h"
+#include "protobuf/src_google_protobuf/port.h"
+#include "protobuf/src_google_protobuf/reflection_internal.h"
+#include "protobuf/src_google_protobuf/reflection_ops.h"
+#include "protobuf/src_google_protobuf/reflection_visit_fields.h"
+#include "protobuf/src_google_protobuf/text_format.h"
+#include "protobuf/src_google_protobuf/unknown_field_set.h"
+#include "protobuf/src_google_protobuf/wire_format.h"
 
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -695,4 +695,4 @@ InternalMetadata::mutable_unknown_fields_slow<UnknownFieldSet>();
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

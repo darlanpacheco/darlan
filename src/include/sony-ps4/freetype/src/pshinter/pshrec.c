@@ -1,9 +1,9 @@
 
 
 #include <freetype/freetype.h>
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftcalc.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftcalc.h>
 
 #include "pshrec.h"
 #include "pshalgo.h"

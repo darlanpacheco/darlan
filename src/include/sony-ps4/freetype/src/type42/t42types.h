@@ -6,8 +6,8 @@
 
 #include <freetype/freetype.h>
 #include <freetype/t1tables.h>
-#include <freetype/internal/t1types.h>
-#include <freetype/internal/pshints.h>
+#include <freetype_internal/t1types.h>
+#include <freetype_internal/pshints.h>
 
 
 FT_BEGIN_HEADER

@@ -1,8 +1,8 @@
 
-#include <Zydis/Register.h>
+#include <zydis/include_Zydis/Register.h>
 
 
-#include <Generated/EnumRegister.inc>
+#include <zydis/src_Generated/EnumRegister.inc>
 
 
 typedef struct ZydisRegisterLookupItem
@@ -13,7 +13,7 @@ typedef struct ZydisRegisterLookupItem
     ZydisRegisterWidth width64;
 } ZydisRegisterLookupItem;
 
-#include <Generated/RegisterLookup.inc>
+#include <zydis/src_Generated/RegisterLookup.inc>
 
 typedef struct ZydisRegisterClassLookupItem_
 {
@@ -23,7 +23,7 @@ typedef struct ZydisRegisterClassLookupItem_
     ZydisRegisterWidth width64;
 } ZydisRegisterClassLookupItem;
 
-#include <Generated/RegisterClassLookup.inc>
+#include <zydis/src_Generated/RegisterClassLookup.inc>
 
 
 

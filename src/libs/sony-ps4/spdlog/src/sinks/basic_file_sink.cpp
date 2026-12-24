@@ -1,9 +1,9 @@
 
-#include "spdlog/sinks/basic_file_sink.h"
+#include "spdlog_include_spdlog/sinks/basic_file_sink.h"
 
 #include <mutex>
 
-#include "spdlog/common.h"
+#include "spdlog_include_spdlog/common.h"
 
 namespace spdlog {
 namespace sinks {
@@ -40,6 +40,6 @@ void basic_file_sink<Mutex>::flush_() {
 }
 }
 
-#include "spdlog/details/null_mutex.h"
+#include "spdlog_include_spdlog/details/null_mutex.h"
 template class SPDLOG_API spdlog::sinks::basic_file_sink<std::mutex>;
 template class SPDLOG_API spdlog::sinks::basic_file_sink<spdlog::details::null_mutex>;

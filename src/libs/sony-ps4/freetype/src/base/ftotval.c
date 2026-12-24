@@ -1,8 +1,8 @@
 
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 
-#include <freetype/internal/ftobjs.h>
-#include <freetype/internal/services/svotval.h>
+#include <freetype_internal/ftobjs.h>
+#include <freetype_internal_services/svotval.h>
 #include <freetype/ftotval.h>
 
 

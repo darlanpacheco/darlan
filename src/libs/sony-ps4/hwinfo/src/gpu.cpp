@@ -1,5 +1,5 @@
 
-#include <hwinfo/gpu.h>
+#include <hwinfo_include_hwinfo/gpu.h>
 
 #include <string>
 

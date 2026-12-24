@@ -1,14 +1,14 @@
-#include "google/protobuf/symbol_checker.h"
+#include "protobuf/src_google_protobuf/symbol_checker.h"
 
 #include <string>
 #include <vector>
 
-#include "absl/strings/str_cat.h"
-#include "google/protobuf/descriptor.h"
-#include "google/protobuf/descriptor.pb.h"
-#include "google/protobuf/descriptor_visitor.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "protobuf/src_google_protobuf/descriptor.h"
+#include "protobuf/src_google_protobuf/descriptor.pb.h"
+#include "protobuf/src_google_protobuf/descriptor_visitor.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -188,4 +188,4 @@ std::vector<SymbolCheckerError> SymbolChecker::CheckSymbolVisibilityRules() {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

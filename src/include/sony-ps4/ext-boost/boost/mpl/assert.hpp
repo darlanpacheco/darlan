@@ -5,20 +5,20 @@
 
 
 #include <boost/mpl/not.hpp>
-#include <boost/mpl/aux_/value_wknd.hpp>
-#include <boost/mpl/aux_/nested_type_wknd.hpp>
-#include <boost/mpl/aux_/yes_no.hpp>
-#include <boost/mpl/aux_/na.hpp>
-#include <boost/mpl/aux_/adl_barrier.hpp>
+#include <boost/mpl_aux_/value_wknd.hpp>
+#include <boost/mpl_aux_/nested_type_wknd.hpp>
+#include <boost/mpl_aux_/yes_no.hpp>
+#include <boost/mpl_aux_/na.hpp>
+#include <boost/mpl_aux_/adl_barrier.hpp>
 
-#include <boost/mpl/aux_/config/nttp.hpp>
-#include <boost/mpl/aux_/config/dtp.hpp>
-#include <boost/mpl/aux_/config/gcc.hpp>
-#include <boost/mpl/aux_/config/msvc.hpp>
-#include <boost/mpl/aux_/config/gpu.hpp>
-#include <boost/mpl/aux_/config/static_constant.hpp>
-#include <boost/mpl/aux_/config/pp_counter.hpp>
-#include <boost/mpl/aux_/config/workaround.hpp>
+#include <boost/mpl_aux__config/nttp.hpp>
+#include <boost/mpl_aux__config/dtp.hpp>
+#include <boost/mpl_aux__config/gcc.hpp>
+#include <boost/mpl_aux__config/msvc.hpp>
+#include <boost/mpl_aux__config/gpu.hpp>
+#include <boost/mpl_aux__config/static_constant.hpp>
+#include <boost/mpl_aux__config/pp_counter.hpp>
+#include <boost/mpl_aux__config/workaround.hpp>
 
 #include <boost/preprocessor/cat.hpp>
 

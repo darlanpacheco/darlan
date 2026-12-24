@@ -1,17 +1,17 @@
 
-#include "absl/base/internal/spinlock.h"
+#include "abseil-cpp_absl/base/internal/spinlock.h"
 
 #include <algorithm>
 #include <atomic>
 #include <limits>
 
-#include "absl/base/attributes.h"
-#include "absl/base/config.h"
-#include "absl/base/internal/atomic_hook.h"
-#include "absl/base/internal/cycleclock.h"
-#include "absl/base/internal/spinlock_wait.h"
-#include "absl/base/internal/sysinfo.h"
-#include "absl/base/call_once.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/atomic_hook.h"
+#include "abseil-cpp_absl/base/internal/cycleclock.h"
+#include "abseil-cpp_absl/base/internal/spinlock_wait.h"
+#include "abseil-cpp_absl/base/internal/sysinfo.h"
+#include "abseil-cpp_absl/base/call_once.h"
 
 
 namespace absl {

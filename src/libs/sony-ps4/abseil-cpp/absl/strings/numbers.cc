@@ -1,6 +1,6 @@
 
 
-#include "absl/strings/numbers.h"
+#include "abseil-cpp_absl/strings/numbers.h"
 
 #include <algorithm>
 #include <array>
@@ -16,18 +16,18 @@
 #include <system_error>
 #include <utility>
 
-#include "absl/base/attributes.h"
-#include "absl/base/config.h"
-#include "absl/base/internal/endian.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/nullability.h"
-#include "absl/base/optimization.h"
-#include "absl/numeric/bits.h"
-#include "absl/numeric/int128.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/charconv.h"
-#include "absl/strings/match.h"
-#include "absl/strings/string_view.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/endian.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/nullability.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/numeric/bits.h"
+#include "abseil-cpp_absl/numeric/int128.h"
+#include "abseil-cpp_absl/strings/ascii.h"
+#include "abseil-cpp_absl/strings/charconv.h"
+#include "abseil-cpp_absl/strings/match.h"
+#include "abseil-cpp_absl/strings/string_view.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

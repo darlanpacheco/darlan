@@ -1,11 +1,11 @@
 #ifndef BOOST_INTRUSIVE_PARENT_FROM_MEMBER_HPP
 #define BOOST_INTRUSIVE_PARENT_FROM_MEMBER_HPP
 
-#include <boost/intrusive/detail/config_begin.hpp>
-#include <boost/intrusive/detail/workaround.hpp>
+#include <boost/intrusive_detail/config_begin.hpp>
+#include <boost/intrusive_detail/workaround.hpp>
 #include <boost/intrusive/intrusive_fwd.hpp>
 
-#include <boost/intrusive/detail/parent_from_member.hpp>
+#include <boost/intrusive_detail/parent_from_member.hpp>
 
 #if defined(BOOST_HAS_PRAGMA_ONCE)
 #  pragma once
@@ -25,6 +25,6 @@ BOOST_INTRUSIVE_FORCEINLINE const Parent *get_parent_from_member(const Member *m
 }
 }
 
-#include <boost/intrusive/detail/config_end.hpp>
+#include <boost/intrusive_detail/config_end.hpp>
 
 #endif

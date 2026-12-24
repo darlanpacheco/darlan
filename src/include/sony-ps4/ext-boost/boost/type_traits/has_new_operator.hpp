@@ -6,7 +6,7 @@
 #include <new>
 #include <cstddef>
 #include <boost/type_traits/integral_constant.hpp>
-#include <boost/type_traits/detail/yes_no_type.hpp>
+#include <boost/type_traits_detail/yes_no_type.hpp>
 #include <boost/detail/workaround.hpp>
 
 #if defined(new) 

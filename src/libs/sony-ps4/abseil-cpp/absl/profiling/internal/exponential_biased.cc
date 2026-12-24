@@ -1,5 +1,5 @@
 
-#include "absl/profiling/internal/exponential_biased.h"
+#include "abseil-cpp_absl/profiling_internal/exponential_biased.h"
 
 #include <stdint.h>
 
@@ -8,8 +8,8 @@
 #include <cmath>
 #include <limits>
 
-#include "absl/base/attributes.h"
-#include "absl/base/optimization.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/optimization.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

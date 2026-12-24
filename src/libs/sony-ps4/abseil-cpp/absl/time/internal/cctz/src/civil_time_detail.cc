@@ -1,11 +1,11 @@
 
-#include "absl/time/internal/cctz/include/cctz/civil_time_detail.h"
+#include "abseil-cpp_absl/time/internal_cctz_include_cctz/civil_time_detail.h"
 
 #include <iomanip>
 #include <ostream>
 #include <sstream>
 
-#include "absl/base/config.h"
+#include "abseil-cpp_absl/base/config.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

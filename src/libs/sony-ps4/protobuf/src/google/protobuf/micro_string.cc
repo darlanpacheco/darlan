@@ -1,18 +1,18 @@
 
-#include "google/protobuf/micro_string.h"
+#include "protobuf/src_google_protobuf/micro_string.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <utility>
 
-#include "absl/log/absl_check.h"
-#include "absl/strings/string_view.h"
-#include "google/protobuf/arena.h"
-#include "google/protobuf/arena_align.h"
-#include "google/protobuf/port.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "protobuf/src_google_protobuf/arena.h"
+#include "protobuf/src_google_protobuf/arena_align.h"
+#include "protobuf/src_google_protobuf/port.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -347,4 +347,4 @@ size_t MicroString::SpaceUsedExcludingSelfLong() const {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

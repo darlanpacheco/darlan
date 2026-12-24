@@ -1,6 +1,6 @@
 
 
-#include "absl/debugging/stacktrace.h"
+#include "abseil-cpp_absl/debugging/stacktrace.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -8,11 +8,11 @@
 #include <algorithm>
 #include <atomic>
 
-#include "absl/base/attributes.h"
-#include "absl/base/config.h"
-#include "absl/base/optimization.h"
-#include "absl/base/port.h"
-#include "absl/debugging/internal/stacktrace_config.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/base/port.h"
+#include "abseil-cpp_absl/debugging/internal/stacktrace_config.h"
 
 #ifdef ABSL_INTERNAL_HAVE_ALLOCA
 #error ABSL_INTERNAL_HAVE_ALLOCA cannot be directly set
@@ -51,7 +51,7 @@ static constexpr bool kHaveAlloca = false;
 # include "absl/debugging/internal/stacktrace_riscv-inl.inc"
 # include "absl/debugging/internal/stacktrace_unimplemented-inl.inc"
 # include "absl/debugging/internal/stacktrace_win32-inl.inc"
-# include "absl/debugging/internal/stacktrace_x86-inl.inc"
+# include "abseil-cpp_absl/debugging/internal/stacktrace_x86-inl.inc"
 #endif
 
 namespace absl {

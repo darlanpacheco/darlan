@@ -1,30 +1,30 @@
 
 
 
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftcalc.h>
-#include <freetype/internal/ftstream.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftcalc.h>
+#include <freetype_internal/ftstream.h>
 #include <freetype/fterrors.h>
 #include <freetype/ttnameid.h>
 #include <freetype/tttags.h>
-#include <freetype/internal/sfnt.h>
+#include <freetype_internal/sfnt.h>
 #include <freetype/ftdriver.h>
 
 #ifdef TT_CONFIG_OPTION_GX_VAR_SUPPORT
 #include <freetype/ftmm.h>
-#include <freetype/internal/services/svmm.h>
-#include <freetype/internal/services/svmetric.h>
+#include <freetype_internal_services/svmm.h>
+#include <freetype_internal_services/svmetric.h>
 #endif
 
-#include <freetype/internal/cffotypes.h>
+#include <freetype_internal/cffotypes.h>
 #include "cffobjs.h"
 #include "cffload.h"
 #include "cffcmap.h"
 
 #include "cfferrs.h"
 
-#include <freetype/internal/psaux.h>
-#include <freetype/internal/services/svcfftl.h>
+#include <freetype_internal/psaux.h>
+#include <freetype_internal_services/svcfftl.h>
 
 #define CFF_fixedToInt( x )                          \
           ( (FT_Short)( ( (x) + 0x8000U ) >> 16 ) )

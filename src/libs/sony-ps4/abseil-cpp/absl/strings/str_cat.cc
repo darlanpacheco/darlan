@@ -1,5 +1,5 @@
 
-#include "absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
 
 #include <assert.h>
 
@@ -10,11 +10,11 @@
 #include <limits>
 #include <string>
 
-#include "absl/base/config.h"
-#include "absl/base/internal/raw_logging.h"
-#include "absl/base/nullability.h"
-#include "absl/strings/internal/resize_uninitialized.h"
-#include "absl/strings/string_view.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/nullability.h"
+#include "abseil-cpp_absl/strings/internal/resize_uninitialized.h"
+#include "abseil-cpp_absl/strings/string_view.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

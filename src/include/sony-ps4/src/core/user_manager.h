@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <string>
 #include <vector>
-#include <nlohmann/json.hpp>
+#include <json_include_nlohmann/json.hpp>
 #include "common/types.h"
 
 struct User {

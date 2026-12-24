@@ -8,7 +8,7 @@
 #if !defined(BOOST_NO_SFINAE_EXPR) && !defined(BOOST_NO_CXX11_DECLTYPE) && !defined(BOOST_NO_CXX11_FUNCTION_TEMPLATE_DEFAULT_ARGS) && \
     !(defined(BOOST_DINKUMWARE_STDLIB) && (BOOST_CXX_VERSION < 201703L))
 
-#include <boost/type_traits/detail/is_swappable_cxx_11.hpp>
+#include <boost/type_traits_detail/is_swappable_cxx_11.hpp>
 
 namespace boost
 {
@@ -35,7 +35,7 @@ template<class T> struct is_swappable : boost_type_traits_swappable_detail::is_s
 #include <boost/type_traits/is_constructible.hpp>
 #include <boost/type_traits/is_assignable.hpp>
 #include <boost/type_traits/is_const.hpp>
-#include <boost/type_traits/detail/is_swappable_cxx_11.hpp>
+#include <boost/type_traits_detail/is_swappable_cxx_11.hpp>
 
 namespace boost
 {

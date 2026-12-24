@@ -10,8 +10,8 @@
 #include <boost/type_traits/is_array.hpp>
 #include <boost/static_assert.hpp>
 #ifndef BOOST_IS_CONVERTIBLE
-#include <boost/type_traits/detail/yes_no_type.hpp>
-#include <boost/type_traits/detail/config.hpp>
+#include <boost/type_traits_detail/yes_no_type.hpp>
+#include <boost/type_traits_detail/config.hpp>
 #include <boost/type_traits/is_array.hpp>
 #include <boost/type_traits/is_arithmetic.hpp>
 #include <boost/type_traits/is_void.hpp>

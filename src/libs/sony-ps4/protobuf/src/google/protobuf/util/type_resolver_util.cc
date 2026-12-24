@@ -1,25 +1,25 @@
 
-#include "google/protobuf/util/type_resolver_util.h"
+#include "protobuf/src_google_protobuf/util/type_resolver_util.h"
 
 #include <string>
 #include <vector>
 
-#include "google/protobuf/any.pb.h"
-#include "google/protobuf/source_context.pb.h"
-#include "google/protobuf/type.pb.h"
-#include "google/protobuf/wrappers.pb.h"
-#include "google/protobuf/descriptor.pb.h"
-#include "absl/log/absl_log.h"
-#include "absl/status/status.h"
-#include "absl/strings/escaping.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/string_view.h"
-#include "absl/strings/strip.h"
-#include "google/protobuf/descriptor.h"
-#include "google/protobuf/io/strtod.h"
-#include "google/protobuf/util/type_resolver.h"
+#include "protobuf/src_google_protobuf/any.pb.h"
+#include "protobuf/src_google_protobuf/source_context.pb.h"
+#include "protobuf/src_google_protobuf/type.pb.h"
+#include "protobuf/src_google_protobuf/wrappers.pb.h"
+#include "protobuf/src_google_protobuf/descriptor.pb.h"
+#include "abseil-cpp_absl/log/absl_log.h"
+#include "abseil-cpp_absl/status/status.h"
+#include "abseil-cpp_absl/strings/escaping.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/strings/strip.h"
+#include "protobuf/src_google_protobuf/descriptor.h"
+#include "protobuf/src_google_protobuf/io/strtod.h"
+#include "protobuf/src_google_protobuf/util/type_resolver.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -411,4 +411,4 @@ Enum ConvertDescriptorToType(const EnumDescriptor& descriptor) {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

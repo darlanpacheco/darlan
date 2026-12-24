@@ -1,15 +1,15 @@
 
 
 #include <freetype/ftwinfnt.h>
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftstream.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftstream.h>
+#include <freetype_internal/ftobjs.h>
 #include <freetype/ttnameid.h>
 
 #include "winfnt.h"
 #include "fnterrs.h"
-#include <freetype/internal/services/svwinfnt.h>
-#include <freetype/internal/services/svfntfmt.h>
+#include <freetype_internal_services/svwinfnt.h>
+#include <freetype_internal_services/svfntfmt.h>
 
 #undef  FT_COMPONENT
 #define FT_COMPONENT  winfnt

@@ -5,9 +5,9 @@
 
 
 #include <ft2build.h>
-#include <freetype/internal/ftobjs.h>
+#include <freetype_internal/ftobjs.h>
 #include FT_CONFIG_CONFIG_H
-#include <freetype/internal/t1types.h>
+#include <freetype_internal/t1types.h>
 
 
 FT_BEGIN_HEADER

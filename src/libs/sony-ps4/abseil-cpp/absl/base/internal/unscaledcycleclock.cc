@@ -1,5 +1,5 @@
 
-#include "absl/base/internal/unscaledcycleclock.h"
+#include "abseil-cpp_absl/base/internal/unscaledcycleclock.h"
 
 #if ABSL_USE_UNSCALED_CYCLECLOCK
 
@@ -14,11 +14,11 @@
 #include <sys/types.h>
 #include <sys/sysctl.h>
 
-#include "absl/base/call_once.h"
+#include "abseil-cpp_absl/base/call_once.h"
 #endif
 #endif
 
-#include "absl/base/internal/sysinfo.h"
+#include "abseil-cpp_absl/base/internal/sysinfo.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

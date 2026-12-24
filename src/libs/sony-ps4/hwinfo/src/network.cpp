@@ -1,5 +1,5 @@
 
-#include <hwinfo/network.h>
+#include <hwinfo_include_hwinfo/network.h>
 namespace hwinfo {
 
 const std::string& Network::interfaceIndex() const { return _index; }

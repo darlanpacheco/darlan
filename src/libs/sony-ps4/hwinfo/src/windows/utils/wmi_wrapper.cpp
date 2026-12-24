@@ -1,8 +1,8 @@
-#include <hwinfo/utils/wmi_wrapper.h>
+#include <hwinfo_include_hwinfo/utils/wmi_wrapper.h>
 
 #ifdef HWINFO_WINDOWS
 
-#include <hwinfo/utils/stringutils.h>
+#include <hwinfo_include_hwinfo/utils/stringutils.h>
 
 #include <vector>
 

@@ -1,5 +1,5 @@
 
-#include <Zydis/Internal/SharedData.h>
+#include <zydis/include_Zydis/Internal/SharedData.h>
 
 
 
@@ -9,7 +9,7 @@
 #   define ZYDIS_NOTMIN(x) , x
 #endif
 
-#include <Generated/InstructionDefinitions.inc>
+#include <zydis/src_Generated/InstructionDefinitions.inc>
 
 #undef ZYDIS_NOTMIN
 
@@ -17,12 +17,12 @@
 #define ZYDIS_OPERAND_DEFINITION(type, encoding, access) \
     { type, encoding, access }
 
-#include <Generated/OperandDefinitions.inc>
+#include <zydis/src_Generated/OperandDefinitions.inc>
 
 #undef ZYDIS_OPERAND_DEFINITION
 
 
-#include <Generated/AccessedFlags.inc>
+#include <zydis/src_Generated/AccessedFlags.inc>
 
 
 

@@ -1,12 +1,12 @@
 
 
-#include <freetype/internal/ftdebug.h>
+#include <freetype_internal/ftdebug.h>
 
 #include "sferrors.h"
 
-#include <freetype/internal/ftvalid.h>
-#include <freetype/internal/ftstream.h>
-#include <freetype/internal/services/svpscmap.h>
+#include <freetype_internal/ftvalid.h>
+#include <freetype_internal/ftstream.h>
+#include <freetype_internal_services/svpscmap.h>
 #include "ttload.h"
 #include "ttcmap.h"
 #include "ttpost.h"

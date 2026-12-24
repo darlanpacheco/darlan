@@ -1,10 +1,10 @@
 
 #include <algorithm>
 #include "common/assert.h"
-#include "core/libraries/kernel/process.h"
+#include "core/libraries_kernel/process.h"
 #include "shader_recompiler/frontend/decode.h"
 
-#include <magic_enum/magic_enum.hpp>
+#include <magic_enum_include_magic_enum/magic_enum.hpp>
 
 namespace Shader::Gcn {
 

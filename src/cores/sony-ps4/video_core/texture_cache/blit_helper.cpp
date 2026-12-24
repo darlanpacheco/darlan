@@ -6,10 +6,10 @@
 #include "video_core/texture_cache/blit_helper.h"
 #include "video_core/texture_cache/image.h"
 
-#include "video_core/host_shaders/color_to_ms_depth_frag.h"
-#include "video_core/host_shaders/fs_tri_vert.h"
-#include "video_core/host_shaders/ms_image_blit_frag.h"
-#include "video_core/host_shaders/ms_image_blit_msaa_frag.h"
+#include "generated/src_video_core_host_shaders_include_video_core_host_shaders/color_to_ms_depth_frag.h"
+#include "generated/src_video_core_host_shaders_include_video_core_host_shaders/fs_tri_vert.h"
+#include "generated/src_video_core_host_shaders_include_video_core_host_shaders/ms_image_blit_frag.h"
+#include "generated/src_video_core_host_shaders_include_video_core_host_shaders/ms_image_blit_msaa_frag.h"
 
 namespace VideoCore {
 

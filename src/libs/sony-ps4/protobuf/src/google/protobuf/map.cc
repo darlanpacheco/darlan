@@ -1,5 +1,5 @@
 
-#include "google/protobuf/map.h"
+#include "protobuf/src_google_protobuf/map.h"
 
 #include <algorithm>
 #include <atomic>
@@ -7,17 +7,17 @@
 #include <cstdint>
 #include <string>
 
-#include "absl/base/no_destructor.h"
-#include "absl/base/optimization.h"
-#include "absl/functional/overload.h"
-#include "absl/log/absl_check.h"
-#include "google/protobuf/arena.h"
-#include "google/protobuf/field_with_arena.h"
-#include "google/protobuf/message_lite.h"
-#include "google/protobuf/port.h"
+#include "abseil-cpp_absl/base/no_destructor.h"
+#include "abseil-cpp_absl/base/optimization.h"
+#include "abseil-cpp_absl/functional/overload.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "protobuf/src_google_protobuf/arena.h"
+#include "protobuf/src_google_protobuf/field_with_arena.h"
+#include "protobuf/src_google_protobuf/message_lite.h"
+#include "protobuf/src_google_protobuf/port.h"
 
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -275,4 +275,4 @@ void UntypedMapBase::InsertOrReplaceNodes(Arena* arena, NodeBase* list,
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

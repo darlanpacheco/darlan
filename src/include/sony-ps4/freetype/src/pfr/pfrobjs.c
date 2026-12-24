@@ -6,8 +6,8 @@
 #include "pfrcmap.h"
 #include "pfrsbit.h"
 #include <freetype/ftoutln.h>
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftcalc.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftcalc.h>
 #include <freetype/ttnameid.h>
 
 #include "pfrerror.h"

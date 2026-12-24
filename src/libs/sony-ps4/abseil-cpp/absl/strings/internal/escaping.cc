@@ -1,10 +1,10 @@
 
-#include "absl/strings/internal/escaping.h"
+#include "abseil-cpp_absl/strings/internal/escaping.h"
 
 #include <limits>
 
-#include "absl/base/internal/endian.h"
-#include "absl/base/internal/raw_logging.h"
+#include "abseil-cpp_absl/base/internal/endian.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN

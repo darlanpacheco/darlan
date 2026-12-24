@@ -1,6 +1,6 @@
 
-#include <Zycore/LibC.h>
-#include <Zycore/List.h>
+#include <zydis/dependencies_zycore_include_Zycore/LibC.h>
+#include <zydis/dependencies_zycore_include_Zycore/List.h>
 
 
 #define ZYCORE_LIST_GET_NODE_DATA(node) \

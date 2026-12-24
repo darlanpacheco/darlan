@@ -20,7 +20,7 @@
 # elif BOOST_WORKAROUND(BOOST_BORLANDC, BOOST_TESTED_AT(0x564))
 #  include <boost/concept/detail/borland.hpp>
 # else 
-#  include <boost/concept/detail/general.hpp>
+#  include <boost/concept_detail/general.hpp>
 # endif
 
 # define BOOST_CONCEPT_ASSERT(ModelInParens) \

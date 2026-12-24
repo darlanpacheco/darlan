@@ -1,5 +1,5 @@
 
-#include "google/protobuf/json/internal/lexer.h"
+#include "protobuf/src_google_protobuf/json_internal/lexer.h"
 
 #include <sys/types.h>
 
@@ -11,23 +11,23 @@
 #include <string>
 #include <utility>
 
-#include "absl/algorithm/container.h"
-#include "absl/base/attributes.h"
-#include "absl/base/casts.h"
-#include "absl/log/absl_check.h"
-#include "absl/numeric/bits.h"
-#include "absl/status/status.h"
-#include "absl/status/statusor.h"
-#include "absl/strings/ascii.h"
-#include "absl/strings/numbers.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
-#include "absl/strings/string_view.h"
-#include "google/protobuf/json/internal/zero_copy_buffered_stream.h"
+#include "abseil-cpp_absl/algorithm/container.h"
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/casts.h"
+#include "abseil-cpp_absl/log/absl_check.h"
+#include "abseil-cpp_absl/numeric/bits.h"
+#include "abseil-cpp_absl/status/status.h"
+#include "abseil-cpp_absl/status/statusor.h"
+#include "abseil-cpp_absl/strings/ascii.h"
+#include "abseil-cpp_absl/strings/numbers.h"
+#include "abseil-cpp_absl/strings/str_cat.h"
+#include "abseil-cpp_absl/strings/str_format.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "protobuf/src_google_protobuf/json_internal/zero_copy_buffered_stream.h"
 #include "utf8_validity.h"
-#include "google/protobuf/stubs/status_macros.h"
+#include "protobuf/src_google_protobuf/stubs/status_macros.h"
 
-#include "google/protobuf/port_def.inc"
+#include "protobuf/src_google_protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -481,4 +481,4 @@ absl::StatusOr<LocationWith<MaybeOwnedString>> JsonLexer::ParseBareWord() {
 }
 }
 
-#include "google/protobuf/port_undef.inc"
+#include "protobuf/src_google_protobuf/port_undef.inc"

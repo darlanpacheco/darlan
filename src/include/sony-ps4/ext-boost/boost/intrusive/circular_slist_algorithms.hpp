@@ -3,11 +3,11 @@
 #define BOOST_INTRUSIVE_CIRCULAR_SLIST_ALGORITHMS_HPP
 
 #include <cstddef>
-#include <boost/intrusive/detail/config_begin.hpp>
+#include <boost/intrusive_detail/config_begin.hpp>
 #include <boost/intrusive/intrusive_fwd.hpp>
-#include <boost/intrusive/detail/common_slist_algorithms.hpp>
-#include <boost/intrusive/detail/uncast.hpp>
-#include <boost/intrusive/detail/algo_type.hpp>
+#include <boost/intrusive_detail/common_slist_algorithms.hpp>
+#include <boost/intrusive_detail/uncast.hpp>
+#include <boost/intrusive_detail/algo_type.hpp>
 
 #if defined(BOOST_HAS_PRAGMA_ONCE)
 #  pragma once
@@ -221,6 +221,6 @@ struct get_algo<CircularSListAlgorithms, NodeTraits>
 }
 }
 
-#include <boost/intrusive/detail/config_end.hpp>
+#include <boost/intrusive_detail/config_end.hpp>
 
 #endif

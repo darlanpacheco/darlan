@@ -2,8 +2,8 @@
 
 
 
-#include <freetype/internal/ftdebug.h>
-#include <freetype/internal/ftcalc.h>
+#include <freetype_internal/ftdebug.h>
+#include <freetype_internal/ftcalc.h>
 #include <freetype/fttrigon.h>
 #include <freetype/ftsystem.h>
 #include <freetype/ftdriver.h>

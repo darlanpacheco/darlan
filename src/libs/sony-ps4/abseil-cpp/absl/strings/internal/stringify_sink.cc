@@ -1,5 +1,5 @@
 
-#include "absl/strings/internal/stringify_sink.h"
+#include "abseil-cpp_absl/strings/internal/stringify_sink.h"
 namespace absl {
 ABSL_NAMESPACE_BEGIN
 namespace strings_internal {

@@ -4,8 +4,8 @@
 #define T1PARSE_H_
 
 
-#include <freetype/internal/t1types.h>
-#include <freetype/internal/ftstream.h>
+#include <freetype_internal/t1types.h>
+#include <freetype_internal/ftstream.h>
 
 
 FT_BEGIN_HEADER

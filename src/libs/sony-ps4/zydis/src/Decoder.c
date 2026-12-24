@@ -1,11 +1,11 @@
 
 
 
-#include <Zycore/LibC.h>
-#include <Zydis/Decoder.h>
-#include <Zydis/Status.h>
-#include <Zydis/Internal/DecoderData.h>
-#include <Zydis/Internal/SharedData.h>
+#include <zydis/dependencies_zycore_include_Zycore/LibC.h>
+#include <zydis/include_Zydis/Decoder.h>
+#include <zydis/include_Zydis/Status.h>
+#include <zydis/include_Zydis/Internal/DecoderData.h>
+#include <zydis/include_Zydis/Internal/SharedData.h>
 
 
 

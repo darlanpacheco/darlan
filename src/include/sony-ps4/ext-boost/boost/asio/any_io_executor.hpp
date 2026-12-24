@@ -6,7 +6,7 @@
 # pragma once
 #endif
 
-#include <boost/asio/detail/config.hpp>
+#include <boost/asio_detail/config.hpp>
 #if defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
 # include <boost/asio/executor.hpp>
 #else
@@ -14,7 +14,7 @@
 # include <boost/asio/execution_context.hpp>
 #endif
 
-#include <boost/asio/detail/push_options.hpp>
+#include <boost/asio_detail/push_options.hpp>
 
 namespace boost {
 namespace asio {
@@ -285,11 +285,11 @@ struct prefer_member<any_io_executor, Prop> :
 }
 }
 
-#include <boost/asio/detail/pop_options.hpp>
+#include <boost/asio_detail/pop_options.hpp>
 
 #if defined(BOOST_ASIO_HEADER_ONLY) \
   && !defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
-# include <boost/asio/impl/any_io_executor.ipp>
+# include <boost/asio_impl/any_io_executor.ipp>
 #endif
 
 #endif

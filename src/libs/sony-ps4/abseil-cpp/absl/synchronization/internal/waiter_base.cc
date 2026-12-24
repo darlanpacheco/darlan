@@ -1,8 +1,8 @@
 
-#include "absl/synchronization/internal/waiter_base.h"
+#include "abseil-cpp_absl/synchronization/internal/waiter_base.h"
 
-#include "absl/base/config.h"
-#include "absl/base/internal/thread_identity.h"
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/thread_identity.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN
