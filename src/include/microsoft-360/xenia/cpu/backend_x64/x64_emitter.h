@@ -23,8 +23,8 @@
 #include "xenia/cpu/xex_module.h"
 #include "xenia/memory.h"
 // NOTE: must be included last as it expects windows.h to already be included.
-#include "xbyak_xbyak/xbyak.h"
-#include "xbyak_xbyak/xbyak_util.h"
+#include "xbyak/xbyak.h"
+#include "xbyak/xbyak_util.h"
 #include "x64_amdfx_extensions.h"
 namespace xe {
 namespace cpu {

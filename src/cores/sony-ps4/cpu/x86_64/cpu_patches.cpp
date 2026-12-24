@@ -15,8 +15,8 @@
 #include <zydis/include_Zydis/Zydis.h>
 #include <generated/_cmrc_include_cmrc/cmrc.hpp>
 #include <fmt_include_fmt/format.h>
-#include <xbyak_xbyak/xbyak.h>
-#include <xbyak_xbyak/xbyak_util.h>
+#include <xbyak/xbyak.h>
+#include <xbyak/xbyak_util.h>
 #include <zstd.h>
 #include "common/alignment.h"
 #include "common/arch.h"

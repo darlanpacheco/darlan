@@ -2,8 +2,8 @@
 #include <unordered_map>
 #include <boost/container/flat_map.hpp>
 #include <queue>
-#include <xbyak_xbyak/xbyak.h>
-#include <xbyak_xbyak/xbyak_util.h>
+#include <xbyak/xbyak.h>
+#include <xbyak/xbyak_util.h>
 #include "common/arch.h"
 #include "common/decoder.h"
 #include "common/io_file.h"

@@ -13,8 +13,8 @@
 #include "xenia/base/logging.h"
 #include "xenia/base/platform.h"
 #define XBYAK_NO_OP_NAMES
-#include "xbyak_xbyak/xbyak.h"
-#include "xbyak_xbyak/xbyak_util.h"
+#include "xbyak/xbyak.h"
+#include "xbyak/xbyak_util.h"
 DEFINE_int64(x64_extension_mask, -1LL,
              "Bitmask of the instruction set features the x64 recompiler may "
              "use. A feature is used only if the CPU reports it and its bit is "
