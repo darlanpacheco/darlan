@@ -11,7 +11,7 @@
 
 #include <typeinfo>
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "imgui/imgui.h"
 #include "xenia/base/assert.h"
 #include "xenia/base/logging.h"

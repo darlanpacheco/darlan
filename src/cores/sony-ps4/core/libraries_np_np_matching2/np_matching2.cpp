@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <cstring>
 #include <memory>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 #include "common/elf_info.h"
 #include "common/logging/log.h"
 #include "core/emulator_settings.h"

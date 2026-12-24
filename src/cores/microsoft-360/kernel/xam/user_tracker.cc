@@ -11,7 +11,7 @@
 #include "xenia/kernel/xam/user_profile.h"
 
 #include <algorithm>
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "stb/stb_image.h"
 #include "xenia/base/png_utils.h"
 #include "xenia/kernel/kernel_state.h"

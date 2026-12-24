@@ -18,7 +18,7 @@
 #include <iterator>
 #include <string>
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "xenia/base/debugging.h"
 #include "xenia/base/logging.h"
 

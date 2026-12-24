@@ -12,7 +12,7 @@
 
 #include <cstdint>
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 
 namespace xe {
 namespace debugging {

@@ -9,7 +9,7 @@
 #include "video_core/amdgpu/pixel_format.h"
 
 #include <boost/container/static_vector.hpp>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 #include <sirit/externals_SPIRV-Headers_include_spirv_unified1/spirv.hpp11>
 
 #include <numbers>

@@ -3,7 +3,7 @@
 
 #include <array>
 #include <cstdint>
-#include <fmt_include_fmt/base.h>
+#include <fmt/base.h>
 
 #include "common/logging/classes.h"
 

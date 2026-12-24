@@ -16,7 +16,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 #include <json_include_nlohmann/json.hpp>
 #include <zlib.h>
 #include "common/elf_info.h"

@@ -7,7 +7,7 @@
 #include <optional>
 #include <shared_mutex>
 #include <system_error>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 #include "common/alignment.h"
 #include "common/elf_info.h"
 #include "common/io_file.h"

@@ -14,7 +14,7 @@
 #include <functional>
 #include <memory>
 
-#include "pugixml_src/pugixml.hpp"
+#include "pugixml/pugixml.hpp"
 #include "xenia/base/filesystem.h"
 #include "xenia/base/memory.h"
 #include "xenia/kernel/title_id_utils.h"

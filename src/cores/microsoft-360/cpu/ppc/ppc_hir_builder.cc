@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 
 #include "xenia/base/byte_order.h"
 #include "xenia/base/cvar.h"

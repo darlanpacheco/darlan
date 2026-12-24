@@ -14,7 +14,7 @@
 #include <span>
 #include <utility>
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "xenia/base/string.h"
 #include "xenia/emulator.h"
 #include "xenia/kernel/kernel_state.h"

@@ -21,7 +21,7 @@
 #include <thread>
 #include <utility>
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "xenia/base/logging.h"
 #include "xenia/base/threading.h"
 #include "xenia/net/nostr/event.h"

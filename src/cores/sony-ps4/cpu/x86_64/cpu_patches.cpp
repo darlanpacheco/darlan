@@ -14,7 +14,7 @@
 #include <vector>
 #include <zydis/include_Zydis/Zydis.h>
 #include <generated/_cmrc_include_cmrc/cmrc.hpp>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 #include <xbyak/xbyak.h>
 #include <xbyak/xbyak_util.h>
 #include <zstd.h>

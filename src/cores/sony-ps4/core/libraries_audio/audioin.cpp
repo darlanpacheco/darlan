@@ -1,6 +1,6 @@
 
 #include <shared_mutex>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 #include "audioin_backend.h"
 #include "audioin_error.h"
 #include "common/logging/log.h"

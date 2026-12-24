@@ -23,7 +23,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include FT_TRUETYPE_TABLES_H

@@ -20,7 +20,7 @@
 #include <string_view>
 #include <utility>
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "xenia/base/logging.h"
 #include "xenia/net/nostr/event.h"
 #include "xenia/net/nostr/relay_pool.h"

@@ -5,7 +5,7 @@
 #else
 #include <sys/mman.h>
 #endif
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 
 #include "common/alignment.h"
 #include "common/assert.h"

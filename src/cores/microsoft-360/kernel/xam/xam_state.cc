@@ -11,7 +11,7 @@
 #include "xenia/emulator.h"
 #include "xenia/vfs/virtual_file_system.h"
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 
 namespace xe {
 namespace kernel {

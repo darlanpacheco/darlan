@@ -11,7 +11,7 @@
 
 #include <cstring>
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "xenia/base/filesystem.h"
 #include "xenia/base/math.h"
 #include "xenia/base/memory.h"

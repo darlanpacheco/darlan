@@ -28,7 +28,7 @@
 #include <utility>
 #include <vector>
 
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 
 #include <ft2build.h>
 #include FT_FREETYPE_H

@@ -4,7 +4,7 @@
 #include "core/libraries/libs.h"
 #include "usbd.h"
 
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 #include <libusb.h>
 
 #include "core/emulator_settings.h"

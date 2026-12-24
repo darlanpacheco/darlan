@@ -14,7 +14,7 @@
 #include <cstring>
 #include <set>
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "xenia/base/assert.h"
 #include "xenia/base/byte_order.h"
 #include "xenia/base/filesystem.h"

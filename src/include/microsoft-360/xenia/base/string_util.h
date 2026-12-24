@@ -18,7 +18,7 @@
 #include <string>
 #include <variant>
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "xenia/base/assert.h"
 #include "xenia/base/memory.h"
 #include "xenia/base/platform.h"

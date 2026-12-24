@@ -16,7 +16,7 @@
 #include <vector>
 
 #include "cxxopts_include/cxxopts.hpp"
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "tomlplusplus/include_toml++/toml.hpp"
 #include "xenia/base/assert.h"
 #include "xenia/base/filesystem.h"

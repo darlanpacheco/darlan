@@ -45,8 +45,8 @@
 #include "xenia/vfs/devices/xcontent_container_device.h"
 #include "xenia/xbox.h"
 
-#include "fmt_include_fmt/format.h"
-#include "fmt_include_fmt/xchar.h"
+#include "fmt/format.h"
+#include "fmt/xchar.h"
 
 DEFINE_int32(avpack, 8,
              "Video modes\n"

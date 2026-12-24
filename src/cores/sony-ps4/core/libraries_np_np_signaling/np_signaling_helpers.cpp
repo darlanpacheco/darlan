@@ -6,7 +6,7 @@
 #include <cstring>
 #include <string>
 #include <string_view>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 #include "common/alignment.h"
 #include "common/logging/log.h"
 #include "common/singleton.h"

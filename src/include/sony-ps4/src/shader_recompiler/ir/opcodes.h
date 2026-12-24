@@ -3,7 +3,7 @@
 
 #include <algorithm>
 #include <array>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 #include <magic_enum_include_magic_enum/magic_enum.hpp>
 #include "common/types.h"
 #include "shader_recompiler/ir/type.h"

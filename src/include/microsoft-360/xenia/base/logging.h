@@ -16,8 +16,8 @@
 #include <string>
 #include <type_traits>
 
-#include "fmt_include_fmt/format.h"
-#include "fmt_include_fmt/std.h"
+#include "fmt/format.h"
+#include "fmt/std.h"
 #include "xenia/base/string.h"
 
 namespace xe {

@@ -12,7 +12,7 @@
 #include <climits>
 #include <cmath>
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "glslang/SPIRV/GLSL.std.450.h"
 #include "xenia/base/assert.h"
 #include "xenia/base/math.h"

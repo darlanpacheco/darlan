@@ -14,8 +14,8 @@
 #include <ctime>
 #include <fstream>
 
-#include "fmt_include_fmt/chrono.h"
-#include "fmt_include_fmt/format.h"
+#include "fmt/chrono.h"
+#include "fmt/format.h"
 #include "stb/stb_image_write.h"
 #include "xenia/base/clock.h"
 #include "xenia/base/cvar.h"

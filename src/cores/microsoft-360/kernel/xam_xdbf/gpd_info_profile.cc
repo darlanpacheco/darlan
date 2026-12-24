@@ -9,7 +9,7 @@
 
 #include "xenia/kernel/xam_xdbf/gpd_info_profile.h"
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "xenia/base/filesystem.h"
 #include "xenia/base/logging.h"
 #include "xenia/base/string_util.h"

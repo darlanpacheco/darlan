@@ -9,7 +9,7 @@
 #include <shared_mutex>
 #include <stop_token>
 #include <thread>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 #include <magic_enum_include_magic_enum/magic_enum.hpp>
 
 #include "common/assert.h"

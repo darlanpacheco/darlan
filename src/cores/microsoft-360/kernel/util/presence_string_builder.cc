@@ -8,7 +8,7 @@
  */
 
 #include "xenia/kernel/util/presence_string_builder.h"
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 
 #include "xenia/base/string.h"
 

@@ -9,7 +9,7 @@
 
 #include "xenia/vfs/stfs_metadata.h"
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "xenia/base/string.h"
 #include "xenia/vfs/devices/xcontent_container_device.h"
 #include "xenia/vfs/xex_metadata.h"

@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "xenia/base/string.h"
 #include "xenia/kernel/title_id_utils.h"
 #include "xenia/kernel/xam/user_profile.h"

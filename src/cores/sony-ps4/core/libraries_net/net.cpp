@@ -18,7 +18,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 
 #include "common/logging/log.h"
 #include "core/libraries/error_codes.h"

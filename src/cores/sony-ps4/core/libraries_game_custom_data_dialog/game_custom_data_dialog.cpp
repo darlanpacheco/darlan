@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 #include <magic_enum_include_magic_enum/magic_enum.hpp>
 
 #include "common/logging/log.h"

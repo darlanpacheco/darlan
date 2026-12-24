@@ -14,7 +14,7 @@
 #include <fstream>
 #include <vector>
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "xenia/base/byte_order.h"
 #include "xenia/kernel/util/xex2_info.h"
 #include "xenia/kernel/util/xex2_util.h"

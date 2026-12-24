@@ -16,7 +16,7 @@
 #include <cstring>
 #include <utility>
 #include "xenia/config.h"
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "xenia/apu/audio_system.h"
 #include "xenia/base/assert.h"
 #include "xenia/base/clock.h"

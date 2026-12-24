@@ -17,7 +17,7 @@
 #include "xenia/kernel/xenumerator.h"
 #include "xenia/xbox.h"
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 
 namespace xe {
 namespace kernel {

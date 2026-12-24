@@ -16,7 +16,7 @@
 #include <thread>
 #include <unordered_set>
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "glslang/SPIRV/GLSL.std.450.h"
 #include "xenia/base/assert.h"
 #include "xenia/base/cvar.h"

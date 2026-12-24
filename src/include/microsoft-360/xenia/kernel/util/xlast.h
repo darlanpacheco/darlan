@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-#include "pugixml_src/pugixml.hpp"
+#include "pugixml/pugixml.hpp"
 #include "xenia/xbox.h"
 
 namespace xe {

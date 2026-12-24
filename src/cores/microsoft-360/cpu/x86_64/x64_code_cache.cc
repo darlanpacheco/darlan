@@ -12,7 +12,7 @@
 #include <cstring>
 
 #if ENABLE_VTUNE
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "third_party/vtune/include/jitprofiling.h"
 #pragma comment(lib, "../third_party/vtune/lib64/jitprofiling.lib")
 #include "xenia/cpu/module.h"

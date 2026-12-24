@@ -8,7 +8,7 @@
 #include "core/libraries_np_np_web_api/np_web_api.h"
 #include "core/libraries_np_np_web_api/np_web_api_internal.h"
 
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 #include <magic_enum_include_magic_enum/magic_enum.hpp>
 
 namespace Libraries::Np::NpWebApi {

@@ -13,8 +13,8 @@
 #include <string_view>
 
 #include "./source_loc.h"
-#include "fmt_include_fmt/base.h"
-#include "fmt_include_fmt/xchar.h"
+#include "fmt/base.h"
+#include "fmt/xchar.h"
 
 #ifndef SPDLOG_SHARED_LIB
     #define SPDLOG_API

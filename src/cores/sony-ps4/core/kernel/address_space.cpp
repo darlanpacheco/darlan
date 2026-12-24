@@ -2,7 +2,7 @@
 #include <map>
 #include <span>
 #include <vector>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 #include "common/alignment.h"
 #include "common/arch.h"
 #include "common/assert.h"

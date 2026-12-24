@@ -3,7 +3,7 @@
 #include <chrono>
 #include <thread>
 #include <unordered_map>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 #include <pugixml.hpp>
 #include "common/elf_info.h"
 #include "common/logging/log.h"

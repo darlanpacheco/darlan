@@ -11,7 +11,7 @@
 // XELOGI.
 #include "xenia/base/logging.h"
 
-#include "fmt_include_fmt/printf.h"
+#include "fmt/printf.h"
 
 // NOTE: microprofile must be setup first, before profiling.h is included.
 #define MICROPROFILE_ENABLED 1

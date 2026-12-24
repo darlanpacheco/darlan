@@ -7,8 +7,8 @@
 #include <set>
 #include <span>
 #include <sstream>
-#include <fmt_include_fmt/core.h>
-#include <fmt_include_fmt/xchar.h>
+#include <fmt/core.h>
+#include <fmt/xchar.h>
 #include <hwinfo_include_hwinfo/hwinfo.h>
 
 #include "common/assert.h"

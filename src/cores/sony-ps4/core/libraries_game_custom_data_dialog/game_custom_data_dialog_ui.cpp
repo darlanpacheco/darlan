@@ -4,7 +4,7 @@
 #include <ctime>
 #include <string>
 #include <thread>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 
 #include "common/logging/log.h"
 #include "common/stb.h"

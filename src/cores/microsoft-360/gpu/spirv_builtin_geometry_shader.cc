@@ -14,7 +14,7 @@
 #include <initializer_list>
 #include <vector>
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "glslang/SPIRV/GLSL.std.450.h"
 #include "xenia/base/assert.h"
 #include "xenia/gpu/spirv_builder.h"

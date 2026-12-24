@@ -6,7 +6,7 @@
 #include <mutex>
 #include <thread>
 #include <utility>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 
 #include "boost/icl_concept/interval.hpp"
 #include "common/elf_info.h"

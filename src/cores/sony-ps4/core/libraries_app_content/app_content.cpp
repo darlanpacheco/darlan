@@ -7,7 +7,7 @@
 #include <span>
 #include <string>
 #include <vector>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 
 #include "app_content.h"
 #include "common/assert.h"

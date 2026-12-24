@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 
 #include "common/logging/log.h"
 #include "common/thread.h"

@@ -12,7 +12,7 @@
 
 #include <vector>
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 #include "xenia/base/arena.h"
 #include "xenia/base/string_buffer.h"
 

@@ -45,7 +45,7 @@
 #include "xenia/base/platform_win.h"
 #endif  // XE_PLATFORM
 
-#include "fmt_include_fmt/format.h"
+#include "fmt/format.h"
 
 #if XE_PLATFORM_ANDROID
 DEFINE_bool(log_to_logcat, true, "Write log output to Android Logcat.",

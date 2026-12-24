@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
-#include <fmt_include_fmt/format.h>
+#include <fmt/format.h>
 
 #include "common/assert.h"
 #include "core/libraries_kernel/kernel.h"

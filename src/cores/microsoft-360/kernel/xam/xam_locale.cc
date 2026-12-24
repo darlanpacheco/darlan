@@ -22,8 +22,8 @@
 #include "xenia/kernel/xthread.h"
 #include "xenia/xbox.h"
 
-#include "fmt_include_fmt/format.h"
-#include "fmt_include_fmt/xchar.h"
+#include "fmt/format.h"
+#include "fmt/xchar.h"
 
 // TODO(gibbed): put these forward decls in a header somewhere.
 
