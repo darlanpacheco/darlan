@@ -2,16 +2,16 @@
 `microsoft-360`: Xbox 360 (Xenia). The core folder is `src/cores/microsoft-360`.
 
 ## State (2026-12-16)
-Source: Xenia Edge (`xenia-edge/`, untracked, only used to build and to take compile commands), imported with `port_sources.py` into `src/cores/microsoft-360` (`sources.zon` from the CMake compile commands, headers beside the sources, `third_party` inside the core). `microsoft-360.so` is 37 MB (ReleaseFast); a full build takes 13 min, an edit of one file under 1 min. Needs `/usr/lib/llvm22/bin` first in PATH, and a blank line added to `builders/build_desktop.zig` after every `sources.zon` edit.
+Source: Xenia Edge (`xenia-edge/`, untracked, only used to build and to take compile commands), imported with `port_sources.py` into `src/cores/microsoft-360` (`sources.zon` from the CMake compile commands, headers in `src/include/microsoft-360`, libraries in `src/libs/microsoft-360`). `microsoft-360.so` is 37 MB (ReleaseFast); a full build takes 13 min, an edit of one file under 1 min. Needs `/usr/lib/llvm22/bin` first in PATH, and a blank line added to `builders/build_desktop.zig` after every `sources.zon` edit.
 
 What works: Dark Souls boots, shows the autosave notice, and with Start/A reaches Create Character (tested headless with the hooks below, 60 core runs/s, `run` about 5 ms). Audio (a sink read by `core_get_audio`) and input (pad mask, right stick, keybinds) exist, and neither was heard or pressed by a person yet, only by the test hooks. The other games (Dark Souls II, GTA IV, SF IV, Elder Scrolls IV and V in `roms/microsoft-360`) are not tested.
 
 Cleanup done: the 360 files no source includes were deleted; the UI data (ImGui fonts, window icon, locale) was cut to one byte each; capstone was cut (only `DumpMachineCode` used it). The folder went from 146 MB to 114 MB.
 
-`checker.py -c microsoft-360` still lists: 1,707 headers inside the core folder (to `src/include/microsoft-360` and `src/include/<lib>`), `third_party` still inside the core (to `src/libs/<lib>`), no `platforms/` folder, 160 folders deeper than `core/x/x` (`build/generated/.../vulkan_spirv` is depth 8, `src/xenia/...` is 4 to 5), and the files in the core root are only `core.zig` and `sources.zon` (already right). Vulkan-Headers (350 here, 363 shared), VulkanMemoryAllocator and xbyak differ from the shared copies in `src/include`; change them together with the layout, because every `-I` of `sources.zon` changes then (a full rebuild).
+Layout (done 2026-12-24): the core folder holds only code, with `cpu/x86_64` (the x64 backend) and `platforms/linux` (the `*_posix.cc` and `system_gnulinux.cc` files); headers are in `src/include/microsoft-360`, third party sources in `src/libs/microsoft-360`. In `sources.zon` the two folders are `-I`, never `-isystem`: with `-isystem` the system `glslang` headers win over ours. `checker.py -c microsoft-360` lists only the libraries that also exist elsewhere. Dark Souls reaches the autosave notice with the new layout; the other games were not run.
 
 Next, in this order:
-1. Layout: headers and libraries out of the core folder, `platforms/` and `cpu/` with their code, generated shader bytecode as GLSL in `shaders/`, depth 3, regenerate `sources.zon`, full rebuild, run the games.
+1. Generated shader bytecode as GLSL in `shaders/`, and one copy of the libraries that also exist elsewhere.
 2. Cuts that change behavior and need a decision (the kernel calls them): network (`asio`, `libjuice`, `miniupnp`, `mbedtls`, `secp256k1`, `xenia/net`, about 13 MB; answer "offline" in `xam_net`, `xsession`, `xam_live`), ImGui and the UI dialogs (`imgui`, `imgui_*dialog`, `profile_dialogs`), `microprofile`, `tomlplusplus`.
 3. Video: `CaptureGuestOutput` is a CPU readback; replace it with `core_set_vulkan` and `core_get_vulkan_frame` on the frontend's device.
 4. Saves: written, not built or tested (see "Save" below).
