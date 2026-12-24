@@ -191,8 +191,24 @@ pub fn load(content: []const u8) bool {
     @memset(&cart.chr_extra, 0);
     @memset(&cart.ciram, 0);
     @memset(&cart.extra_ciram, 0xff);
-    machine.pal = false;
+    machine.pal = pal_name;
     return true;
+}
+
+var pal_name = false;
+
+fn has(name: []const u8, tags: []const []const u8) bool {
+    for (tags) |tag| {
+        if (std.mem.indexOf(u8, name, tag) != null) {
+            return true;
+        }
+    }
+    return false;
+}
+
+pub fn set_name(name: []const u8) void {
+    const ntsc = has(name, &.{ "(U)", "(USA)", "(J)", "(Japan)" });
+    pal_name = !ntsc and has(name, &.{ "(E)", "(G)", "(F)", "(Europe)", "(Germany)", "(France)" });
 }
 
 pub fn save_size() usize {

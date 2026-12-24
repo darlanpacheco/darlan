@@ -23,10 +23,10 @@ Source: `mednafen/src/nes`, see `src/licenses/mednafen.md`. Run without a window
 - Some boards of single bootleg games are not ported, among them 176, 224 and 268, and the special interrupt fixes of KickMaster and Star Wars in the MMC3.
 - Video always runs the whole PPU; Mednafen's choice of renderers does not exist.
 - Sound is resampled to 48000 Hz by averaging, not with Mednafen's FIR filters.
-- NTSC timing only: the region is not detected yet, so European games run about 20% fast.
+- The region comes from the file name, as Mednafen does: `(E)`, `(G)`, `(F)`, `(Europe)`, `(Germany)` and `(France)` run in PAL; `(U)`, `(USA)`, `(J)`, `(Japan)` and unmarked names run in NTSC.
 
 ## TODO
-- TODO: port the PAL and Dendy region, the VRC7 sound and the missing bootleg boards (see the review table). Not done: decided on 2026-12-24 and not written yet. To close: port each one and run a game that needs it.
+- TODO: port the VRC7 sound and the missing bootleg boards (see the review table). Not done: decided on 2026-12-24 and not written yet. To close: port each one and run a game that needs it.
 - TODO: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
 - TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in the project root and run `core_perf.py -r <its fps>`.
 
@@ -49,7 +49,7 @@ Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.
 | Game database of header corrections (`ines-correct.inc`) | core | keep | mapper and mirroring, what the file says wrong |
 | 8 sprites per line limit option | - | remove | the limit of the console |
 | Four Score (4 players) | core | keep | plugged with 3 or more players |
-| PAL and Dendy region | core | keep | to port; today European games run about 20% fast |
+| PAL region | core | keep | ported (2026-12-24), by the file name; Mednafen has no Dendy mode |
 | Famicom Disk System (`.fds`) | core | remove | not ported; needs a BIOS and a second extension |
 | VRC7 FM sound | core | keep | to port; today the game that uses it is silent |
 | NSF music player, UNIF format, VS. UniSystem | - | remove | not ported |

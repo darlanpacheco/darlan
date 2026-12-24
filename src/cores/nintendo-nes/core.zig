@@ -57,6 +57,10 @@ export fn core_get_info(info: *Info) void {
     };
 }
 
+export fn core_set_game(name: [*]const u8, size: usize) void {
+    rom.set_name(name[0..size]);
+}
+
 export fn core_load(content: [*]const u8, content_size: usize, save: ?[*]const u8, save_size: usize) bool {
     if (!rom.load(content[0..content_size])) {
         return false;
