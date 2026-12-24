@@ -1,8 +1,8 @@
 const tlb = @import("tlb.zig");
-const state = @import("dynarec/state.zig");
-const blocks = @import("dynarec/blocks.zig");
-const alloc = @import("dynarec/alloc.zig");
-const runtime = @import("dynarec/runtime.zig");
+const state = @import("state.zig");
+const blocks = @import("blocks.zig");
+const alloc = @import("alloc.zig");
+const runtime = @import("runtime.zig");
 pub const interrupt = @import("interrupt.zig");
 pub const cp1 = @import("cp1.zig");
 

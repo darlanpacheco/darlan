@@ -162,7 +162,7 @@ pub fn build(builder: *std.Build) void {
             }
         } else |_| {}
 
-        const linkage_path = builder.fmt("src/cores/{s}/cpu/x86_64/dynarec/linkage.s", .{core_name});
+        const linkage_path = builder.fmt("src/cores/{s}/cpu/x86_64/linkage.s", .{core_name});
         if (fileExists(builder, linkage_path)) {
             core_module.addAssemblyFile(.{ .cwd_relative = linkage_path });
         }

@@ -192,11 +192,11 @@ turned off in `scanout.zig`. The core hands over the raw image and every effect 
 
 ## Recompiler (`new_dynarec`, rewritten in Zig; owner decision 2026-12-22)
 From `mupen64plus-core` `daae68e2`, `src/device/r4300/new_dynarec`, into `cpu/x86_64/`.
-1. x86-64 encoder: the `emit_*` functions of `x64/assem_x64.c`. Done (`cpu/x86_64/dynarec/assem.zig`, state in
+1. x86-64 encoder: the `emit_*` functions of `x64/assem_x64.c`. Done (`cpu/x86_64/assem.zig`, state in
    `state.zig`): 157 functions, the same bytes as the original C (`-fwrapv`) in 2.9 million random cases. Not used by the
    core yet. `fake_pc` in `HotState` is a placeholder until stage 4.
 2. `new_dynarec.c`: decode, register allocation and liveness passes. Started: pass 1 (decode) is done
-   (`cpu/x86_64/dynarec/decode.zig`), with the same arrays as the original C on 2.76 million random instructions. Not used
+   (`cpu/x86_64/decode.zig`), with the same arrays as the original C on 2.76 million random instructions. Not used
    by the core yet. Pass 2 (liveness, `liveness.zig`) is done too, with the same branch targets and unneeded-register
    masks as the original on 2.78 million instructions. Pass 3 (register allocation, with the 32-bit guess pass:
    `alloc.zig`, `regalloc.zig`) is done too, with the same register maps, dirty and 32-bit masks, constants and cycle
@@ -221,7 +221,7 @@ From `mupen64plus-core` `daae68e2`, `src/device/r4300/new_dynarec`, into `cpu/x8
 4. `x64/linkage_x64.asm` (nasm syntax) as GNU assembly, the memory handlers, interrupts, and the switch from the interpreter.
 Each stage up to 3 is checked by comparing the bytes produced with those of the original C on the same input.
 
-Stage 4 is done (2026-12-24): `cpu/x86_64/dynarec/linkage.s` and `runtime.zig`; the CPU state lives in the
+Stage 4 is done (2026-12-24): `cpu/x86_64/linkage.s` and `runtime.zig`; the CPU state lives in the
 recompiler's `HotState` and the interpreter was removed. Super Mario 64 and both Zeldas run; frame times below are
 uncapped through the frontend, against RetroArch `parallel_n64` (ParaLLEl-RDP, cxd4, its Hacktarux recompiler):
 Mario 11.2 ms against 9.1 ms, Ocarina of Time 7.6 ms against 6.3 ms. Donkey Kong 64 stalls as it did with the

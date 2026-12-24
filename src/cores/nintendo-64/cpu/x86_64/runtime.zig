@@ -1,5 +1,5 @@
-const r4300 = @import("../r4300.zig");
-const tlb = @import("../tlb.zig");
+const r4300 = @import("r4300.zig");
+const tlb = @import("tlb.zig");
 const state = @import("state.zig");
 const x = @import("assem.zig");
 const blocks = @import("blocks.zig");

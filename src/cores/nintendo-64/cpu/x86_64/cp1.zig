@@ -1,5 +1,5 @@
 const r4300 = @import("r4300.zig");
-const state = @import("dynarec/state.zig");
+const state = @import("state.zig");
 
 const FCR31_FS_BIT: u32 = 0x1000000;
 const MXCSR_DEFAULT: u32 = 0x1F80;
