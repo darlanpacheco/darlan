@@ -22,7 +22,7 @@ pub const HotState = extern struct {
     rounding_modes: [4]u32,
     branch_target: i32,
     pc: *anyopaque,
-    fake_pc: [256]u8,
+    fake_pc: [208]u8,
     rs: i64,
     rt: i64,
     rd: i64,
@@ -33,3 +33,4 @@ pub const HotState = extern struct {
 
 pub var hot: HotState = undefined;
 pub var invalid_code: [0x100000]u8 = undefined;
+pub var count_per_op: u32 = 2;
