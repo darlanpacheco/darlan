@@ -25,6 +25,10 @@ pub var out: i64 = 0;
 pub const const_zero: u32 = 0;
 pub const const_one: u32 = 1;
 
+pub fn zero_address() i64 {
+    return address(&const_zero);
+}
+
 fn address(pointer: *const anyopaque) i64 {
     return @intCast(@intFromPtr(pointer));
 }

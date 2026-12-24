@@ -34,3 +34,12 @@ pub const HotState = extern struct {
 pub var hot: HotState = undefined;
 pub var invalid_code: [0x100000]u8 = undefined;
 pub var count_per_op: u32 = 2;
+
+pub const Links = struct {
+    dmult: i64,
+    dmultu: i64,
+    ddiv: i64,
+    ddivu: i64,
+};
+
+pub var links: Links = .{ .dmult = 0, .dmultu = 0, .ddiv = 0, .ddivu = 0 };
