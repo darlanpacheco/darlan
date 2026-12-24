@@ -9,7 +9,7 @@ for all of them, or to add a feature to all of them, change it here and nowhere 
 src/libs/viewer/
   viewer.zig     the whole core API (every core_* export), the buttons, the navigation, the fit, the zoom, the drawing
   repeat.zig     hold to repeat: the delay and the interval (also a module of the frontend, for Ctrl+L and Ctrl+J)
-  decode/        png, jpeg, webp (VP8L, VP8, ALPH), scale (resampling), memory (allocation), image (picks the decoder by the first bytes)
+  decode/        png, jpeg, webp (VP8L, VP8, ALPH), scale (nearest sample), memory (allocation), image (picks the decoder by the first bytes)
 src/cores/file-png|jpg|webp/core.zig  23 lines each: the name, the extensions, a page is a file (one core per kind of file)
 src/cores/file-cbz/core.zig          48 lines: the name, the extension, a page is a picture of a zip (`archive/zip.zig` reads the zip)
 src/frontend/platform/desktop/input.zig   Ctrl+L and Ctrl+J (the only part outside this folder, see "Keys of the frontend")
@@ -52,7 +52,7 @@ pub fn close() void
 | Next and previous page | `move()` | the one function behind the arrows, `core_next` and `core_previous`; never starts over: nothing happens past the first or the last page |
 | Past either end | `core_take_edge` | a new press of Right on the last page (or Left on the first) asks the frontend for the next (or previous) run, once per press: holding does not run through the runs |
 | Buttons | `controls.keybinds` (`src/libs/controls`, shared with the video cores), `core_run_frame` | Right next, Left previous, Up and Down scroll, R and L zoom, R2 and L2 scroll sideways |
-| Zoom | `zoom_minimum`, `zoom_maximum`, `zoom_rate` | 1.0 (the fit: never smaller, so the page is never black on all sides) to 3.0; the page is resampled 10 frames after the zoom stops |
+| Zoom | `zoom_minimum`, `zoom_maximum`, `zoom_rate` | 1.0 (the fit: never smaller, so the page is never black on all sides) to 3.0; the page is resized 10 frames after the zoom stops |
 | Hold to repeat | `repeat.zig` | the first change at once, the second after 48 frames (0.8 s), then every 12 frames (0.2 s) |
 | Decoders | `decode/` | PNG, JPEG, WebP (lossless and lossy, with alpha); chosen by the first bytes, not by the extension |
 
@@ -65,7 +65,7 @@ the previous run (`--runs`), without starting over. The arrows get the same resu
 once per frame.
 
 ## Details
-- **Frame.** Only redrawn when the page or the scroll changes. Pages are resampled once, when they open (triangle filter: bilinear going up, area-weighted going down), and again 10 frames after the zoom stops. A page is limited to 8192 columns and 24000 rows after scaling.
+- **Frame.** Only redrawn when the page or the scroll changes. Pages are resized once, when they open, and again 10 frames after the zoom stops, always by nearest sample, up or down: no filter in the core, filters come only from the frontend options. A page is limited to 8192 columns and 24000 rows after scaling.
 - **Zoom.** Continuous while R or L is held: 0.8% per frame, about 1.6x per second, from 1x (the whole page fits: it touches the top and the bottom, or the two sides, never less) to 3x of the fit. While it changes the viewer scales the picture on screen (nearest sample, fast). It stays centered on what is on screen, stays when the page changes and resets when the files open.
 - **Scroll.** Up and Down 1350 pixels per second of the 1080-line frame; L2 and R2 move sideways, when the page is wider than the frame. Esc closes the frontend.
 - **Pictures.** PNG: every color type and bit depth, all five filters, no interlace. JPEG: baseline and progressive, 8 bits, grayscale and YCbCr, any subsampling, restart markers, chroma upsampled by repeating samples; no CMYK, no arithmetic coding. WebP: lossless (`VP8L`) and lossy (`VP8`, key frames), with the `ALPH` alpha chunk; no animation. Transparency is blended over white. A picture that cannot be decoded is shown as a black screen; the next one still works.
