@@ -1,7 +1,7 @@
 #include "zbuild.h"
 #include "crc32_braid_p.h"
 #include "crc32_braid_tbl.h"
-#include "generic_functions.h"
+#include "zlib-ng/arch/generic/generic_functions.h"
 
 #define bitbuffersizebytes (16 * 1024 * sizeof(z_word_t))
 #define bitbuffersizezwords (bitbuffersizebytes / sizeof(z_word_t))

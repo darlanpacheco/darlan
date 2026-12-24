@@ -1,7 +1,7 @@
 #include "zbuild.h"
 #include "crc32.h"
 #include "crc32_braid_p.h"
-#include "generic_functions.h"
+#include "zlib-ng/arch/generic/generic_functions.h"
 
 Z_INTERNAL uint32_t crc32_c(uint32_t crc, const uint8_t *buf, size_t len) {
     uint32_t c = (~crc) & 0xffffffff;

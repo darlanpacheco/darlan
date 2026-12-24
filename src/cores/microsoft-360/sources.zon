@@ -292,6 +292,8 @@
                 "src/libs/zlib-ng/arch/generic/chunkset_c.c",
                 "src/libs/zlib-ng/arch/generic/compare256_c.c",
                 "src/libs/zlib-ng/arch/generic/crc32_braid_c.c",
+                "src/libs/zlib-ng/arch/generic/crc32_c.c",
+                "src/libs/zlib-ng/arch/generic/crc32_chorba_c.c",
                 "src/libs/zlib-ng/arch/generic/crc32_fold_c.c",
                 "src/libs/zlib-ng/arch/generic/slide_hash_c.c",
             },
