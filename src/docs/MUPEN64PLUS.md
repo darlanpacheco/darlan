@@ -114,9 +114,8 @@ writes, a PI DMA through a fake handler and the audio samples the AI FIFO produc
   `.sra` and `.fla` files. Flash is the MX29L1100.
 - Cut for now because the core API returns one save block: the Controller Pak, the Animal Forest clock and the
   Rumble, Transfer and Bio paks. They come back with the sections of the save format.
-- Only controller 1 is connected. The joybus answers with the four raw bytes of the N64 controller (buttons, X, Y);
-  the glue converts the frontend input to them. The frontend's button mask has no analog stick, so a new field for the
-  stick is still needed in `core_set_input`.
+- Up to 4 controllers. The joybus answers with the four raw bytes of the N64 controller (buttons, X, Y); the glue converts
+  the frontend input to them.
 - The RSP yields to the CPU when a microcode polls SP_STATUS (the first time after 32767 reads, then after 16), the way the
   Mupen core expects from cxd4; the task is resumed by the SP interrupt event.
 - Vector load/store variants not covered by cxd4 (LFV, SWV, LWV) do nothing; LPV and LUV with an element other than 0 use
@@ -196,11 +195,13 @@ From `mupen64plus-core` `daae68e2`, `src/device/r4300/new_dynarec`, into `cpu/x8
 1. x86-64 encoder: the `emit_*` functions of `x64/assem_x64.c`. Done (`cpu/x86_64/dynarec/assem.zig`, state in
    `state.zig`): 157 functions, the same bytes as the original C (`-fwrapv`) in 2.9 million random cases. Not used by the
    core yet. `fake_pc` in `HotState` is a placeholder until stage 4.
-2. `new_dynarec.c`: decode, register allocation and liveness passes.
+2. `new_dynarec.c`: decode, register allocation and liveness passes. Started: pass 1 (decode) is done
+   (`cpu/x86_64/dynarec/decode.zig`), with the same arrays as the original C on 2.76 million random instructions. Not used
+   by the core yet. Left: passes 2 to 7.
 3. `new_dynarec.c` and `x64/assem_x64.c`: instruction assembly (`*_assemble`), stubs, block linking and invalidation.
 4. `x64/linkage_x64.asm` (nasm syntax) as GNU assembly, the memory handlers, interrupts, and the switch from the interpreter.
 Each stage up to 3 is checked by comparing the bytes produced with those of the original C on the same input.
 
-- TODO: stages 2 to 4. Not done: only the encoder was ported on 2026-12-22 (about 2,300 of 16,000 lines). To close: port
+- TODO: stages 2 to 4. Not done: only the encoder (2026-12-22) and the decode pass (2026-12-24) are ported. To close: port
   `new_dynarec.c` and `x64/linkage_x64.asm` as listed above; the clone is `mupen64plus-core` in the project root.
 
