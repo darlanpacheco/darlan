@@ -1,0 +1,14 @@
+#
+#
+#
+#
+# ifndef BOOST_PREPROCESSOR_ARITHMETIC_DETAIL_IS_MINIMUM_NUMBER_HPP
+# define BOOST_PREPROCESSOR_ARITHMETIC_DETAIL_IS_MINIMUM_NUMBER_HPP
+#
+#
+#
+# include <boost/preprocessor_logical/not.hpp>
+#
+# define BOOST_PP_DETAIL_IS_MINIMUM_NUMBER(x) BOOST_PP_NOT(x)
+#
+# endif

@@ -1,0 +1,12 @@
+
+#include "core/hle_service/cmif_serialization.h"
+#include "core/hle_service_olsc/stopper_object.h"
+
+namespace Service::OLSC {
+
+IStopperObject::IStopperObject(Core::System& system_) : ServiceFramework{system_, "IStopperObject"} {
+}
+
+IStopperObject::~IStopperObject() = default;
+
+}

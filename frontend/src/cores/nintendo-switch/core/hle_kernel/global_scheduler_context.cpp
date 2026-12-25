@@ -1,0 +1,69 @@
+
+
+#include <mutex>
+#include <ranges>
+
+#include "common/assert.h"
+#include "core/core.h"
+#include "core/hle_kernel/global_scheduler_context.h"
+#include "core/hle_kernel/k_scheduler.h"
+#include "core/hle_kernel/kernel.h"
+#include "core/hle_kernel/physical_core.h"
+
+namespace Kernel {
+
+GlobalSchedulerContext::GlobalSchedulerContext(KernelCore& kernel)
+    : m_scheduler_lock{kernel}
+{}
+
+GlobalSchedulerContext::~GlobalSchedulerContext() = default;
+
+void GlobalSchedulerContext::AddThread(KThread* thread) noexcept {
+    std::scoped_lock lock{m_global_list_guard};
+    m_thread_list.push_back(thread);
+}
+
+void GlobalSchedulerContext::RemoveThread(KThread* thread) noexcept {
+    std::scoped_lock lock{m_global_list_guard};
+    m_thread_list.erase(std::ranges::find(m_thread_list, thread));
+}
+
+void GlobalSchedulerContext::PreemptThreads(KernelCore& kernel) noexcept {
+    static constexpr std::array<u32, Core::Hardware::NUM_CPU_CORES> per_core{
+        59,
+        59,
+        59,
+        63,
+    };
+    ASSERT(KScheduler::IsSchedulerLockedByCurrentThread(kernel));
+    for (u32 core_id = 0; core_id < per_core.size(); core_id++)
+        KScheduler::RotateScheduledQueue(kernel, core_id, per_core[core_id]);
+}
+
+bool GlobalSchedulerContext::IsLocked() const noexcept {
+    return m_scheduler_lock.IsLockedByCurrentThread();
+}
+
+void GlobalSchedulerContext::RegisterDummyThreadForWakeup(KThread* thread) noexcept {
+    ASSERT(this->IsLocked());
+    m_woken_dummy_threads.push_back(thread);
+}
+
+void GlobalSchedulerContext::UnregisterDummyThreadForWakeup(KThread* thread) noexcept {
+    ASSERT(this->IsLocked());
+    if(auto it = std::ranges::find(m_woken_dummy_threads, thread); it != m_woken_dummy_threads.end()) {
+        *it = m_woken_dummy_threads.back();
+        m_woken_dummy_threads.pop_back();
+    }
+}
+
+void GlobalSchedulerContext::WakeupWaitingDummyThreads(KernelCore& kernel) noexcept {
+    ASSERT(this->IsLocked());
+    if (m_woken_dummy_threads.size() > 0) {
+        for (auto* thread : m_woken_dummy_threads)
+            thread->DummyThreadEndWait(kernel);
+        m_woken_dummy_threads.clear();
+    }
+}
+
+}

@@ -1,0 +1,208 @@
+
+#include "DebugTools/MipsStackWalk.h"
+#include "DebugTools/SymbolGuardian.h"
+#include "DebugTools/MIPSAnalyst.h"
+#include "DebugTools/DebugInterface.h"
+#include "R5900OpcodeTables.h"
+
+#define _RS ((rawOp >> 21) & 0x1F)
+#define _RT ((rawOp >> 16) & 0x1F)
+#define _RD ((rawOp >> 11) & 0x1F)
+#define _IMM16 ((signed short)(rawOp & 0xFFFF))
+#define MIPS_REG_SP 29
+#define MIPS_REG_FP 30
+#define MIPS_REG_RA 31
+
+#define INVALIDTARGET 0xFFFFFFFF
+
+namespace MipsStackWalk
+{
+	const int MAX_FUNC_SIZE = 32768 * 4;
+	const size_t MAX_DEPTH = 1024;
+
+	static u32 GuessEntry(DebugInterface* cpu, u32 pc)
+	{
+		FunctionInfo function = cpu->GetSymbolGuardian().FunctionOverlappingAddress(pc);
+		if (!function.address.valid())
+			return INVALIDTARGET;
+
+		return function.address.value;
+	}
+
+	bool IsSWInstr(const R5900::OPCODE& op)
+	{
+		if ((op.flags & IS_MEMORY) && (op.flags & IS_STORE))
+		{
+			switch (op.flags & MEMTYPE_MASK)
+			{
+				case MEMTYPE_WORD:
+				case MEMTYPE_DWORD:
+				case MEMTYPE_QWORD:
+					return true;
+			}
+		}
+
+		return false;
+	}
+
+	bool IsJRInstr(const R5900::OPCODE& op)
+	{
+		if ((op.flags & IS_BRANCH) && (op.flags & BRANCHTYPE_REGISTER))
+		{
+			return true;
+		}
+
+		return false;
+	}
+
+	bool IsAddImmInstr(const R5900::OPCODE& op)
+	{
+		if (op.flags & IS_ALU)
+			return (op.flags & ALUTYPE_MASK) == ALUTYPE_ADDI;
+
+		return false;
+	}
+
+	bool IsMovRegsInstr(const R5900::OPCODE& op, u32 rawOp)
+	{
+		if (op.flags & IS_ALU)
+			return (op.flags & ALUTYPE_MASK) == ALUTYPE_ADDI && (_RS == 0 || _RT == 0);
+
+		return false;
+	}
+
+	bool ScanForAllocaSignature(DebugInterface* cpu, u32 pc)
+	{
+
+		u32 stop = pc - 32 * 4;
+		for (; cpu->isValidAddress(pc) && pc >= stop; pc -= 4)
+		{
+			u32 rawOp = cpu->Read32(pc);
+			const R5900::OPCODE& op = R5900::GetInstruction(rawOp);
+
+			if (IsMovRegsInstr(op, rawOp) && _RD == MIPS_REG_FP && (_RS == MIPS_REG_SP || _RT == MIPS_REG_SP))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool ScanForEntry(DebugInterface* cpu, StackFrame& frame, u32 entry, u32& ra)
+	{
+		const u32 LONGEST_FUNCTION = 1024 * 1024;
+
+		int ra_offset = -1;
+
+		const u32 start = frame.pc - 4;
+		u32 stop = entry;
+
+		if (entry == INVALIDTARGET)
+		{
+			stop = static_cast<u32>(std::max<s64>(0, (s64)start - LONGEST_FUNCTION));
+		}
+
+		for (u32 pc = start; cpu->isValidAddress(pc) && pc >= stop; pc -= 4)
+		{
+			u32 rawOp = cpu->Read32(pc);
+			const R5900::OPCODE& op = R5900::GetInstruction(rawOp);
+
+			if (IsSWInstr(op) && _RT == MIPS_REG_RA && _RS == MIPS_REG_SP)
+			{
+				ra_offset = _IMM16;
+			}
+
+			if (IsJRInstr(op) && _RS == MIPS_REG_RA)
+			{
+				pc = pc + 8;
+
+				frame.entry = pc;
+				frame.stackSize = 0;
+
+				return true;
+			}
+
+			if (IsAddImmInstr(op) && _RT == MIPS_REG_SP && _RS == MIPS_REG_SP)
+			{
+				if (_IMM16 > 0)
+				{
+					continue;
+				}
+				if (ScanForAllocaSignature(cpu, pc))
+				{
+					continue;
+				}
+
+				frame.entry = pc;
+				frame.stackSize = -_IMM16;
+				if (ra_offset != -1 && cpu->isValidAddress(frame.sp + ra_offset))
+				{
+					ra = cpu->Read32(frame.sp + ra_offset);
+				}
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool DetermineFrameInfo(DebugInterface* cpu, StackFrame& frame, u32 possibleEntry, u32 threadEntry, u32& ra)
+	{
+		if (ScanForEntry(cpu, frame, possibleEntry, ra))
+		{
+			return true;
+		}
+		else if (ra != INVALIDTARGET && possibleEntry != INVALIDTARGET)
+		{
+			frame.entry = possibleEntry;
+			frame.stackSize = 0;
+			return true;
+		}
+
+		u32 newPossibleEntry = frame.pc > threadEntry ? threadEntry : frame.pc - MAX_FUNC_SIZE;
+		return ScanForEntry(cpu, frame, newPossibleEntry, ra);
+	}
+
+	std::vector<StackFrame> Walk(DebugInterface* cpu, u32 pc, u32 ra, u32 sp, u32 threadEntry)
+	{
+		std::vector<StackFrame> frames;
+		StackFrame current;
+		current.pc = pc;
+		current.sp = sp;
+		current.entry = INVALIDTARGET;
+		current.stackSize = -1;
+
+		u32 prevEntry = INVALIDTARGET;
+		while (pc != threadEntry)
+		{
+			u32 possibleEntry = GuessEntry(cpu, current.pc);
+			if (DetermineFrameInfo(cpu, current, possibleEntry, threadEntry, ra))
+			{
+				frames.push_back(current);
+				if (current.entry == threadEntry || GuessEntry(cpu, current.entry) == threadEntry)
+				{
+					break;
+				}
+				if (current.entry == prevEntry || frames.size() >= MAX_DEPTH)
+				{
+					break;
+				}
+				prevEntry = current.entry;
+
+				current.pc = ra;
+				current.sp += current.stackSize;
+				ra = INVALIDTARGET;
+				current.entry = INVALIDTARGET;
+				current.stackSize = -1;
+			}
+			else
+			{
+				current.entry = possibleEntry;
+				current.stackSize = 0;
+				frames.push_back(current);
+				break;
+			}
+		}
+
+		return frames;
+	}
+};

@@ -1,0 +1,31 @@
+
+
+#include "core/hle_service_olsc/olsc.h"
+#include "core/hle_service_olsc/olsc_service_for_application.h"
+#include "core/hle_service_olsc/olsc_service_for_system_service.h"
+#include "core/hle_service/server_manager.h"
+#include "core/hle_service/service.h"
+
+namespace Service::OLSC {
+
+class ISProfileBgAgentForSystemProcess final : public ServiceFramework<ISProfileBgAgentForSystemProcess> {
+public:
+    explicit ISProfileBgAgentForSystemProcess(Core::System& system_)
+        : ServiceFramework{system_, "spbg:sp"}
+    {
+        static const FunctionInfo functions[] = {
+            { 100, nullptr, "OpenBgAgentController" },
+        };
+        RegisterHandlers(functions);
+    }
+};
+
+void LoopProcess(Core::System& system) {
+    auto server_manager = std::make_unique<ServerManager>(system);
+    server_manager->RegisterNamedService("olsc:u", std::make_shared<IOlscServiceForApplication>(system));
+    server_manager->RegisterNamedService("olsc:s", std::make_shared<IOlscServiceForSystemService>(system));
+    server_manager->RegisterNamedService("spbg:sp", std::make_shared<ISProfileBgAgentForSystemProcess>(system));
+    ServerManager::RunServer(std::move(server_manager));
+}
+
+}

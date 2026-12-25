@@ -1,0 +1,63 @@
+
+#include "Common.h"
+
+#include "R5900OpcodeTables.h"
+#include "VUmicro.h"
+
+using namespace R5900;
+using namespace R5900::Interpreter;
+#define CP2COND (((VU0.VI[REG_VPU_STAT].US[0] >> 8) & 1))
+
+void VCALLMS()
+{
+	_vu0FinishMicro();
+	vu0ExecMicro(((cpuRegs.code >> 6) & 0x7FFF));
+}
+
+void VCALLMSR()
+{
+	_vu0FinishMicro();
+	vu0ExecMicro(VU0.VI[REG_CMSAR0].US[0]);
+}
+
+void BC2F()
+{
+	if (CP2COND == 0)
+	{
+		Console.WriteLn("VU0 Macro Branch");
+		intDoBranch(_BranchTarget_);
+	}
+}
+void BC2T()
+{
+	if (CP2COND == 1)
+	{
+		Console.WriteLn("VU0 Macro Branch");
+		intDoBranch(_BranchTarget_);
+	}
+}
+
+void BC2FL()
+{
+	if (CP2COND == 0)
+	{
+		Console.WriteLn("VU0 Macro Branch");
+		intDoBranch(_BranchTarget_);
+	}
+	else
+	{
+		cpuRegs.pc += 4;
+	}
+}
+void BC2TL()
+{
+	if (CP2COND == 1)
+	{
+		Console.WriteLn("VU0 Macro Branch");
+		intDoBranch(_BranchTarget_);
+	}
+	else
+	{
+		cpuRegs.pc += 4;
+	}
+}

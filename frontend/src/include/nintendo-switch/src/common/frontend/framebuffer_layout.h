@@ -1,0 +1,39 @@
+
+
+#pragma once
+
+#include "common/common_types.h"
+#include "common/math_util.h"
+
+namespace Settings {
+enum class AspectRatio : u32;
+}
+
+namespace Layout {
+
+namespace MinimumSize {
+constexpr u32 Width = 640;
+constexpr u32 Height = 360;
+}
+
+namespace ScreenUndocked {
+constexpr u32 Width = 1280;
+constexpr u32 Height = 720;
+}
+
+namespace ScreenDocked {
+constexpr u32 Width = 1920;
+constexpr u32 Height = 1080;
+}
+
+struct FramebufferLayout {
+    u32 width{ScreenUndocked::Width};
+    u32 height{ScreenUndocked::Height};
+    Common::Rectangle<u32> screen;
+    bool is_srgb{};
+};
+
+FramebufferLayout DefaultFrameLayout(u32 width, u32 height) noexcept;
+float EmulationAspectRatio(Settings::AspectRatio aspect, float window_aspect_ratio) noexcept;
+
+}

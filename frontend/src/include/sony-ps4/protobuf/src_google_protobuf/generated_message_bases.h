@@ -1,0 +1,55 @@
+
+
+#ifndef GOOGLE_PROTOBUF_GENERATED_MESSAGE_BASES_H__
+#define GOOGLE_PROTOBUF_GENERATED_MESSAGE_BASES_H__
+
+#include <cstddef>
+#include <cstdint>
+
+#include "abseil-cpp_absl/base/attributes.h"
+#include "protobuf/src_google_protobuf/arena.h"
+#include "protobuf/src_google_protobuf/generated_message_util.h"
+#include "protobuf/src_google_protobuf/message.h"
+
+#include "protobuf/src_google_protobuf/port_def.inc"
+
+namespace google {
+namespace protobuf {
+namespace internal {
+
+class PROTOBUF_EXPORT ZeroFieldsBase : public Message {
+ public:
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL { Clear(*this); }
+  size_t ByteSizeLong() const PROTOBUF_FINAL { return ByteSizeLong(*this); }
+  int GetCachedSize() const { return _impl_._cached_size_.Get(); }
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target, io::EpsCopyOutputStream* stream) const PROTOBUF_FINAL {
+    return _InternalSerialize(*this, target, stream);
+  }
+
+ protected:
+  using Message::Message;
+  ~ZeroFieldsBase() PROTOBUF_OVERRIDE;
+
+  static void SharedDtor(MessageLite& msg);
+  static void MergeImpl(MessageLite& to, const MessageLite& from);
+  static void CopyImpl(Message& to, const Message& from);
+  void InternalSwap(ZeroFieldsBase* other);
+  static void Clear(MessageLite& msg);
+  static size_t ByteSizeLong(const MessageLite& base);
+  static ::uint8_t* _InternalSerialize(const MessageLite& msg,
+                                       ::uint8_t* target,
+                                       io::EpsCopyOutputStream* stream);
+
+  struct {
+    internal::CachedSize _cached_size_;
+  } _impl_;
+};
+
+}
+}
+}
+
+#include "protobuf/src_google_protobuf/port_undef.inc"
+
+#endif

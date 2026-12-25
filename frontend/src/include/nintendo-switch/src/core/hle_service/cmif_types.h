@@ -1,0 +1,299 @@
+
+
+#pragma once
+
+#include <memory>
+#include <span>
+
+#include "common/common_types.h"
+
+namespace Service {
+
+template <typename T>
+struct AutoOut {
+    T raw;
+};
+
+template <typename T>
+class Out {
+public:
+    using Type = T;
+
+    Out(const Out& t) : raw(t.raw) {}
+    Out(AutoOut<Type>& t) : raw(&t.raw) {}
+    Out(Type* t) : raw(t) {}
+    Out& operator=(const Out&) = delete;
+
+    Type* Get() const {
+        return raw;
+    }
+
+    Type& operator*() const {
+        return *raw;
+    }
+
+    Type* operator->() const {
+        return raw;
+    }
+
+    operator Type*() const {
+        return raw;
+    }
+
+private:
+    Type* raw;
+};
+
+template <typename T>
+using SharedPointer = std::shared_ptr<T>;
+
+template <typename T>
+using OutInterface = Out<SharedPointer<T>>;
+
+struct ClientProcessId {
+    explicit operator bool() const {
+        return pid != 0;
+    }
+
+    const u64& operator*() const {
+        return pid;
+    }
+
+    u64 pid;
+};
+
+struct ProcessId {
+    explicit ProcessId() : pid() {}
+    explicit ProcessId(u64 p) : pid(p) {}
+    ProcessId(const ClientProcessId& c) : pid(c.pid) {}
+
+    bool operator==(const ProcessId& rhs) const {
+        return pid == rhs.pid;
+    }
+
+    explicit operator bool() const {
+        return pid != 0;
+    }
+
+    const u64& operator*() const {
+        return pid;
+    }
+
+    u64 pid;
+};
+
+using ClientAppletResourceUserId = ClientProcessId;
+using AppletResourceUserId = ProcessId;
+
+template <typename T>
+class InCopyHandle {
+public:
+    using Type = T;
+
+    InCopyHandle(Type* t) : raw(t) {}
+    InCopyHandle() : raw() {}
+    ~InCopyHandle() = default;
+
+    InCopyHandle& operator=(Type* rhs) {
+        raw = rhs;
+        return *this;
+    }
+
+    Type* Get() const {
+        return raw;
+    }
+
+    Type& operator*() const {
+        return *raw;
+    }
+
+    Type* operator->() const {
+        return raw;
+    }
+
+    explicit operator bool() const {
+        return raw != nullptr;
+    }
+
+private:
+    Type* raw;
+};
+
+template <typename T>
+class OutCopyHandle {
+public:
+    using Type = T*;
+
+    OutCopyHandle(const OutCopyHandle& t) : raw(t.raw) {}
+    OutCopyHandle(AutoOut<Type>& t) : raw(&t.raw) {}
+    OutCopyHandle(Type* t) : raw(t) {}
+    OutCopyHandle& operator=(const OutCopyHandle&) = delete;
+
+    Type* Get() const {
+        return raw;
+    }
+
+    Type& operator*() const {
+        return *raw;
+    }
+
+    Type* operator->() const {
+        return raw;
+    }
+
+    operator Type*() const {
+        return raw;
+    }
+
+private:
+    Type* raw;
+};
+
+template <typename T>
+class OutMoveHandle {
+public:
+    using Type = T*;
+
+    OutMoveHandle(const OutMoveHandle& t) : raw(t.raw) {}
+    OutMoveHandle(AutoOut<Type>& t) : raw(&t.raw) {}
+    OutMoveHandle(Type* t) : raw(t) {}
+    OutMoveHandle& operator=(const OutMoveHandle&) = delete;
+
+    Type* Get() const {
+        return raw;
+    }
+
+    Type& operator*() const {
+        return *raw;
+    }
+
+    Type* operator->() const {
+        return raw;
+    }
+
+    operator Type*() const {
+        return raw;
+    }
+
+private:
+    Type* raw;
+};
+
+enum BufferAttr : int {
+    BufferAttr_In = (1U << 0),
+    BufferAttr_Out = (1U << 1),
+    BufferAttr_HipcMapAlias = (1U << 2),
+    BufferAttr_HipcPointer = (1U << 3),
+    BufferAttr_FixedSize = (1U << 4),
+    BufferAttr_HipcAutoSelect = (1U << 5),
+    BufferAttr_HipcMapTransferAllowsNonSecure = (1U << 6),
+    BufferAttr_HipcMapTransferAllowsNonDevice = (1U << 7),
+};
+
+template <typename T, int A>
+struct Buffer : public std::span<T> {
+    static_assert(std::is_trivially_copyable_v<T>, "Buffer type must be trivially copyable");
+    static_assert((A & BufferAttr_FixedSize) == 0, "Buffer attr must not contain FixedSize");
+    static_assert(((A & BufferAttr_In) == 0) ^ ((A & BufferAttr_Out) == 0), "Buffer attr must be In or Out");
+    static constexpr BufferAttr Attr = static_cast<BufferAttr>(A);
+    using Type = T;
+
+    Buffer(const std::span<T>& rhs) : std::span<T>(rhs) {}
+    Buffer() = default;
+
+    Buffer& operator=(const std::span<T>& rhs) {
+        std::span<T>::operator=(rhs);
+        return *this;
+    }
+
+    T& operator*() const {
+        return *this->data();
+    }
+
+    explicit operator bool() const {
+        return this->size() > 0;
+    }
+};
+
+template <int A>
+using InBuffer = Buffer<const u8, BufferAttr_In | A>;
+
+template <typename T, int A>
+using InArray = Buffer<T, BufferAttr_In | A>;
+
+template <int A>
+using OutBuffer = Buffer<u8, BufferAttr_Out | A>;
+
+template <typename T, int A>
+using OutArray = Buffer<T, BufferAttr_Out | A>;
+
+template <typename T, int A>
+class InLargeData {
+public:
+    static_assert(std::is_trivially_copyable_v<T>, "LargeData type must be trivially copyable");
+    static_assert((A & BufferAttr_Out) == 0, "InLargeData attr must not be Out");
+    static constexpr BufferAttr Attr = static_cast<BufferAttr>(A | BufferAttr_In | BufferAttr_FixedSize);
+    using Type = const T;
+
+    InLargeData(Type& t) : raw(&t) {}
+    ~InLargeData() = default;
+
+    InLargeData& operator=(Type* rhs) {
+        raw = rhs;
+        return *this;
+    }
+
+    Type* Get() const {
+        return raw;
+    }
+
+    Type& operator*() const {
+        return *raw;
+    }
+
+    Type* operator->() const {
+        return raw;
+    }
+
+    explicit operator bool() const {
+        return raw != nullptr;
+    }
+
+private:
+    Type* raw;
+};
+
+template <typename T, int A>
+class OutLargeData {
+public:
+    static_assert(std::is_trivially_copyable_v<T>, "LargeData type must be trivially copyable");
+    static_assert((A & BufferAttr_In) == 0, "OutLargeData attr must not be In");
+    static constexpr BufferAttr Attr = static_cast<BufferAttr>(A | BufferAttr_Out | BufferAttr_FixedSize);
+    using Type = T;
+
+    OutLargeData(const OutLargeData& t) : raw(t.raw) {}
+    OutLargeData(Type* t) : raw(t) {}
+    OutLargeData(AutoOut<T>& t) : raw(&t.raw) {}
+    OutLargeData& operator=(const OutLargeData&) = delete;
+
+    Type* Get() const {
+        return raw;
+    }
+
+    Type& operator*() const {
+        return *raw;
+    }
+
+    Type* operator->() const {
+        return raw;
+    }
+
+    operator Type*() const {
+        return raw;
+    }
+
+private:
+    Type* raw;
+};
+
+}

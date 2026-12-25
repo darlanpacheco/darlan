@@ -1,0 +1,47 @@
+#ifndef ABSL_STRINGS_STRIP_H_
+#define ABSL_STRINGS_STRIP_H_
+
+#include <cstddef>
+#include <string>
+
+#include "abseil-cpp_absl/base/attributes.h"
+#include "abseil-cpp_absl/base/macros.h"
+#include "abseil-cpp_absl/base/nullability.h"
+#include "abseil-cpp_absl/strings/ascii.h"
+#include "abseil-cpp_absl/strings/match.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+
+namespace absl {
+ABSL_NAMESPACE_BEGIN
+
+inline constexpr bool ConsumePrefix(absl::string_view* absl_nonnull str,
+                                    absl::string_view expected) {
+  if (!absl::StartsWith(*str, expected)) return false;
+  str->remove_prefix(expected.size());
+  return true;
+}
+inline constexpr bool ConsumeSuffix(absl::string_view* absl_nonnull str,
+                                    absl::string_view expected) {
+  if (!absl::EndsWith(*str, expected)) return false;
+  str->remove_suffix(expected.size());
+  return true;
+}
+
+[[nodiscard]] inline constexpr absl::string_view StripPrefix(
+    absl::string_view str ABSL_ATTRIBUTE_LIFETIME_BOUND,
+    absl::string_view prefix) {
+  if (absl::StartsWith(str, prefix)) str.remove_prefix(prefix.size());
+  return str;
+}
+
+[[nodiscard]] inline constexpr absl::string_view StripSuffix(
+    absl::string_view str ABSL_ATTRIBUTE_LIFETIME_BOUND,
+    absl::string_view suffix) {
+  if (absl::EndsWith(str, suffix)) str.remove_suffix(suffix.size());
+  return str;
+}
+
+ABSL_NAMESPACE_END
+}
+
+#endif

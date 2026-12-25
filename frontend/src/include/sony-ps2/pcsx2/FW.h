@@ -1,0 +1,17 @@
+
+#pragma once
+
+#include "common/Pcsx2Defs.h"
+
+extern s8* fwregs;
+#define fwRs32(mem) (*(s32*)&fwregs[(mem)&0xffff])
+#define fwRu32(mem) (*(u32*)&fwregs[(mem)&0xffff])
+
+#define PHYACC fwRu32(0x8414)
+
+s32 FWopen();
+void FWclose();
+void PHYWrite();
+void PHYRead();
+u32 FWread32(u32 addr);
+void FWwrite32(u32 addr, u32 value);

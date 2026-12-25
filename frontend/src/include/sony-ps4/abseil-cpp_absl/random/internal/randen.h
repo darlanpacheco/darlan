@@ -1,0 +1,65 @@
+
+#ifndef ABSL_RANDOM_INTERNAL_RANDEN_H_
+#define ABSL_RANDOM_INTERNAL_RANDEN_H_
+
+#include <cstddef>
+
+#include "abseil-cpp_absl/random/internal/platform.h"
+#include "abseil-cpp_absl/random/internal/randen_hwaes.h"
+#include "abseil-cpp_absl/random/internal/randen_slow.h"
+#include "abseil-cpp_absl/random/internal/randen_traits.h"
+
+namespace absl {
+ABSL_NAMESPACE_BEGIN
+namespace random_internal {
+
+class Randen {
+ public:
+  static constexpr size_t kStateBytes = RandenTraits::kStateBytes;
+  static constexpr size_t kCapacityBytes = RandenTraits::kCapacityBytes;
+  static constexpr size_t kSeedBytes = RandenTraits::kSeedBytes;
+
+  ~Randen() = default;
+
+  Randen();
+
+  inline void Generate(void* state) const {
+#if ABSL_RANDOM_INTERNAL_AES_DISPATCH
+    if (has_crypto_) {
+      RandenHwAes::Generate(keys_, state);
+    } else {
+      RandenSlow::Generate(keys_, state);
+    }
+#elif ABSL_HAVE_ACCELERATED_AES
+    RandenHwAes::Generate(keys_, state);
+#else
+    RandenSlow::Generate(keys_, state);
+#endif
+  }
+
+  inline void Absorb(const void* seed, void* state) const {
+#if ABSL_RANDOM_INTERNAL_AES_DISPATCH
+    if (has_crypto_) {
+      RandenHwAes::Absorb(seed, state);
+    } else {
+      RandenSlow::Absorb(seed, state);
+    }
+#elif ABSL_HAVE_ACCELERATED_AES
+    RandenHwAes::Absorb(seed, state);
+#else
+    RandenSlow::Absorb(seed, state);
+#endif
+  }
+
+ private:
+  const void* keys_;
+#if ABSL_RANDOM_INTERNAL_AES_DISPATCH
+  bool has_crypto_;
+#endif
+};
+
+}
+ABSL_NAMESPACE_END
+}
+
+#endif

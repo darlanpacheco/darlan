@@ -1,0 +1,22 @@
+
+#ifndef ABSL_LOG_INTERNAL_FLAGS_H_
+#define ABSL_LOG_INTERNAL_FLAGS_H_
+
+#include <string>
+
+#include "abseil-cpp_absl/flags/declare.h"
+
+
+ABSL_DECLARE_FLAG(int, stderrthreshold);
+
+ABSL_DECLARE_FLAG(int, minloglevel);
+
+ABSL_DECLARE_FLAG(std::string, log_backtrace_at);
+
+ABSL_DECLARE_FLAG(bool, log_prefix);
+
+ABSL_DECLARE_FLAG(int, v);
+
+ABSL_DECLARE_FLAG(std::string, vmodule);
+
+#endif

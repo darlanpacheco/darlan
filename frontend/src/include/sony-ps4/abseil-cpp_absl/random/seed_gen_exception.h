@@ -1,0 +1,27 @@
+
+#ifndef ABSL_RANDOM_SEED_GEN_EXCEPTION_H_
+#define ABSL_RANDOM_SEED_GEN_EXCEPTION_H_
+
+#include <exception>
+
+#include "abseil-cpp_absl/base/config.h"
+
+namespace absl {
+ABSL_NAMESPACE_BEGIN
+
+class SeedGenException : public std::exception {
+ public:
+  SeedGenException() = default;
+  ~SeedGenException() override;
+  const char* what() const noexcept override;
+};
+
+namespace random_internal {
+
+[[noreturn]] void ThrowSeedGenException();
+
+}
+ABSL_NAMESPACE_END
+}
+
+#endif

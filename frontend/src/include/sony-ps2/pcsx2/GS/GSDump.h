@@ -1,0 +1,62 @@
+
+#pragma once
+
+#include "SaveState.h"
+#include "GS/GSRegs.h"
+#include "GS/SW/GSVertexSW.h"
+
+
+#pragma pack(push, 4)
+struct GSDumpHeader
+{
+	u32 state_version;
+	u32 state_size;
+	u32 serial_offset;
+	u32 serial_size;
+	u32 crc;
+	u32 screenshot_width;
+	u32 screenshot_height;
+	u32 screenshot_offset;
+	u32 screenshot_size;
+};
+#pragma pack(pop)
+
+class GSDumpBase
+{
+	FILE* m_gs;
+	std::string m_filename;
+	int m_frames;
+	int m_extra_frames;
+
+protected:
+	void AddHeader(const std::string& serial, u32 crc,
+		u32 screenshot_width, u32 screenshot_height, const u32* screenshot_pixels,
+		const freezeData& fd, const GSPrivRegSet* regs);
+	void Write(const void* data, size_t size);
+
+	virtual void AppendRawData(const void* data, size_t size) = 0;
+	virtual void AppendRawData(u8 c) = 0;
+
+public:
+	GSDumpBase(std::string fn);
+	virtual ~GSDumpBase();
+
+	__fi const std::string& GetPath() const { return m_filename; }
+
+	void ReadFIFO(u32 size);
+	void Transfer(int index, const u8* mem, size_t size);
+	bool VSync(int field, bool last, const GSPrivRegSet* regs);
+
+	static std::unique_ptr<GSDumpBase> CreateUncompressedDump(
+		const std::string& fn, const std::string& serial, u32 crc,
+		u32 screenshot_width, u32 screenshot_height, const u32* screenshot_pixels,
+		const freezeData& fd, const GSPrivRegSet* regs);
+	static std::unique_ptr<GSDumpBase> CreateXzDump(
+		const std::string& fn, const std::string& serial, u32 crc,
+		u32 screenshot_width, u32 screenshot_height, const u32* screenshot_pixels,
+		const freezeData& fd, const GSPrivRegSet* regs);
+	static std::unique_ptr<GSDumpBase> CreateZstDump(
+		const std::string& fn, const std::string& serial, u32 crc,
+		u32 screenshot_width, u32 screenshot_height, const u32* screenshot_pixels,
+		const freezeData& fd, const GSPrivRegSet* regs);
+};

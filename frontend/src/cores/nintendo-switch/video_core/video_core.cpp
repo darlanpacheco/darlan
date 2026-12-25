@@ -1,0 +1,54 @@
+
+
+#include <memory>
+
+#include "common/logging.h"
+#include "common/settings.h"
+#include "common/frontend/emu_window.h"
+#include "common/frontend/graphics_context.h"
+#include "video_core/host.h"
+#include "video_core/host1x/gpu_device_memory_manager.h"
+#include "video_core/host1x/host1x.h"
+#include "video_core/renderer_base.h"
+#include "video_core/renderer_null/renderer_null.h"
+#include "video_core/renderer_vulkan/renderer_vulkan.h"
+#include "video_core/video_core.h"
+
+namespace {
+
+std::unique_ptr<VideoCore::RendererBase> CreateRenderer(VideoCore::Host& system, Core::Frontend::EmuWindow& emu_window, Tegra::GPU& gpu, std::unique_ptr<Core::Frontend::GraphicsContext> context) {
+    [[maybe_unused]] auto& device_memory = system.Host1x().MemoryManager();
+    switch (Settings::values.renderer_backend.GetValue()) {
+    case Settings::RendererBackend::Vulkan:
+        return std::make_unique<Vulkan::RendererVulkan>(emu_window, device_memory, gpu, std::move(context));
+    case Settings::RendererBackend::Null:
+        return std::make_unique<Null::RendererNull>(emu_window, gpu, std::move(context));
+    default:
+        return nullptr;
+    }
+}
+
+}
+
+namespace VideoCore {
+
+void CreateGPU(std::optional<Tegra::GPU>& gpu, Core::Frontend::EmuWindow& emu_window, VideoCore::Host& system) {
+    Settings::UpdateRescalingInfo();
+
+    const auto nvdec_value = Settings::values.nvdec_emulation.GetValue();
+    const bool use_nvdec = nvdec_value != Settings::NvdecEmulation::Off;
+    const bool use_async = Settings::values.use_asynchronous_gpu_emulation.GetValue();
+    gpu.emplace(system, use_async, use_nvdec);
+    auto context = emu_window.CreateSharedContext();
+    auto scope = context->Acquire();
+    try {
+        auto renderer = CreateRenderer(system, emu_window, *gpu, std::move(context));
+        gpu->BindRenderer(std::move(renderer));
+    } catch (const std::runtime_error& exception) {
+        scope.Cancel();
+        LOG_ERROR(HW_GPU, "Failed to initialize GPU: {}", exception.what());
+        gpu.reset();
+    }
+}
+
+}

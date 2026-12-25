@@ -1,0 +1,733 @@
+ 
+
+#include "USB/qemu-usb/hid.h"
+#include "USB/qemu-usb/input-keymap.h"
+
+#include <algorithm>
+#include <cassert>
+#include <cstdlib>
+#include <cstring>
+
+#define HID_USAGE_ERROR_ROLLOVER 0x01
+#define HID_USAGE_POSTFAIL 0x02
+#define HID_USAGE_ERROR_UNDEFINED 0x03
+
+static const uint8_t hid_usage_keys[0x100] = {
+	0x00,
+	0x29,
+	0x1e,
+	0x1f,
+	0x20,
+	0x21,
+	0x22,
+	0x23,
+	0x24,
+	0x25,
+	0x26,
+	0x27,
+	0x2d,
+	0x2e,
+	0x2a,
+	0x2b,
+	0x14,
+	0x1a,
+	0x08,
+	0x15,
+	0x17,
+	0x1c,
+	0x18,
+	0x0c,
+	0x12,
+	0x13,
+	0x2f,
+	0x30,
+	0x28,
+	0xe0,
+	0x04,
+	0x16,
+	0x07,
+	0x09,
+	0x0a,
+	0x0b,
+	0x0d,
+	0x0e,
+	0x0f,
+	0x33,
+	0x34,
+	0x35,
+	0xe1,
+	0x31,
+	0x1d,
+	0x1b,
+	0x06,
+	0x19,
+	0x05,
+	0x11,
+	0x10,
+	0x36,
+	0x37,
+	0x38,
+	0xe5,
+	0x55,
+	0xe2,
+	0x2c,
+	0x39,
+	0x3a,
+	0x3b,
+	0x3c,
+	0x3d,
+	0x3e,
+	0x3f,
+	0x40,
+	0x41,
+	0x42,
+	0x43,
+	0x53,
+	0x47,
+	0x5f,
+	0x60,
+	0x61,
+	0x56,
+	0x5c,
+	0x5d,
+	0x5e,
+	0x57,
+	0x59,
+	0x5a,
+	0x5b,
+	0x62,
+	0x63,
+	0x46,
+	0x00,
+	0x64,
+	0x44,
+	0x45,
+	0x68,
+	0x69,
+	0x6a,
+	0x6b,
+	0x6c,
+	0x6d,
+	0x6e,
+	0xe8,
+	0xe9,
+	0x71,
+	0x72,
+	0x73,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x85,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0xe3,
+	0xe7,
+	0x65,
+
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x58,
+	0xe4,
+	0x00,
+	0x00,
+	0x7f,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x81,
+	0x00,
+	0x80,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x54,
+	0x00,
+	0x46,
+	0xe6,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x48,
+	0x48,
+	0x4a,
+	0x52,
+	0x4b,
+	0x00,
+	0x50,
+	0x00,
+	0x4f,
+	0x00,
+	0x4d,
+	0x51,
+	0x4e,
+	0x49,
+	0x4c,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0xe3,
+	0xe7,
+	0x65,
+	0x66,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+	0x00,
+};
+
+bool hid_has_events(HIDState* hs)
+{
+	return hs->n > 0;
+}
+
+void hid_set_next_idle(HIDState* hs)
+{
+}
+
+static void hid_pointer_event(HIDState* hs, InputEvent* evt)
+{
+	static const int bmap[INPUT_BUTTON__MAX] = {
+		0x01,
+		0x04,
+		0x02,
+		0, 0, 0, 0};
+	HIDPointerEvent* e;
+	InputMoveEvent* move;
+	InputBtnEvent* btn;
+
+	assert(hs->n < QUEUE_LENGTH);
+	e = &hs->ptr.queue[(hs->head + hs->n) & QUEUE_MASK];
+
+	switch (evt->type)
+	{
+		case INPUT_EVENT_KIND_REL:
+			move = &evt->u.rel;
+			if (move->axis == INPUT_AXIS_X)
+			{
+				e->xdx += move->value;
+			}
+			else if (move->axis == INPUT_AXIS_Y)
+			{
+				e->ydy += move->value;
+			}
+			break;
+
+		case INPUT_EVENT_KIND_ABS:
+			move = &evt->u.abs;
+			if (move->axis == INPUT_AXIS_X)
+			{
+				e->xdx = move->value;
+			}
+			else if (move->axis == INPUT_AXIS_Y)
+			{
+				e->ydy = move->value;
+			}
+			break;
+
+		case INPUT_EVENT_KIND_BTN:
+			btn = &evt->u.btn;
+			if (btn->down)
+			{
+				e->buttons_state |= bmap[btn->button];
+				if (btn->button == INPUT_BUTTON_WHEEL_UP)
+				{
+					e->dz--;
+				}
+				else if (btn->button == INPUT_BUTTON_WHEEL_DOWN)
+				{
+					e->dz++;
+				}
+			}
+			else
+			{
+				e->buttons_state &= ~bmap[btn->button];
+			}
+			break;
+
+		default:
+			break;
+	}
+}
+
+static void hid_pointer_sync(HIDState* hs)
+{
+	HIDPointerEvent *prev, *curr, *next;
+	bool event_compression = false;
+
+	if (hs->n == QUEUE_LENGTH - 1)
+	{
+		return;
+	}
+
+	prev = &hs->ptr.queue[(hs->head + hs->n - 1) & QUEUE_MASK];
+	curr = &hs->ptr.queue[(hs->head + hs->n) & QUEUE_MASK];
+	next = &hs->ptr.queue[(hs->head + hs->n + 1) & QUEUE_MASK];
+
+	if (hs->n > 0)
+	{
+		if (curr->buttons_state == prev->buttons_state)
+		{
+			event_compression = true;
+		}
+	}
+
+	if (event_compression)
+	{
+		if (hs->kind == HID_MOUSE)
+		{
+			prev->xdx += curr->xdx;
+			curr->xdx = 0;
+			prev->ydy += curr->ydy;
+			curr->ydy = 0;
+		}
+		else
+		{
+			prev->xdx = curr->xdx;
+			prev->ydy = curr->ydy;
+		}
+		prev->dz += curr->dz;
+		curr->dz = 0;
+	}
+	else
+	{
+		if (hs->kind == HID_MOUSE)
+		{
+			next->xdx = 0;
+			next->ydy = 0;
+		}
+		else
+		{
+			next->xdx = curr->xdx;
+			next->ydy = curr->ydy;
+		}
+		next->dz = 0;
+		next->buttons_state = curr->buttons_state;
+		hs->n++;
+		hs->event(hs);
+	}
+}
+
+static void hid_keyboard_event(HIDState* hs, InputEvent* evt)
+{
+	int scancodes[3];
+	InputKeyEvent* key = &evt->u.key;
+	const int count = qemu_input_key_value_to_scancode(&key->key,
+											 key->down,
+											 scancodes);
+	if (hs->n + count > QUEUE_LENGTH)
+	{
+		return;
+	}
+	for (int i = 0; i < count; i++)
+	{
+		const int slot = (hs->head + hs->n) & QUEUE_MASK;
+		hs->n++;
+		hs->kbd.keycodes[slot] = scancodes[i];
+	}
+	hs->event(hs);
+}
+
+static void hid_keyboard_process_keycode(HIDState* hs)
+{
+	uint8_t hid_code, index, key;
+	int i, keycode, slot;
+
+	if (hs->n == 0)
+	{
+		return;
+	}
+	slot = hs->head & QUEUE_MASK;
+	QUEUE_INCR(hs->head);
+	hs->n--;
+	keycode = hs->kbd.keycodes[slot];
+
+	if (!hs->n)
+	{
+	}
+
+	key = keycode & 0x7f;
+	index = key | ((hs->kbd.modifiers & (1 << 8)) >> 1);
+	hid_code = hid_usage_keys[index];
+	hs->kbd.modifiers &= ~(1 << 8);
+
+	switch (hid_code)
+	{
+		case 0x00:
+			return;
+
+		case 0xe0:
+			assert(key == 0x1d);
+			if (hs->kbd.modifiers & (1 << 9))
+			{
+				hs->kbd.modifiers ^= (1 << 8) | (1 << 9);
+				return;
+			}
+			[[fallthrough]];
+		case 0xe1:
+		case 0xe2:
+		case 0xe3:
+		case 0xe4:
+		case 0xe5:
+		case 0xe6:
+		case 0xe7:
+			if (keycode & (1 << 7))
+			{
+				hs->kbd.modifiers &= ~(1 << (hid_code & 0x0f));
+				return;
+			}
+		case 0xe8:
+		case 0xe9:
+			hs->kbd.modifiers |= 1 << (hid_code & 0x0f);
+			return;
+
+		case 0xea:
+		case 0xeb:
+		case 0xec:
+		case 0xed:
+		case 0xee:
+		case 0xef:
+#ifdef _DEBUG
+			abort();
+#endif
+		default:
+			break;
+	}
+
+	if (keycode & (1 << 7))
+	{
+		for (i = hs->kbd.keys - 1; i >= 0; i--)
+		{
+			if (hs->kbd.key[i] == hid_code)
+			{
+				hs->kbd.key[i] = hs->kbd.key[--hs->kbd.keys];
+				hs->kbd.key[hs->kbd.keys] = 0x00;
+				break;
+			}
+		}
+		if (i < 0)
+		{
+			return;
+		}
+	}
+	else
+	{
+		for (i = hs->kbd.keys - 1; i >= 0; i--)
+		{
+			if (hs->kbd.key[i] == hid_code)
+			{
+				break;
+			}
+		}
+		if (i < 0)
+		{
+			if (hs->kbd.keys < (int32_t)sizeof(hs->kbd.key))
+			{
+				hs->kbd.key[hs->kbd.keys++] = hid_code;
+			}
+		}
+		else
+		{
+			return;
+		}
+	}
+}
+
+static inline int int_clamp(int val, int vmin, int vmax)
+{
+	if (val < vmin)
+	{
+		return vmin;
+	}
+	else if (val > vmax)
+	{
+		return vmax;
+	}
+	else
+	{
+		return val;
+	}
+}
+
+void hid_pointer_activate(HIDState* hs)
+{
+	if (!hs->ptr.mouse_grabbed)
+	{
+		hs->ptr.mouse_grabbed = 1;
+	}
+}
+
+int hid_pointer_poll(HIDState* hs, uint8_t* buf, int len)
+{
+	int dx, dy, dz, l;
+	int index;
+	HIDPointerEvent* e;
+
+	hid_pointer_activate(hs);
+
+	index = (hs->n ? hs->head : hs->head - 1);
+	e = &hs->ptr.queue[index & QUEUE_MASK];
+
+	if (hs->kind == HID_MOUSE)
+	{
+		dx = int_clamp(e->xdx, -127, 127);
+		dy = int_clamp(e->ydy, -127, 127);
+		e->xdx -= dx;
+		e->ydy -= dy;
+	}
+	else
+	{
+		dx = e->xdx;
+		dy = e->ydy;
+	}
+	dz = int_clamp(e->dz, -127, 127);
+	e->dz -= dz;
+
+	if (hs->n &&
+		!e->dz &&
+		(hs->kind == HID_TABLET || (!e->xdx && !e->ydy)))
+	{
+		QUEUE_INCR(hs->head);
+		hs->n--;
+	}
+
+	dz = 0 - dz;
+	l = 0;
+	switch (hs->kind)
+	{
+		case HID_MOUSE:
+			if (len > l)
+			{
+				buf[l++] = e->buttons_state;
+			}
+			if (len > l)
+			{
+				buf[l++] = dx;
+			}
+			if (len > l)
+			{
+				buf[l++] = dy;
+			}
+			if (len > l)
+			{
+				buf[l++] = dz;
+			}
+			break;
+
+		case HID_TABLET:
+			if (len > l)
+			{
+				buf[l++] = e->buttons_state;
+			}
+			if (len > l)
+			{
+				buf[l++] = dx & 0xff;
+			}
+			if (len > l)
+			{
+				buf[l++] = dx >> 8;
+			}
+			if (len > l)
+			{
+				buf[l++] = dy & 0xff;
+			}
+			if (len > l)
+			{
+				buf[l++] = dy >> 8;
+			}
+			if (len > l)
+			{
+				buf[l++] = dz;
+			}
+			break;
+
+		default:
+			abort();
+	}
+
+	return l;
+}
+
+int hid_keyboard_poll(HIDState* hs, uint8_t* buf, int len)
+{
+	if (len < 2)
+	{
+		return 0;
+	}
+
+	hid_keyboard_process_keycode(hs);
+
+	buf[0] = hs->kbd.modifiers & 0xff;
+	buf[1] = 0;
+	if (hs->kbd.keys > 6)
+	{
+		memset(buf + 2, HID_USAGE_ERROR_ROLLOVER, std::min(8, len) - 2);
+	}
+	else
+	{
+		memcpy(buf + 2, hs->kbd.key, std::min(8, len) - 2);
+	}
+
+	return std::min(8, len);
+}
+
+int hid_keyboard_write(HIDState* hs, uint8_t* buf, int len)
+{
+#if 0
+	if (len > 0)
+	{
+		int ledstate = 0;
+		hs->kbd.leds = buf[0];
+		if (hs->kbd.leds & 0x04)
+		{
+			ledstate |= QEMU_SCROLL_LOCK_LED;
+		}
+		if (hs->kbd.leds & 0x01)
+		{
+			ledstate |= QEMU_NUM_LOCK_LED;
+		}
+		if (hs->kbd.leds & 0x02)
+		{
+			ledstate |= QEMU_CAPS_LOCK_LED;
+		}
+	}
+#endif
+	return 0;
+}
+
+void hid_reset(HIDState* hs)
+{
+	switch (hs->kind)
+	{
+		case HID_KEYBOARD:
+			memset(hs->kbd.keycodes, 0, sizeof(hs->kbd.keycodes));
+			memset(hs->kbd.key, 0, sizeof(hs->kbd.key));
+			hs->kbd.keys = 0;
+			hs->kbd.modifiers = 0;
+			break;
+		case HID_MOUSE:
+		case HID_TABLET:
+			memset(hs->ptr.queue, 0, sizeof(hs->ptr.queue));
+			break;
+	}
+	hs->head = 0;
+	hs->n = 0;
+	hs->protocol = 1;
+	hs->idle = 0;
+}
+
+void hid_free(HIDState* hs)
+{
+}
+
+void hid_init(HIDState* hs, int kind, HIDEventFunc event)
+{
+	hs->kind = kind;
+	hs->event = event;
+
+	if (hs->kind == HID_KEYBOARD)
+	{
+		hs->kbd.eh_entry = hid_keyboard_event;
+	}
+	else if (hs->kind == HID_MOUSE || hs->kind == HID_TABLET)
+	{
+		hs->ptr.eh_entry = hid_pointer_event;
+		hs->ptr.eh_sync = hid_pointer_sync;
+	}
+}

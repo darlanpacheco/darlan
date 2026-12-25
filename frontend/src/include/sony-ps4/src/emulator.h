@@ -1,0 +1,50 @@
+
+#pragma once
+
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <thread>
+
+#include "common/singleton.h"
+#include "core/kernel/dynlib.h"
+#include "input/controller.h"
+#include "window.h"
+
+namespace Core {
+
+struct ExecveImage;
+struct Proc;
+
+class Emulator {
+public:
+    Emulator();
+    ~Emulator();
+
+    void Run(std::filesystem::path file, std::vector<std::string> args = {},
+             std::optional<std::filesystem::path> game_folder = {},
+             std::vector<std::pair<std::filesystem::path, std::string>> mounts = {},
+             std::vector<std::string> const& env_vars = {}, bool append_log = false);
+    void UpdatePlayTime(const std::string_view serial);
+    void Shutdown();
+
+    void Restart(std::filesystem::path eboot_path, const std::vector<std::string>& guest_args = {});
+
+    [[noreturn]] void Relaunch(std::vector<std::string> args);
+
+    const char* executableName;
+    bool waitForDebuggerBeforeRun{false};
+
+private:
+    void LoadSystemModules(const std::string& game_serial);
+    void PrepareGuestProcess(Proc& process, const ExecveImage& image, const std::string& title_id,
+                             const std::string& title);
+
+    Core::MemoryManager* memory;
+    Input::GameControllers* controllers;
+    std::unique_ptr<Frontend::Window> window;
+    std::chrono::steady_clock::time_point start_time;
+    std::jthread play_time_thread;
+};
+
+}

@@ -1,0 +1,94 @@
+
+
+#pragma once
+
+#include <array>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "common/common_funcs.h"
+#include "common/common_types.h"
+#include "common/swap.h"
+#include "core/crypto/key_manager.h"
+#include "core/file_sys_vfs/vfs.h"
+
+namespace Loader {
+enum class ResultStatus : u16;
+}
+
+namespace FileSys {
+
+class NcaReader;
+
+enum class NCAContentType : u8 {
+    Program = 0,
+
+    Meta = 1,
+
+    Control = 2,
+
+    Manual = 3,
+
+    Data = 4,
+
+    PublicData = 5,
+};
+
+using RightsId = std::array<u8, 0x10>;
+
+inline bool IsDirectoryExeFS(const VirtualDir& pfs) {
+    return pfs->GetFile("main") != nullptr && pfs->GetFile("main.npdm") != nullptr;
+}
+
+inline bool IsDirectoryLogoPartition(const VirtualDir& pfs) {
+    return pfs->GetFile("NintendoLogo.png") != nullptr &&
+           pfs->GetFile("StartupMovie.gif") != nullptr;
+}
+
+class NCA : public ReadOnlyVfsDirectory {
+public:
+    explicit NCA(VirtualFile file, const NCA* base_nca = nullptr, bool allow_missing_base = false);
+    ~NCA() override;
+
+    Loader::ResultStatus GetStatus() const;
+
+    std::vector<VirtualFile> GetFiles() const override;
+    std::vector<VirtualDir> GetSubdirectories() const override;
+    std::string GetName() const override;
+    VirtualDir GetParentDirectory() const override;
+
+    NCAContentType GetType() const;
+    u64 GetTitleId() const;
+    RightsId GetRightsId() const;
+    u32 GetSDKVersion() const;
+    u8 GetKeyGeneration() const;
+    bool IsUpdate() const;
+
+    VirtualFile GetRomFS() const;
+    VirtualDir GetExeFS() const;
+
+    VirtualFile GetBaseFile() const;
+
+    VirtualDir GetLogoPartition() const;
+
+private:
+    std::vector<VirtualDir> dirs;
+    std::vector<VirtualFile> files;
+
+    VirtualFile romfs = nullptr;
+    VirtualDir exefs = nullptr;
+    VirtualDir logo = nullptr;
+    VirtualFile file;
+
+    Loader::ResultStatus status{};
+
+    bool encrypted = false;
+    bool is_update = false;
+
+    Core::Crypto::KeyManager& keys;
+    std::shared_ptr<NcaReader> reader;
+};
+
+}

@@ -1,0 +1,37 @@
+## Core
+`microsoft-360`: Xbox 360 (Xenia). The core folder is `src/cores/microsoft-360`.
+
+## State (2026-12-16)
+Source: Xenia Edge (`xenia-edge/`, untracked, only used to build and to take compile commands), imported with `port_sources.py` into `src/cores/microsoft-360` (`sources.zon` from the CMake compile commands, headers in `src/include/microsoft-360`, libraries in `src/libs/microsoft-360`). `microsoft-360.so` is 37 MB (ReleaseFast); a full build takes 13 min, an edit of one file under 1 min. Needs `/usr/lib/llvm22/bin` first in PATH, and a blank line added to `builders/build_desktop.zig` after every `sources.zon` edit.
+
+What works: Dark Souls boots, shows the autosave notice, and with Start/A reaches Create Character (tested headless with the hooks below, 60 core runs/s, `run` about 5 ms). Audio (a sink read by `core_get_audio`) and input (pad mask, right stick, keybinds) exist, and neither was heard or pressed by a person yet, only by the test hooks. The other games (Dark Souls II, GTA IV, SF IV, Elder Scrolls IV and V in `roms/microsoft-360`) are not tested.
+
+Cleanup done: the 360 files no source includes were deleted; the UI data (ImGui fonts, window icon, locale) was cut to one byte each; capstone was cut (only `DumpMachineCode` used it). The folder went from 146 MB to 114 MB.
+
+Layout (done 2026-12-24): the core folder holds only code, with `cpu/x86_64` (the x64 backend) and `platforms/linux` (the `*_posix.cc` and `system_gnulinux.cc` files); headers are in `src/include/microsoft-360`, third party sources in `src/libs/microsoft-360`. In `sources.zon` the two folders are `-I`, never `-isystem`: with `-isystem` the system `glslang` headers win over ours. `checker.py -c microsoft-360` lists only the libraries that also exist elsewhere. Dark Souls reaches the autosave notice with the new layout; the other games were not run.
+
+Next, in this order:
+1. Generated shader bytecode as GLSL in `shaders/`, and one copy of the libraries that also exist elsewhere.
+2. Cuts that change behavior and need a decision (the kernel calls them): network (`asio`, `libjuice`, `miniupnp`, `mbedtls`, `secp256k1`, `xenia/net`, about 13 MB; answer "offline" in `xam_net`, `xsession`, `xam_live`), ImGui and the UI dialogs (`imgui`, `imgui_*dialog`, `profile_dialogs`), `microprofile`, `tomlplusplus`.
+3. Video: `CaptureGuestOutput` is a CPU readback; replace it with `core_set_vulkan` and `core_get_vulkan_frame` on the frontend's device.
+4. Saves: written, not built or tested (see "Save" below).
+5. Dialogs without a window: check the message box, device selector and achievements; the character name is always "Player" (a text input from the frontend is needed).
+6. Review table of features, the license (`src/licenses`, Xenia is BSD), performance table (`core_perf.py`), the games above.
+
+## Audio and input (glue.cc)
+- Audio: `HostAudioSystem`/`HostAudioDriver` replace the nop driver. Each guest frame (6 channels, big-endian, one after the other) is downmixed to stereo (front 1.0, center and surround 0.707, LFE 0.5), resampled to 48000 Hz if the client uses another rate, and mixed with the other clients (SF IV registers two) in one float timeline of at most 200 ms. `core_get_audio` hands out, as s16, what every client has written; a client more than 1024 frames behind is not waited for. The semaphore is released at once; the pace comes from the audio worker's own clock. Checked by the owner in SF IV on 2026-12-24.
+- Input: `HostInputDriver` has up to 4 pads, connected by `core_set_players`, each with a signed in profile ("Player", "Player 2"...), fed by the Core API mask (`core_set_input`, right stick by `core_set_stick_right`). Triggers are digital (L2/R2 = 255). Rumble is ignored. Keybinds: `core_get_keybinds` with the Xbox names (A B X Y BACK START D-pad LB RB LT RT L-STICK R-STICK). `GetKeystroke` (`XamInputGetKeystrokeEx`, which SF IV imports) is the one of `sdl_input_driver.cc`: key down, key up and repeat (400 ms, then every 100 ms), with the triggers and sticks as keys. Not ported: `DiscardKeystrokes` (the core draws no UI). A `keybinds/microsoft-360.ini` written before the core exported `core_get_keybinds` swaps A with B and X with Y: delete it and the frontend writes a new one.
+
+## Headless dialogs and test hooks
+- The core has no window and no ImGui drawer, so every XAM dialog that needs them used to crash the guest thread (read at +0x8). Dark Souls after the autosave notice calls `XamShowSigninUI`, and the screen stayed black for ever. Now: `glue.cc` creates a profile "Player" (default XUID, autologin) when none exists and logs it in before the launch; `XamShowSigninUI` without a drawer logs the first profile in and returns success; `xeXamShowDialog` returns false without a display window (the title gets a failure and no crash); `XamShowKeyboardUI` without a drawer returns the default text (the gamertag), so a character is called "Player". Other dialogs (message box, device selector, achievements) still have to be checked one by one.
+- The log of the emulator is `~/.config/frontend/cache/microsoft-360/xenia.log`; `XENIA_LOG_LEVEL` is 0 error to 3 debug (default 2).
+- `XENIA_TEST_PRESS=<frame>` presses A and Start for 20 frames every 240 frames after that frame, and `XENIA_TEST_DUMP=<prefix>` writes `<prefix><frame>.ppm` every 300 frames. They make a headless run possible; Dark Souls reaches Create Character and the hair menu at 5 minutes.
+
+## Files and input
+- Save (`xenia_core/save.cc`, not built or tested): the `.save` is a `.tar` of the running title's saved games
+  (`content/<xuid>/<title>/00000001` and its `Headers`), its profile settings (`<title>.gpd`) and the `Account` of those
+  profiles. It is checked every 2 seconds. It is restored before the
+  emulator starts, only when the game has no saved games on disk: nothing on disk is deleted or overwritten. DLC and title updates are not in it.
+- System file: none asked.
+- Cache: `~/.config/frontend/cache/microsoft-360` (profile, content, `cache_host`, `xenia.log`).
+- Buttons (`core_get_keybinds`): A B X Y, BACK, START, UP DOWN LEFT RIGHT, LB RB, LT RT (digital), L-STICK R-STICK; left stick analog, right stick by `core_set_stick_right`. Defaults are the ones of `BINDS.md` (A is Z / pad A, B is X / pad B, X is A / pad X, Y is S / pad Y).

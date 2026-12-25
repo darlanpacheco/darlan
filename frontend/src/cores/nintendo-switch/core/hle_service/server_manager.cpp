@@ -1,0 +1,380 @@
+
+
+#include "common/scope_exit.h"
+
+#include "core/core.h"
+#include "core/hle_kernel/k_client_port.h"
+#include "core/hle_kernel/k_client_session.h"
+#include "core/hle_kernel/k_event.h"
+#include "core/hle_kernel/k_object_name.h"
+#include "core/hle_kernel/k_port.h"
+#include "core/hle_kernel/k_server_port.h"
+#include "core/hle_kernel/k_server_session.h"
+#include "core/hle_kernel/k_synchronization_object.h"
+#include "core/hle_kernel/svc_results.h"
+#include "core/hle_service/hle_ipc.h"
+#include "core/hle_service/ipc_helpers.h"
+#include "core/hle_service/server_manager.h"
+#include "core/hle_service_sm/sm.h"
+
+namespace Service {
+
+enum class UserDataTag {
+    Port,
+    Session,
+    DeferEvent,
+};
+
+class Port : public MultiWaitHolder, public Common::IntrusiveListBaseNode<Port> {
+public:
+    explicit Port(Kernel::KernelCore& kernel, Kernel::KServerPort* server_port, SessionRequestHandlerFactory&& handler_factory)
+        : MultiWaitHolder(server_port), m_handler_factory(std::move(handler_factory))
+        , m_kernel{kernel}
+    {
+        this->SetUserData(static_cast<uintptr_t>(UserDataTag::Port));
+    }
+
+    ~Port() {
+        this->GetNativeHandle()->Close(m_kernel);
+    }
+
+    SessionRequestHandlerPtr CreateHandler() {
+        return m_handler_factory();
+    }
+
+private:
+    const SessionRequestHandlerFactory m_handler_factory;
+    Kernel::KernelCore& m_kernel;
+};
+
+class Session : public MultiWaitHolder, public Common::IntrusiveListBaseNode<Session> {
+public:
+    explicit Session(Kernel::KernelCore& kernel, Kernel::KServerSession* server_session, std::shared_ptr<SessionRequestManager>&& manager)
+        : MultiWaitHolder(server_session), m_manager(std::move(manager))
+        , m_kernel{kernel}
+    {
+        this->SetUserData(static_cast<uintptr_t>(UserDataTag::Session));
+    }
+
+    ~Session() {
+        this->GetNativeHandle()->Close(m_kernel);
+    }
+
+    std::shared_ptr<SessionRequestManager>& GetManager() {
+        return m_manager;
+    }
+
+    std::shared_ptr<HLERequestContext>& GetContext() {
+        return m_context;
+    }
+
+private:
+    std::shared_ptr<SessionRequestManager> m_manager;
+    std::shared_ptr<HLERequestContext> m_context;
+    Kernel::KernelCore& m_kernel;
+};
+
+ServerManager::ServerManager(Core::System& system)
+    : m_system{system}
+    , m_selection_mutex{system}
+{
+    m_wakeup_event = Kernel::KEvent::Create(system.Kernel());
+    m_wakeup_event->Initialize(m_system.Kernel(), nullptr);
+
+    Kernel::KEvent::Register(system.Kernel(), m_wakeup_event);
+
+    m_wakeup_holder.emplace(std::addressof(m_wakeup_event->GetReadableEvent()));
+    m_wakeup_holder->LinkToMultiWait(std::addressof(m_deferred_list));
+}
+
+ServerManager::~ServerManager() {
+    m_stop_source.request_stop();
+    m_wakeup_event->Signal(m_system.Kernel());
+
+    m_stopped.Wait();
+    m_threads.clear();
+
+    auto port_it = m_servers.begin();
+    while (port_it != m_servers.end()) {
+        auto* const port = std::addressof(*port_it);
+        port_it = m_servers.erase(port_it);
+        delete port;
+    }
+
+    auto session_it = m_sessions.begin();
+    while (session_it != m_sessions.end()) {
+        auto* const session = std::addressof(*session_it);
+        session_it = m_sessions.erase(session_it);
+        delete session;
+    }
+
+    m_wakeup_event->GetReadableEvent().Close(m_system.Kernel());
+    m_wakeup_event->Close(m_system.Kernel());
+
+    if (m_deferral_event) {
+        m_deferral_event->GetReadableEvent().Close(m_system.Kernel());
+    }
+}
+
+void ServerManager::RunServer(std::unique_ptr<ServerManager>&& server_manager) {
+    server_manager->m_system.RunServer(std::move(server_manager));
+}
+
+Result ServerManager::RegisterSession(Kernel::KServerSession* server_session,
+                                      std::shared_ptr<SessionRequestManager> manager) {
+    auto* session = new Session(m_system.Kernel(), server_session, std::move(manager));
+
+    {
+        std::scoped_lock ll{m_deferred_list_mutex};
+        m_sessions.push_back(*session);
+    }
+
+    this->LinkToDeferredList(session);
+
+    R_SUCCEED();
+}
+
+Result ServerManager::RegisterNamedService(const std::string& service_name,
+                                           SessionRequestHandlerFactory&& handler_factory,
+                                           u32 max_sessions) {
+    Kernel::KServerPort* server_port{};
+    R_ASSERT(m_system.ServiceManager().RegisterService(std::addressof(server_port), service_name,
+                                                       max_sessions, handler_factory));
+
+    auto* server = new Port(m_system.Kernel(), server_port, std::move(handler_factory));
+
+    {
+        std::scoped_lock ll{m_deferred_list_mutex};
+        m_servers.push_back(*server);
+    }
+
+    this->LinkToDeferredList(server);
+
+    R_SUCCEED();
+}
+
+Result ServerManager::RegisterNamedService(const std::string& service_name,
+                                           std::shared_ptr<SessionRequestHandler>&& handler,
+                                           u32 max_sessions) {
+    const auto HandlerFactory = [handler]() { return handler; };
+
+    R_RETURN(this->RegisterNamedService(service_name, std::move(HandlerFactory), max_sessions));
+}
+
+Result ServerManager::ManageNamedPort(const std::string& service_name,
+                                      SessionRequestHandlerFactory&& handler_factory,
+                                      u32 max_sessions) {
+    auto* port = Kernel::KPort::Create(m_system.Kernel());
+    port->Initialize(m_system.Kernel(), max_sessions, false, 0);
+
+    Kernel::KPort::Register(m_system.Kernel(), port);
+
+    SCOPE_EXIT {
+        port->GetClientPort().Close(m_system.Kernel());
+        port->GetServerPort().Close(m_system.Kernel());
+    };
+
+    R_TRY(Kernel::KObjectName::NewFromName(m_system.Kernel(), std::addressof(port->GetClientPort()),
+                                           service_name.c_str()));
+
+    port->GetServerPort().Open(m_system.Kernel());
+
+    auto* server = new Port(m_system.Kernel(), std::addressof(port->GetServerPort()), std::move(handler_factory));
+
+    {
+        std::scoped_lock ll{m_deferred_list_mutex};
+        m_servers.push_back(*server);
+    }
+
+    this->LinkToDeferredList(server);
+
+    R_SUCCEED();
+}
+
+Result ServerManager::ManageDeferral(Kernel::KEvent** out_event) {
+    m_deferral_event = Kernel::KEvent::Create(m_system.Kernel());
+    ASSERT(m_deferral_event != nullptr);
+
+    m_deferral_event->Initialize(m_system.Kernel(), nullptr);
+
+    Kernel::KEvent::Register(m_system.Kernel(), m_deferral_event);
+
+    *out_event = m_deferral_event;
+
+    m_deferral_holder.emplace(std::addressof(m_deferral_event->GetReadableEvent()));
+    m_deferral_holder->SetUserData(static_cast<uintptr_t>(UserDataTag::DeferEvent));
+    this->LinkToDeferredList(std::addressof(*m_deferral_holder));
+
+    R_SUCCEED();
+}
+
+void ServerManager::StartAdditionalHostThreads(const char* name, size_t num_threads) {
+    for (size_t i = 0; i < num_threads; i++) {
+        auto thread_name = std::format("{}:{}", name, i + 1);
+        m_threads.emplace_back(m_system.Kernel().RunOnHostCoreThread(
+            std::move(thread_name), [&] { this->LoopProcessImpl(); }));
+    }
+}
+
+Result ServerManager::LoopProcess() {
+    SCOPE_EXIT {
+        m_stopped.Set();
+    };
+
+    R_RETURN(this->LoopProcessImpl());
+}
+
+void ServerManager::LinkToDeferredList(MultiWaitHolder* holder) {
+    {
+        std::scoped_lock lk{m_deferred_list_mutex};
+        holder->LinkToMultiWait(std::addressof(m_deferred_list));
+    }
+
+    m_wakeup_event->Signal(m_system.Kernel());
+}
+
+void ServerManager::LinkDeferred() {
+    std::scoped_lock lk{m_deferred_list_mutex};
+    m_multi_wait.MoveAll(std::addressof(m_deferred_list));
+}
+
+MultiWaitHolder* ServerManager::WaitSignaled() {
+    std::scoped_lock lk{m_selection_mutex};
+
+    while (true) {
+        this->LinkDeferred();
+
+        if (m_stop_source.stop_requested()) {
+            return nullptr;
+        }
+
+        auto* selected = m_multi_wait.WaitAny(m_system.Kernel());
+        if (selected == std::addressof(*m_wakeup_holder)) {
+            m_wakeup_event->Clear(m_system.Kernel());
+        } else {
+            selected->UnlinkFromMultiWait();
+            return selected;
+        }
+    }
+}
+
+Result ServerManager::Process(MultiWaitHolder* holder) {
+    switch (static_cast<UserDataTag>(holder->GetUserData())) {
+    case UserDataTag::Session:
+        R_RETURN(this->OnSessionEvent(static_cast<Session*>(holder)));
+    case UserDataTag::Port:
+        R_RETURN(this->OnPortEvent(static_cast<Port*>(holder)));
+    case UserDataTag::DeferEvent:
+        R_RETURN(this->OnDeferralEvent());
+    default:
+        UNREACHABLE();
+    }
+}
+
+bool ServerManager::WaitAndProcessImpl() {
+    if (auto* signaled_holder = this->WaitSignaled(); signaled_holder != nullptr) {
+        R_ASSERT(this->Process(signaled_holder));
+        return true;
+    } else {
+        return false;
+    }
+}
+
+Result ServerManager::LoopProcessImpl() {
+    while (!m_stop_source.stop_requested()) {
+        this->WaitAndProcessImpl();
+    }
+
+    R_SUCCEED();
+}
+
+Result ServerManager::OnPortEvent(Port* server) {
+    auto* server_port = static_cast<Kernel::KServerPort*>(server->GetNativeHandle());
+    Kernel::KServerSession* server_session = server_port->AcceptSession(m_system.Kernel());
+    ASSERT(server_session != nullptr);
+
+    auto manager = std::make_shared<SessionRequestManager>(m_system.Kernel(), *this);
+    manager->SetSessionHandler(server->CreateHandler());
+
+    this->RegisterSession(server_session, std::move(manager));
+
+    this->LinkToDeferredList(server);
+
+    R_SUCCEED();
+}
+
+Result ServerManager::OnSessionEvent(Session* session) {
+    Result res = ResultSuccess;
+
+    auto* server_session = static_cast<Kernel::KServerSession*>(session->GetNativeHandle());
+    res = server_session->ReceiveRequestHLE(m_system.Kernel(), &session->GetContext(), session->GetManager());
+
+    if (res == Kernel::ResultSessionClosed) {
+        this->DestroySession(session);
+        R_SUCCEED();
+    }
+
+    R_ASSERT(res);
+
+    R_RETURN(this->CompleteSyncRequest(session));
+}
+
+Result ServerManager::CompleteSyncRequest(Session* session) {
+    Result res = ResultSuccess;
+    Result service_res = ResultSuccess;
+
+    session->GetContext()->SetIsDeferred(false);
+
+    auto* server_session = static_cast<Kernel::KServerSession*>(session->GetNativeHandle());
+    service_res =
+        session->GetManager()->CompleteSyncRequest(server_session, *session->GetContext());
+
+    if (session->GetContext()->GetIsDeferred()) {
+        std::scoped_lock ll{m_deferred_list_mutex};
+        m_deferred_sessions.push_back(session);
+
+        R_SUCCEED();
+    }
+
+    res = server_session->SendReplyHLE(m_system.Kernel(), service_res == IPC::ResultSessionClosed);
+
+    if (res == Kernel::ResultSessionClosed || service_res == IPC::ResultSessionClosed) {
+        this->DestroySession(session);
+        R_SUCCEED();
+    }
+
+    R_ASSERT(res);
+    R_ASSERT(service_res);
+
+    this->LinkToDeferredList(session);
+
+    R_SUCCEED();
+}
+
+Result ServerManager::OnDeferralEvent() {
+    m_deferral_event->Clear(m_system.Kernel());
+
+    const auto deferrals = [&] {
+        std::scoped_lock lk{m_deferred_list_mutex};
+        return std::move(m_deferred_sessions);
+    }();
+
+    this->LinkToDeferredList(std::addressof(*m_deferral_holder));
+
+    for (auto* session : deferrals) {
+        R_ASSERT(this->CompleteSyncRequest(session));
+    }
+
+    R_SUCCEED();
+}
+
+void ServerManager::DestroySession(Session* session) {
+    {
+        std::scoped_lock lk{m_deferred_list_mutex};
+        m_sessions.erase(m_sessions.iterator_to(*session));
+    }
+
+    delete session;
+}
+
+}

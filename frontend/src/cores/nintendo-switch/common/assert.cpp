@@ -1,0 +1,22 @@
+
+#include "common/assert.h"
+#include "common/common_funcs.h"
+#include "common/logging.h"
+#include "common/settings.h"
+
+void AssertFailSoftImpl() {
+    if (Settings::values.use_debug_asserts) {
+        Common::Log::Stop();
+#   if defined(ARCHITECTURE_x86_64)
+        __asm__ __volatile__("int $3");
+#   elif defined(ARCHITECTURE_arm64)
+        __asm__ __volatile__("brk #0");
+#   else
+        exit(1);
+#   endif
+    }
+}
+void AssertFatalImpl() {
+    Common::Log::Stop();
+    std::abort();
+}

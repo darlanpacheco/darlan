@@ -1,0 +1,62 @@
+#version 450
+
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(std430, binding = 0) readonly buffer Source {
+    uint data[];
+} source;
+
+layout(rgba8, binding = 1) uniform writeonly image2D target;
+
+layout(push_constant) uniform Parameters {
+    uint width;
+    uint height;
+    uint crop_x;
+    uint crop_y;
+    uint stride;
+    uint coded_height;
+    uint matrix;
+    uint full_range;
+} p;
+
+uint byte_at(uint index) {
+    return (source.data[index >> 2] >> ((index & 3u) * 8u)) & 255u;
+}
+
+void main() {
+    uvec2 position = gl_GlobalInvocationID.xy;
+    if (position.x >= p.width || position.y >= p.height) {
+        return;
+    }
+    uint x = position.x + p.crop_x;
+    uint y = position.y + p.crop_y;
+    float luma = float(byte_at(y * p.stride + x));
+    uint chroma_index = p.stride * p.coded_height + (y >> 1) * p.stride + (x & ~1u);
+    float blue_difference = float(byte_at(chroma_index));
+    float red_difference = float(byte_at(chroma_index + 1u));
+
+    float kr = 0.2126;
+    float kb = 0.0722;
+    if (p.matrix == 6u || p.matrix == 5u) {
+        kr = 0.299;
+        kb = 0.114;
+    } else if (p.matrix == 9u) {
+        kr = 0.2627;
+        kb = 0.0593;
+    }
+    float kg = 1.0 - kr - kb;
+
+    if (p.full_range == 0u) {
+        luma = (luma - 16.0) * (255.0 / 219.0);
+        blue_difference = (blue_difference - 128.0) * (255.0 / 224.0);
+        red_difference = (red_difference - 128.0) * (255.0 / 224.0);
+    } else {
+        blue_difference = blue_difference - 128.0;
+        red_difference = red_difference - 128.0;
+    }
+
+    float red = luma + 2.0 * (1.0 - kr) * red_difference;
+    float blue = luma + 2.0 * (1.0 - kb) * blue_difference;
+    float green = (luma - kr * red - kb * blue) / kg;
+    imageStore(target, ivec2(position), vec4(clamp(vec3(red, green, blue) / 255.0, 0.0, 1.0), 1.0));
+}

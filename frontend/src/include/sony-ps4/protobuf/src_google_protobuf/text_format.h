@@ -1,0 +1,639 @@
+
+
+#ifndef GOOGLE_PROTOBUF_TEXT_FORMAT_H__
+#define GOOGLE_PROTOBUF_TEXT_FORMAT_H__
+
+#include <atomic>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "abseil-cpp_absl/container/flat_hash_map.h"
+#include "abseil-cpp_absl/container/flat_hash_set.h"
+#include "abseil-cpp_absl/status/statusor.h"
+#include "abseil-cpp_absl/strings/cord.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "abseil-cpp_absl/types/optional.h"
+#include "protobuf/src_google_protobuf/descriptor.h"
+#include "protobuf/src_google_protobuf/message.h"
+#include "protobuf/src_google_protobuf/message_lite.h"
+#include "protobuf/src_google_protobuf/port.h"
+
+
+#include "protobuf/src_google_protobuf/port_def.inc"
+
+#ifdef SWIG
+#error "You cannot SWIG proto headers"
+#endif
+
+namespace google {
+namespace protobuf {
+
+namespace internal {
+PROTOBUF_EXPORT extern const char kDebugStringSilentMarker[1];
+PROTOBUF_EXPORT extern const char kDebugStringSilentMarkerForDetection[3];
+
+PROTOBUF_EXPORT int64_t GetRedactedFieldCount();
+
+enum class PROTOBUF_EXPORT FieldReporterLevel {
+  kNoReport = 0,
+  kPrintMessage = 1,
+  kPrintWithGenerator = 2,
+  kPrintWithStream = 3,
+  kMemberPrintToString = 4,
+  kStaticPrintToString = 5,
+  kAbslStringify = 6,
+  kShortFormat = 7,
+  kUtf8Format = 8,
+  kDebugString = 12,
+  kShortDebugString = 13,
+  kUtf8DebugString = 14,
+  kUnredactedDebugFormatForTest = 15,
+  kUnredactedShortDebugFormatForTest = 16,
+  kUnredactedUtf8DebugFormatForTest = 17
+};
+
+}
+
+namespace io {
+class ErrorCollector;
+}
+
+namespace python {
+namespace cmessage {
+class PythonFieldValuePrinter;
+}
+}
+
+namespace internal {
+PROTOBUF_EXPORT enum class Option;
+
+PROTOBUF_EXPORT std::string StringifyMessage(const Message& message,
+                                             Option option,
+                                             FieldReporterLevel reporter_level);
+
+class UnsetFieldsMetadataTextFormatTestUtil;
+class UnsetFieldsMetadataMessageDifferencerTestUtil;
+}
+
+class PROTOBUF_EXPORT TextFormat {
+ public:
+  TextFormat(const TextFormat&) = delete;
+  TextFormat& operator=(const TextFormat&) = delete;
+
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD static bool Print(
+      const Message& message, io::ZeroCopyOutputStream* output);
+
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD static bool PrintUnknownFields(
+      const UnknownFieldSet& unknown_fields, io::ZeroCopyOutputStream* output);
+
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD static bool PrintToString(
+      const Message& message, std::string* output);
+
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD static bool PrintUnknownFieldsToString(
+      const UnknownFieldSet& unknown_fields, std::string* output);
+
+  static void PrintFieldValueToString(const Message& message,
+                                      const FieldDescriptor* field, int index,
+                                      std::string* output);
+
+  class Printer;
+
+  class PROTOBUF_EXPORT BaseTextGenerator {
+   private:
+    class MarkerToken {
+     private:
+      explicit MarkerToken() = default;
+      friend class Printer;
+    };
+
+   public:
+    virtual ~BaseTextGenerator();
+
+    virtual bool failed() const { return false; }
+
+    virtual void Indent() {}
+    virtual void Outdent() {}
+    virtual size_t GetCurrentIndentationSize() const { return 0; }
+
+    virtual void Print(const char* text, size_t size) = 0;
+
+    void PrintString(absl::string_view str) { Print(str.data(), str.size()); }
+
+    template <size_t n>
+    void PrintLiteral(const char (&text)[n]) {
+      Print(text, n - 1);
+    }
+
+    virtual void PrintMaybeWithMarker(MarkerToken, absl::string_view text) {
+      Print(text.data(), text.size());
+    }
+
+    virtual void PrintMaybeWithMarker(MarkerToken, absl::string_view text_head,
+                                      absl::string_view text_tail) {
+      Print(text_head.data(), text_head.size());
+      Print(text_tail.data(), text_tail.size());
+    }
+
+    friend class Printer;
+  };
+
+  class PROTOBUF_EXPORT FastFieldValuePrinter {
+   public:
+    FastFieldValuePrinter();
+    FastFieldValuePrinter(const FastFieldValuePrinter&) = delete;
+    FastFieldValuePrinter& operator=(const FastFieldValuePrinter&) = delete;
+    virtual ~FastFieldValuePrinter();
+    virtual void PrintBool(bool val, BaseTextGenerator* generator) const;
+    virtual void PrintInt32(int32_t val, BaseTextGenerator* generator) const;
+    virtual void PrintUInt32(uint32_t val, BaseTextGenerator* generator) const;
+    virtual void PrintInt64(int64_t val, BaseTextGenerator* generator) const;
+    virtual void PrintUInt64(uint64_t val, BaseTextGenerator* generator) const;
+    virtual void PrintFloat(float val, BaseTextGenerator* generator) const;
+    virtual void PrintDouble(double val, BaseTextGenerator* generator) const;
+    virtual void PrintString(const std::string& val,
+                             BaseTextGenerator* generator) const;
+    virtual void PrintBytes(const std::string& val,
+                            BaseTextGenerator* generator) const;
+    virtual void PrintEnum(int32_t val, const std::string& name,
+                           BaseTextGenerator* generator) const;
+    virtual void PrintFieldName(const Message& message, int field_index,
+                                int field_count, const Reflection* reflection,
+                                const FieldDescriptor* field,
+                                BaseTextGenerator* generator) const;
+    virtual void PrintFieldName(const Message& message,
+                                const Reflection* reflection,
+                                const FieldDescriptor* field,
+                                BaseTextGenerator* generator) const;
+    virtual void PrintMessageStart(const Message& message, int field_index,
+                                   int field_count, bool single_line_mode,
+                                   BaseTextGenerator* generator) const;
+    virtual bool PrintMessageContent(const Message& message, int field_index,
+                                     int field_count, bool single_line_mode,
+                                     BaseTextGenerator* generator) const;
+    virtual void PrintMessageEnd(const Message& message, int field_index,
+                                 int field_count, bool single_line_mode,
+                                 BaseTextGenerator* generator) const;
+  };
+
+  class PROTOBUF_EXPORT FieldValuePrinter {
+   public:
+    FieldValuePrinter();
+    FieldValuePrinter(const FieldValuePrinter&) = delete;
+    FieldValuePrinter& operator=(const FieldValuePrinter&) = delete;
+    virtual ~FieldValuePrinter();
+    virtual std::string PrintBool(bool val) const;
+    virtual std::string PrintInt32(int32_t val) const;
+    virtual std::string PrintUInt32(uint32_t val) const;
+    virtual std::string PrintInt64(int64_t val) const;
+    virtual std::string PrintUInt64(uint64_t val) const;
+    virtual std::string PrintFloat(float val) const;
+    virtual std::string PrintDouble(double val) const;
+    virtual std::string PrintString(const std::string& val) const;
+    virtual std::string PrintBytes(const std::string& val) const;
+    virtual std::string PrintEnum(int32_t val, const std::string& name) const;
+    virtual std::string PrintFieldName(const Message& message,
+                                       const Reflection* reflection,
+                                       const FieldDescriptor* field) const;
+    virtual std::string PrintMessageStart(const Message& message,
+                                          int field_index, int field_count,
+                                          bool single_line_mode) const;
+    virtual std::string PrintMessageEnd(const Message& message, int field_index,
+                                        int field_count,
+                                        bool single_line_mode) const;
+
+   private:
+    FastFieldValuePrinter delegate_;
+  };
+
+  class PROTOBUF_EXPORT MessagePrinter {
+   public:
+    MessagePrinter() = default;
+    MessagePrinter(const MessagePrinter&) = delete;
+    MessagePrinter& operator=(const MessagePrinter&) = delete;
+    virtual ~MessagePrinter() = default;
+    virtual void Print(const Message& message, bool single_line_mode,
+                       BaseTextGenerator* generator) const = 0;
+  };
+
+  class PROTOBUF_EXPORT Finder {
+   public:
+    virtual ~Finder();
+
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD virtual const FieldDescriptor*
+    FindExtension(Message* message, const std::string& name) const;
+
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD virtual const FieldDescriptor*
+    FindExtensionByNumber(const Descriptor* descriptor, int number) const;
+
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD virtual const Descriptor* FindAnyType(
+        const Message& message, const std::string& prefix,
+        const std::string& name) const;
+
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD virtual MessageFactory*
+    FindExtensionFactory(const FieldDescriptor* field) const;
+  };
+
+  class PROTOBUF_EXPORT Printer {
+   public:
+    Printer();
+
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool Print(
+        const Message& message, io::ZeroCopyOutputStream* output) const;
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool Print(
+        const Message& message, io::ZeroCopyOutputStream* output,
+        internal::FieldReporterLevel reporter) const;
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool PrintUnknownFields(
+        const UnknownFieldSet& unknown_fields,
+        io::ZeroCopyOutputStream* output) const;
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool PrintToString(
+        const Message& message, std::string* output) const;
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool PrintUnknownFieldsToString(
+        const UnknownFieldSet& unknown_fields, std::string* output) const;
+    void PrintFieldValueToString(const Message& message,
+                                 const FieldDescriptor* field, int index,
+                                 std::string* output) const;
+
+    void SetInitialIndentLevel(int indent_level) {
+      initial_indent_level_ = indent_level;
+    }
+
+    void SetSingleLineMode(bool single_line_mode) {
+      single_line_mode_ = single_line_mode;
+    }
+
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool IsInSingleLineMode() const {
+      return single_line_mode_;
+    }
+
+    void SetUseFieldNumber(bool use_field_number) {
+      use_field_number_ = use_field_number;
+    }
+
+    void SetUseShortRepeatedPrimitives(bool use_short_repeated_primitives) {
+      use_short_repeated_primitives_ = use_short_repeated_primitives;
+    }
+
+    void SetUseUtf8StringEscaping(bool as_utf8);
+
+    void SetDefaultFieldValuePrinter(const FastFieldValuePrinter* printer);
+
+    [[deprecated("Please use FastFieldValuePrinter")]] void
+    SetDefaultFieldValuePrinter(const FieldValuePrinter* printer);
+
+    void SetHideUnknownFields(bool hide) { hide_unknown_fields_ = hide; }
+
+    void SetPrintMessageFieldsInIndexOrder(
+        bool print_message_fields_in_index_order) {
+      print_message_fields_in_index_order_ =
+          print_message_fields_in_index_order;
+    }
+
+    void SetExpandAny(bool expand) { expand_any_ = expand; }
+
+    void SetFinder(const Finder* finder) { finder_ = finder; }
+
+    void SetTruncateStringFieldLongerThan(
+        const int64_t truncate_string_field_longer_than) {
+      truncate_string_field_longer_than_ = truncate_string_field_longer_than;
+    }
+
+    void SetReportSensitiveFields(internal::FieldReporterLevel reporter) {
+      if (report_sensitive_fields_ < reporter) {
+        report_sensitive_fields_ = reporter;
+      }
+    }
+
+    void SetRedactDebugString(bool redact) { redact_debug_string_ = redact; }
+
+    bool RegisterFieldValuePrinter(const FieldDescriptor* field,
+                                   const FastFieldValuePrinter* printer);
+
+    [[deprecated("Please use FastFieldValuePrinter")]] bool
+    RegisterFieldValuePrinter(const FieldDescriptor* field,
+                              const FieldValuePrinter* printer);
+
+    bool RegisterMessagePrinter(const Descriptor* descriptor,
+                                const MessagePrinter* printer);
+
+    void PrintMessage(const Message& message,
+                      BaseTextGenerator* generator) const;
+
+   private:
+    friend std::string Message::DebugString() const;
+    friend std::string Message::ShortDebugString() const;
+    friend std::string Message::Utf8DebugString() const;
+    friend std::string internal::StringifyMessage(
+        const Message& message, internal::Option option,
+        internal::FieldReporterLevel reporter_level);
+
+    void SetInsertSilentMarker(bool v) { insert_silent_marker_ = v; }
+
+    void SetRandomizeDebugString(bool randomize) {
+      randomize_debug_string_ = randomize;
+    }
+
+    class TextGenerator;
+    using MarkerToken = BaseTextGenerator::MarkerToken;
+
+    class DebugStringFieldValuePrinter;
+
+    class FastFieldValuePrinterUtf8Escaping;
+
+    void Print(const Message& message, BaseTextGenerator* generator) const;
+
+    void PrintField(const Message& message, const Reflection* reflection,
+                    const FieldDescriptor* field,
+                    BaseTextGenerator* generator) const;
+
+    void PrintShortRepeatedField(const Message& message,
+                                 const Reflection* reflection,
+                                 const FieldDescriptor* field,
+                                 BaseTextGenerator* generator) const;
+
+    void PrintFieldName(const Message& message, int field_index,
+                        int field_count, const Reflection* reflection,
+                        const FieldDescriptor* field,
+                        BaseTextGenerator* generator) const;
+
+    void PrintFieldValue(const Message& message, const Reflection* reflection,
+                         const FieldDescriptor* field, int index,
+                         BaseTextGenerator* generator) const;
+
+    void PrintUnknownFields(const UnknownFieldSet& unknown_fields,
+                            BaseTextGenerator* generator,
+                            int recursion_budget) const;
+
+    bool PrintAny(const Message& message, BaseTextGenerator* generator) const;
+
+    bool TryRedactFieldValue(const Message& message,
+                             const FieldDescriptor* field,
+                             BaseTextGenerator* generator,
+                             bool insert_value_separator) const;
+
+    const FastFieldValuePrinter* GetFieldPrinter(
+        const FieldDescriptor* field) const {
+      auto it = custom_printers_.find(field);
+      return it == custom_printers_.end() ? default_field_value_printer_.get()
+                                          : it->second.get();
+    }
+
+    friend class google::protobuf::python::cmessage::PythonFieldValuePrinter;
+    static void HardenedPrintString(absl::string_view src,
+                                    TextFormat::BaseTextGenerator* generator);
+
+    int initial_indent_level_;
+    bool single_line_mode_;
+    bool use_field_number_;
+    bool use_short_repeated_primitives_;
+    bool insert_silent_marker_;
+    bool redact_debug_string_;
+    bool randomize_debug_string_;
+    internal::FieldReporterLevel report_sensitive_fields_;
+    bool hide_unknown_fields_;
+    bool print_message_fields_in_index_order_;
+    bool expand_any_;
+    int64_t truncate_string_field_longer_than_;
+
+    std::unique_ptr<const FastFieldValuePrinter> default_field_value_printer_;
+    absl::flat_hash_map<const FieldDescriptor*,
+                        std::unique_ptr<const FastFieldValuePrinter>>
+        custom_printers_;
+
+    absl::flat_hash_map<const Descriptor*,
+                        std::unique_ptr<const MessagePrinter>>
+        custom_message_printers_;
+
+    const Finder* finder_;
+  };
+
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD static bool Parse(
+      io::ZeroCopyInputStream* input, Message* output);
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD static bool ParseFromString(
+      absl::string_view input, Message* output);
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD static bool ParseFromCord(
+      const absl::Cord& input, Message* output);
+
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD static bool Merge(
+      io::ZeroCopyInputStream* input, Message* output);
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD static bool MergeFromString(
+      absl::string_view input, Message* output);
+
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD static bool ParseFieldValueFromString(
+      absl::string_view input, const FieldDescriptor* field, Message* message);
+
+  struct PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED ParseLocation {
+    int line;
+    int column;
+
+    ParseLocation() : line(-1), column(-1) {}
+    ParseLocation(int line_param, int column_param)
+        : line(line_param), column(column_param) {}
+  };
+
+  struct PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED ParseLocationRange {
+    ParseLocation start;
+    ParseLocation end;
+    ParseLocationRange() : start(), end() {}
+    ParseLocationRange(ParseLocation start_param, ParseLocation end_param)
+        : start(start_param), end(end_param) {}
+  };
+
+  struct PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED FieldLocation {
+    ParseLocationRange full;
+    ParseLocationRange name;
+    std::vector<ParseLocationRange> values;
+  };
+
+  struct PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED RedactionState {
+    bool redact;
+    bool report;
+  };
+
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD static TextFormat::RedactionState
+  GetRedactionState(const FieldDescriptor* field);
+
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD static TextFormat::RedactionState
+  IsOptionSensitive(const Message& opts, const Reflection* reflection,
+                    const FieldDescriptor* option);
+  class PROTOBUF_EXPORT ParseInfoTree {
+   public:
+    ParseInfoTree() = default;
+    ParseInfoTree(const ParseInfoTree&) = delete;
+    ParseInfoTree& operator=(const ParseInfoTree&) = delete;
+
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD absl::StatusOr<FieldLocation>
+    GetFieldLocation(const FieldDescriptor* field) const;
+
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD absl::StatusOr<FieldLocation>
+    GetFieldLocation(const FieldDescriptor* field, uint32_t index) const;
+
+    [[deprecated("Please use GetFieldLocation()")]]
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD ParseLocationRange
+    GetLocationRange(const FieldDescriptor* field, int index) const;
+
+    [[deprecated("Please use GetFieldLocation()")]]
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD ParseLocation
+    GetLocation(const FieldDescriptor* field, int index) const;
+
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD ParseInfoTree* GetTreeForNested(
+        const FieldDescriptor* field, int index) const;
+
+   private:
+    friend class TextFormat;
+
+    void RecordLocation(const FieldDescriptor* field, ParseLocationRange range);
+
+    void RecordNameLocation(const FieldDescriptor* field,
+                            ParseLocationRange range);
+
+    void RecordValueLocation(const FieldDescriptor* field,
+                             ParseLocationRange range);
+
+    ParseInfoTree* CreateNested(const FieldDescriptor* field);
+
+    absl::flat_hash_map<const FieldDescriptor*, std::vector<FieldLocation>>
+        locations_;
+    absl::flat_hash_map<const FieldDescriptor*,
+                        std::vector<std::unique_ptr<ParseInfoTree>>>
+        nested_;
+  };
+
+  class PROTOBUF_EXPORT Parser {
+   public:
+    Parser();
+    ~Parser() = default;
+
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool Parse(
+        io::ZeroCopyInputStream* input, Message* output);
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool ParseFromString(
+        absl::string_view input, Message* output);
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool ParseFromCord(
+        const absl::Cord& input, Message* output);
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool Merge(
+        io::ZeroCopyInputStream* input, Message* output);
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool MergeFromString(
+        absl::string_view input, Message* output);
+
+    void RecordErrorsTo(io::ErrorCollector* error_collector) {
+      error_collector_ = error_collector;
+    }
+
+    void SetFinder(const Finder* finder) { finder_ = finder; }
+
+    void WriteLocationsTo(ParseInfoTree* tree) { parse_info_tree_ = tree; }
+
+    void AllowPartialMessage(bool allow) { allow_partial_ = allow; }
+
+    void AllowCaseInsensitiveField(bool allow) {
+      allow_case_insensitive_field_ = allow;
+    }
+
+    PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool ParseFieldValueFromString(
+        absl::string_view input, const FieldDescriptor* field, Message* output);
+
+    void AllowUnknownExtension(bool allow) { allow_unknown_extension_ = allow; }
+
+    void AllowUnknownField(bool allow) { allow_unknown_field_ = allow; }
+
+
+    void AllowFieldNumber(bool allow) { allow_field_number_ = allow; }
+
+    void SetRecursionLimit(int limit) { recursion_limit_ = limit; }
+
+    class UnsetFieldsMetadata {
+     public:
+      UnsetFieldsMetadata() = default;
+
+     private:
+      using Id = std::pair<const Message*, const FieldDescriptor*>;
+      static Id GetUnsetFieldId(const Message& message,
+                                const FieldDescriptor& fd);
+
+      absl::flat_hash_set<Id> ids_;
+
+      friend class ::google::protobuf::internal::
+          UnsetFieldsMetadataMessageDifferencerTestUtil;
+      friend class ::google::protobuf::internal::UnsetFieldsMetadataTextFormatTestUtil;
+      friend class ::google::protobuf::util::MessageDifferencer;
+      friend class ::google::protobuf::TextFormat::Parser;
+    };
+
+    void OutputNoOpFields(UnsetFieldsMetadata* no_op_fields) {
+      no_op_fields_ = no_op_fields;
+    }
+
+   private:
+    class ParserImpl;
+
+    bool MergeUsingImpl(io::ZeroCopyInputStream* input, Message* output,
+                        ParserImpl* parser_impl);
+
+    io::ErrorCollector* error_collector_;
+    const Finder* finder_;
+    ParseInfoTree* parse_info_tree_;
+    bool allow_partial_;
+    bool allow_case_insensitive_field_;
+    bool allow_unknown_field_;
+    bool allow_unknown_extension_;
+    bool allow_unknown_enum_;
+    bool allow_field_number_;
+    bool allow_relaxed_whitespace_;
+    bool allow_singular_overwrites_;
+    int recursion_limit_;
+    UnsetFieldsMetadata* no_op_fields_ = nullptr;
+  };
+
+
+ private:
+  static inline void RecordLocation(ParseInfoTree* info_tree,
+                                    const FieldDescriptor* field,
+                                    ParseLocationRange location);
+  static inline void RecordNameLocation(ParseInfoTree* info_tree,
+                                        const FieldDescriptor* field,
+                                        ParseLocationRange location);
+  static inline void RecordValueLocation(ParseInfoTree* info_tree,
+                                         const FieldDescriptor* field,
+                                         ParseLocationRange location);
+  static inline ParseInfoTree* CreateNested(ParseInfoTree* info_tree,
+                                            const FieldDescriptor* field);
+  template <typename... T>
+  static void OutOfLinePrintString(BaseTextGenerator* generator,
+                                   const T&... values);
+};
+
+namespace internal {
+void PrintTextMarker(TextFormat::BaseTextGenerator* generator, bool redact,
+                     bool randomize, bool single_line_mode);
+}
+
+inline void TextFormat::RecordLocation(ParseInfoTree* info_tree,
+                                       const FieldDescriptor* field,
+                                       ParseLocationRange location) {
+  info_tree->RecordLocation(field, location);
+}
+
+inline void TextFormat::RecordNameLocation(ParseInfoTree* info_tree,
+                                           const FieldDescriptor* field,
+                                           ParseLocationRange location) {
+  info_tree->RecordNameLocation(field, location);
+}
+
+inline void TextFormat::RecordValueLocation(ParseInfoTree* info_tree,
+                                            const FieldDescriptor* field,
+                                            ParseLocationRange location) {
+  info_tree->RecordValueLocation(field, location);
+}
+
+inline TextFormat::ParseInfoTree* TextFormat::CreateNested(
+    ParseInfoTree* info_tree, const FieldDescriptor* field) {
+  return info_tree->CreateNested(field);
+}
+
+}
+}
+
+#include "protobuf/src_google_protobuf/port_undef.inc"
+
+#endif

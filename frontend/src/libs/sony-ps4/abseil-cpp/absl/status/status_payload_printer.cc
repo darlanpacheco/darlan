@@ -1,0 +1,23 @@
+#include "abseil-cpp_absl/status/status_payload_printer.h"
+
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/atomic_hook.h"
+
+namespace absl {
+ABSL_NAMESPACE_BEGIN
+namespace status_internal {
+
+ABSL_INTERNAL_ATOMIC_HOOK_ATTRIBUTES
+static absl::base_internal::AtomicHook<StatusPayloadPrinter> storage;
+
+void SetStatusPayloadPrinter(StatusPayloadPrinter printer) {
+  storage.Store(printer);
+}
+
+StatusPayloadPrinter GetStatusPayloadPrinter() {
+  return storage.Load();
+}
+
+}
+ABSL_NAMESPACE_END
+}

@@ -1,0 +1,13 @@
+
+
+
+#ifndef BOOST_VERSION_HPP
+#define BOOST_VERSION_HPP
+
+
+#define BOOST_VERSION 108400
+
+
+#define BOOST_LIB_VERSION "1_84"
+
+#endif

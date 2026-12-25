@@ -1,0 +1,127 @@
+
+
+#pragma once
+
+#include <atomic>
+#include <chrono>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <thread>
+
+#include <boost/heap/fibonacci_heap.hpp>
+
+#include "common/common_types.h"
+#include "common/thread.h"
+#include "common/cpu_features.h"
+
+namespace Core::Timing {
+
+using TimedCallback = std::function<std::optional<std::chrono::nanoseconds>(
+    s64 time, std::chrono::nanoseconds ns_late)>;
+
+struct EventType {
+    explicit EventType(TimedCallback&& callback_, std::string&& name_)
+        : callback{std::move(callback_)}, name{std::move(name_)}, sequence_number{0} {}
+
+    TimedCallback callback;
+    const std::string name;
+    size_t sequence_number;
+};
+
+enum class UnscheduleEventType {
+    Wait,
+    NoWait,
+};
+
+class CoreTiming {
+public:
+    CoreTiming();
+    ~CoreTiming();
+
+    CoreTiming(const CoreTiming&) = delete;
+    CoreTiming(CoreTiming&&) = delete;
+
+    CoreTiming& operator=(const CoreTiming&) = delete;
+    CoreTiming& operator=(CoreTiming&&) = delete;
+
+    void Initialize(std::function<void()>&& on_thread_init_);
+
+    void ClearPendingEvents();
+
+    void SetMulticore(bool is_multicore_) {
+        is_multicore = is_multicore_;
+    }
+
+    void Pause(bool is_paused);
+
+    void SyncPause(bool is_paused);
+
+    bool IsRunning() const;
+
+    bool HasStarted() const {
+        return has_started;
+    }
+
+    bool HasPendingEvents() const;
+
+    void ScheduleEvent(std::chrono::nanoseconds ns_into_future,
+                       const std::shared_ptr<EventType>& event_type, bool absolute_time = false);
+
+    void ScheduleLoopingEvent(std::chrono::nanoseconds start_time,
+                              std::chrono::nanoseconds resched_time,
+                              const std::shared_ptr<EventType>& event_type,
+                              bool absolute_time = false);
+
+    void UnscheduleEvent(const std::shared_ptr<EventType>& event_type,
+                         UnscheduleEventType type = UnscheduleEventType::Wait);
+
+    void AddTicks(u64 ticks_to_add);
+
+    void ResetTicks();
+
+    void Idle();
+
+    s64 GetDowncount() const noexcept {
+        return downcount;
+    }
+
+    u64 GetClockTicks() const;
+
+    u64 GetGPUTicks() const;
+
+    [[nodiscard]] std::chrono::microseconds GetGlobalTimeUs() const noexcept;
+    [[nodiscard]] std::chrono::nanoseconds GetGlobalTimeNs() const noexcept;
+
+    std::optional<s64> Advance();
+
+
+    struct Event;
+
+    void Reset();
+
+    using heap_t = boost::heap::fibonacci_heap<CoreTiming::Event, boost::heap::compare<std::greater<>>>;
+    heap_t event_queue;
+    s64 global_timer = 0;
+    u64 event_fifo_id = 0;
+    s64 pause_end_time{};
+    u64 cpu_ticks{};
+    s64 downcount{};
+    Common::Event event{};
+    Common::Event pause_event{};
+    std::function<void()> on_thread_init{};
+    std::jthread timer_thread;
+    mutable std::mutex basic_lock;
+    std::mutex advance_lock;
+    std::atomic<bool> paused{};
+    std::atomic<bool> paused_set{};
+    std::atomic<bool> wait_set{};
+    std::atomic<bool> has_started{};
+    bool is_multicore{};
+};
+
+std::shared_ptr<EventType> CreateEvent(std::string name, TimedCallback&& callback);
+
+}

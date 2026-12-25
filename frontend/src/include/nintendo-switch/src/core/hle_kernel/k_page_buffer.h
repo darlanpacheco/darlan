@@ -1,0 +1,34 @@
+
+#pragma once
+
+#include <array>
+
+#include "common/common_types.h"
+#include "core/hle_kernel/memory_types.h"
+#include "core/hle_kernel/slab_helpers.h"
+
+namespace Kernel {
+
+class KernelCore;
+
+class KPageBufferSlabHeap : protected impl::KSlabHeapImpl {
+public:
+    static constexpr size_t BufferSize = PageSize;
+
+public:
+    void Initialize(Core::System& system);
+};
+
+class KPageBuffer final : public KSlabAllocated<KPageBuffer> {
+public:
+    explicit KPageBuffer(KernelCore&) {}
+    KPageBuffer() = default;
+
+    static KPageBuffer* FromPhysicalAddress(Core::System& system, KPhysicalAddress phys_addr);
+
+private:
+    alignas(PageSize) std::array<u8, PageSize> m_buffer{};
+};
+static_assert(sizeof(KPageBuffer) == KPageBufferSlabHeap::BufferSize);
+
+}

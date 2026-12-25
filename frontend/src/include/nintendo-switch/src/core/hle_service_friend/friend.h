@@ -1,0 +1,31 @@
+
+
+#pragma once
+
+#include "core/hle_service/service.h"
+
+namespace Core {
+class System;
+}
+
+namespace Service::Friend {
+
+class Module final {
+public:
+    class Interface : public ServiceFramework<Interface> {
+    public:
+        explicit Interface(std::shared_ptr<Module> module_, Core::System& system_,
+                           const char* name);
+        ~Interface() override;
+
+        void CreateFriendService(HLERequestContext& ctx);
+        void CreateNotificationService(HLERequestContext& ctx);
+
+    protected:
+        std::shared_ptr<Module> module;
+    };
+};
+
+void LoopProcess(Core::System& system);
+
+}

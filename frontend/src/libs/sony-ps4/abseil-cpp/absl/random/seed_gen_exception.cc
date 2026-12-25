@@ -1,0 +1,32 @@
+
+#include "abseil-cpp_absl/random/seed_gen_exception.h"
+
+#include "abseil-cpp_absl/base/config.h"
+#include "abseil-cpp_absl/base/internal/raw_logging.h"
+
+namespace absl {
+ABSL_NAMESPACE_BEGIN
+
+static constexpr const char kExceptionMessage[] =
+    "Failed generating seed-material for URBG.";
+
+SeedGenException::~SeedGenException() = default;
+
+const char* SeedGenException::what() const noexcept {
+  return kExceptionMessage;
+}
+
+namespace random_internal {
+
+void ThrowSeedGenException() {
+#ifdef ABSL_HAVE_EXCEPTIONS
+  throw absl::SeedGenException();
+#else
+  ABSL_RAW_LOG(FATAL, "%s", kExceptionMessage);
+  std::terminate();
+#endif
+}
+
+}
+ABSL_NAMESPACE_END
+}

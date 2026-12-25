@@ -1,0 +1,17 @@
+
+#ifndef ABSL_DEBUGGING_INTERNAL_ADDRESS_IS_READABLE_H_
+#define ABSL_DEBUGGING_INTERNAL_ADDRESS_IS_READABLE_H_
+
+#include "abseil-cpp_absl/base/config.h"
+
+namespace absl {
+ABSL_NAMESPACE_BEGIN
+namespace debugging_internal {
+
+bool AddressIsReadable(const void *addr);
+
+}
+ABSL_NAMESPACE_END
+}
+
+#endif

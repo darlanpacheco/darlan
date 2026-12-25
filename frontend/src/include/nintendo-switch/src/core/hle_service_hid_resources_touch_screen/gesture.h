@@ -1,0 +1,31 @@
+
+
+#pragma once
+
+#include <mutex>
+#include <memory>
+
+#include "common/common_types.h"
+#include "common/result.h"
+
+namespace Service::HID {
+class TouchResource;
+
+class Gesture {
+public:
+    Gesture(std::shared_ptr<TouchResource> resource);
+    ~Gesture();
+
+    Result Activate();
+    Result Activate(u64 aruid, u32 basic_gesture_id);
+
+    Result Deactivate();
+
+    Result IsActive(bool& out_is_active) const;
+
+private:
+    mutable std::mutex mutex;
+    std::shared_ptr<TouchResource> touch_resource;
+};
+
+}

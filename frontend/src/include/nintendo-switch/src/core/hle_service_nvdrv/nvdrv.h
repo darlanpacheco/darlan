@@ -1,0 +1,107 @@
+
+
+#pragma once
+
+#include <functional>
+#include <list>
+#include <memory>
+#include <span>
+#include <string>
+#include "common/container/unordered_map.h"
+
+#include "common/common_types.h"
+#include "core/hle_service/kernel_helpers.h"
+#include "core/hle_service_nvdrv_core/container.h"
+#include "common/nvnflinger/nvdata.h"
+#include "core/hle_service/service.h"
+
+namespace Core {
+class System;
+}
+
+namespace Kernel {
+class KEvent;
+}
+
+namespace Service::Nvidia {
+
+namespace NvCore {
+class Container;
+class SyncpointManager;
+}
+
+namespace Devices {
+class nvdevice;
+class nvhost_ctrl;
+}
+
+class Module;
+
+class EventInterface {
+public:
+    explicit EventInterface(Module& module_);
+    ~EventInterface();
+
+    Kernel::KEvent* CreateEvent(std::string name);
+
+    void FreeEvent(Kernel::KEvent* event);
+
+private:
+    Module& module;
+    std::mutex guard;
+    std::list<Devices::nvhost_ctrl*> on_signal;
+};
+
+class Module final {
+public:
+    explicit Module(Core::System& system_);
+    ~Module();
+
+    template <typename T>
+    std::shared_ptr<T> GetDevice(DeviceFD fd) {
+        auto itr = open_files.find(fd);
+        if (itr == open_files.end())
+            return nullptr;
+        return std::static_pointer_cast<T>(itr->second);
+    }
+
+    NvResult VerifyFD(DeviceFD fd) const;
+
+    DeviceFD Open(const std::string& device_name, NvCore::SessionId session_id);
+
+    NvResult Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8> input, std::span<u8> output);
+
+    NvResult Ioctl2(DeviceFD fd, Ioctl command, std::span<const u8> input,
+                    std::span<const u8> inline_input, std::span<u8> output);
+
+    NvResult Ioctl3(DeviceFD fd, Ioctl command, std::span<const u8> input, std::span<u8> output,
+                    std::span<u8> inline_output);
+
+    NvResult Close(DeviceFD fd);
+
+    NvResult QueryEvent(DeviceFD fd, u32 event_id, Kernel::KEvent*& event);
+
+    NvCore::Container& GetContainer() {
+        return container;
+    }
+
+private:
+    friend class EventInterface;
+
+    NvCore::Container container;
+
+    DeviceFD next_fd = 1;
+
+    using FilesContainerType = ::Common::unordered_map<DeviceFD, std::shared_ptr<Devices::nvdevice>>;
+    FilesContainerType open_files;
+
+    KernelHelpers::ServiceContext service_context;
+
+    EventInterface events_interface;
+
+    ::Common::unordered_map<std::string, std::function<FilesContainerType::iterator(DeviceFD)>> builders;
+};
+
+void LoopProcess(Core::System& system);
+
+}

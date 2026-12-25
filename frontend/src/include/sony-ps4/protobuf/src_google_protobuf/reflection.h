@@ -1,0 +1,533 @@
+
+#ifndef GOOGLE_PROTOBUF_REFLECTION_H__
+#define GOOGLE_PROTOBUF_REFLECTION_H__
+
+#include <cstddef>
+#include <memory>
+#include <type_traits>
+
+#include "abseil-cpp_absl/types/span.h"
+#include "protobuf/src_google_protobuf/generated_enum_util.h"
+#include "protobuf/src_google_protobuf/descriptor.h"
+
+#ifdef SWIG
+#error "You cannot SWIG proto headers"
+#endif
+
+#include "protobuf/src_google_protobuf/port_def.inc"
+
+namespace google {
+namespace protobuf {
+namespace internal {
+template <typename T, typename Enable = void>
+struct RefTypeTraits;
+
+template <typename T, typename Container, typename = void>
+struct CanMakeConstSpan : std::false_type {};
+
+template <typename T, typename Container>
+struct CanMakeConstSpan<T, Container,
+                        std::void_t<decltype(absl::MakeConstSpan(
+                            std::declval<const Container&>()))>>
+    : std::is_convertible<decltype(absl::MakeConstSpan(
+                              std::declval<const Container&>())),
+                          absl::Span<const T>> {};
+}
+
+class Message;
+
+template <typename Dep, typename T>
+using MakeDependent = std::conditional_t<true, T, Dep>;
+
+template <typename T, typename Enable = void>
+class RepeatedFieldRef;
+
+template <typename T, typename Enable = void>
+class MutableRepeatedFieldRef;
+
+template <typename T>
+class RepeatedFieldRef<
+    T, typename std::enable_if<!std::is_base_of<Message, T>::value>::type> {
+  typedef typename internal::RefTypeTraits<T>::iterator IteratorType;
+  typedef typename internal::RefTypeTraits<T>::AccessorType AccessorType;
+
+ public:
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool empty() const {
+    return accessor_->IsEmpty(data_);
+  }
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD int size() const {
+    return accessor_->Size(data_);
+  }
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD T Get(int index) const {
+    return accessor_->template Get<T>(data_, index);
+  }
+
+  typedef IteratorType iterator;
+  typedef IteratorType const_iterator;
+  typedef T value_type;
+  typedef T& reference;
+  typedef const T& const_reference;
+  typedef int size_type;
+  typedef ptrdiff_t difference_type;
+
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD iterator begin() const {
+    return iterator(data_, accessor_, true);
+  }
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD iterator end() const {
+    return iterator(data_, accessor_, false);
+  }
+
+ private:
+  friend class Reflection;
+  RepeatedFieldRef(const MakeDependent<T, Message>& message,
+                   const FieldDescriptor* PROTOBUF_NONNULL field) {
+    const auto* reflection = message.GetReflection();
+    data_ = reflection->RepeatedFieldData(
+        message, field, internal::RefTypeTraits<T>::cpp_type, nullptr);
+    accessor_ = reflection->RepeatedFieldAccessor(field);
+  }
+
+  const void* PROTOBUF_NONNULL data_;
+  const AccessorType* PROTOBUF_NONNULL accessor_;
+};
+
+template <typename T>
+class MutableRepeatedFieldRef<
+    T, typename std::enable_if<!std::is_base_of<Message, T>::value>::type> {
+  typedef typename internal::RefTypeTraits<T>::AccessorType AccessorType;
+
+ public:
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool empty() const {
+    return accessor_->IsEmpty(data_);
+  }
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD int size() const {
+    return accessor_->Size(data_);
+  }
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD T Get(int index) const {
+    return accessor_->template Get<T>(data_, index);
+  }
+
+  void Set(int index, const T& value) const {
+    accessor_->template Set<T>(data_, index, value);
+  }
+  void Add(const T& value) const { accessor_->template Add<T>(data_, value); }
+  void RemoveLast() const { accessor_->RemoveLast(data_); }
+  void SwapElements(int index1, int index2) const {
+    accessor_->SwapElements(data_, index1, index2);
+  }
+  void Clear() const { accessor_->Clear(data_); }
+
+  void Swap(const MutableRepeatedFieldRef& other) const {
+    accessor_->Swap(data_, other.accessor_, other.data_);
+  }
+
+  template <typename Container>
+  void MergeFrom(const Container& container) const {
+    if constexpr (internal::CanMakeConstSpan<T, Container>::value) {
+      absl::Span<const T> span = absl::MakeConstSpan(container);
+      if (!span.empty()) {
+        accessor_->AddRange(data_, span.data(), sizeof(T), span.size());
+      }
+    } else {
+      for (const auto& value : container) {
+        Add(value);
+      }
+    }
+  }
+  template <typename Container>
+  void CopyFrom(const Container& container) const {
+    Clear();
+    MergeFrom(container);
+  }
+
+ private:
+  friend class Reflection;
+  MutableRepeatedFieldRef(MakeDependent<T, Message>* PROTOBUF_NONNULL message,
+                          const FieldDescriptor* PROTOBUF_NONNULL field) {
+    const auto* reflection = message->GetReflection();
+    data_ = reflection->RepeatedFieldData(
+        message, field, internal::RefTypeTraits<T>::cpp_type, nullptr);
+    accessor_ = reflection->RepeatedFieldAccessor(field);
+  }
+
+  void* PROTOBUF_NONNULL data_;
+  const AccessorType* PROTOBUF_NONNULL accessor_;
+};
+
+template <typename T>
+class RepeatedFieldRef<
+    T, typename std::enable_if<std::is_base_of<Message, T>::value>::type> {
+  typedef typename internal::RefTypeTraits<T>::iterator IteratorType;
+  typedef typename internal::RefTypeTraits<T>::AccessorType AccessorType;
+
+ public:
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool empty() const {
+    return accessor_->IsEmpty(data_);
+  }
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD int size() const {
+    return accessor_->Size(data_);
+  }
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD const T& Get(
+      int index, T* PROTOBUF_NULLABLE scratch_space) const {
+    return *static_cast<const T*>(accessor_->Get(data_, index, scratch_space));
+  }
+  T* PROTOBUF_NONNULL NewMessage() const { return default_instance_->New(); }
+
+  typedef IteratorType iterator;
+  typedef IteratorType const_iterator;
+  typedef T value_type;
+  typedef T& reference;
+  typedef const T& const_reference;
+  typedef int size_type;
+  typedef ptrdiff_t difference_type;
+
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD iterator begin() const {
+    return iterator(data_, accessor_, true, NewMessage());
+  }
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD iterator end() const {
+    return iterator(data_, accessor_, false, nullptr);
+  }
+
+ private:
+  friend class Reflection;
+  RepeatedFieldRef(const MakeDependent<T, Message>& message,
+                   const FieldDescriptor* PROTOBUF_NONNULL field) {
+    const auto* reflection = message.GetReflection();
+    data_ = reflection->RepeatedFieldData(
+        message, field, internal::RefTypeTraits<T>::cpp_type,
+        internal::RefTypeTraits<T>::GetMessageFieldDescriptor());
+    accessor_ = reflection->RepeatedFieldAccessor(field);
+    default_instance_ = static_cast<const T*>(
+        reflection->GetMessageFactory()->GetPrototype(field->message_type()));
+  }
+
+  const void* PROTOBUF_NONNULL data_;
+  const AccessorType* PROTOBUF_NONNULL accessor_;
+  const T* PROTOBUF_NONNULL default_instance_;
+};
+
+template <typename T>
+class MutableRepeatedFieldRef<
+    T, typename std::enable_if<std::is_base_of<Message, T>::value>::type> {
+  typedef typename internal::RefTypeTraits<T>::AccessorType AccessorType;
+
+ public:
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool empty() const {
+    return accessor_->IsEmpty(data_);
+  }
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD int size() const {
+    return accessor_->Size(data_);
+  }
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD const T& Get(
+      int index, T* PROTOBUF_NULLABLE scratch_space) const {
+    return *static_cast<const T*>(accessor_->Get(data_, index, scratch_space));
+  }
+  T* PROTOBUF_NONNULL NewMessage() const { return default_instance_->New(); }
+
+  void Set(int index, const T& value) const {
+    accessor_->Set(data_, index, &value);
+  }
+  void Add(const T& value) const { accessor_->Add(data_, &value); }
+  void RemoveLast() const { accessor_->RemoveLast(data_); }
+  void SwapElements(int index1, int index2) const {
+    accessor_->SwapElements(data_, index1, index2);
+  }
+  void Clear() const { accessor_->Clear(data_); }
+
+  void Swap(const MutableRepeatedFieldRef& other) const {
+    accessor_->Swap(data_, other.accessor_, other.data_);
+  }
+
+  template <typename Container>
+  void MergeFrom(const Container& container) const {
+    if constexpr (internal::CanMakeConstSpan<T, Container>::value) {
+      absl::Span<const T> span = absl::MakeConstSpan(container);
+      if (!span.empty()) {
+        accessor_->AddRange(data_, span.data(), sizeof(T), span.size());
+      }
+    } else {
+      for (const auto& value : container) {
+        Add(value);
+      }
+    }
+  }
+  template <typename Container>
+  void CopyFrom(const Container& container) const {
+    Clear();
+    MergeFrom(container);
+  }
+
+ private:
+  friend class Reflection;
+  MutableRepeatedFieldRef(MakeDependent<T, Message>* PROTOBUF_NONNULL message,
+                          const FieldDescriptor* PROTOBUF_NONNULL field) {
+    const auto* reflection = message->GetReflection();
+    data_ = reflection->RepeatedFieldData(
+        message, field, internal::RefTypeTraits<T>::cpp_type,
+        internal::RefTypeTraits<T>::GetMessageFieldDescriptor());
+    accessor_ = reflection->RepeatedFieldAccessor(field);
+    default_instance_ = static_cast<const T*>(
+        reflection->GetMessageFactory()->GetPrototype(field->message_type()));
+  }
+
+  void* PROTOBUF_NONNULL data_;
+  const AccessorType* PROTOBUF_NONNULL accessor_;
+  const T* PROTOBUF_NONNULL default_instance_;
+};
+
+namespace internal {
+class PROTOBUF_EXPORT RepeatedFieldAccessor {
+ public:
+  typedef void Field;
+  typedef void Value;
+  typedef void Iterator;
+
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD virtual bool IsEmpty(
+      const Field* PROTOBUF_NONNULL data) const = 0;
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD virtual int Size(
+      const Field* PROTOBUF_NONNULL data) const = 0;
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD virtual const Value* PROTOBUF_NONNULL
+  Get(const Field* PROTOBUF_NONNULL data, int index,
+      Value* PROTOBUF_NULLABLE scratch_space) const = 0;
+
+  virtual void Clear(Field* PROTOBUF_NONNULL data) const = 0;
+  virtual void Set(Field* PROTOBUF_NONNULL data, int index,
+                   const Value* PROTOBUF_NONNULL value) const = 0;
+  virtual void Add(Field* PROTOBUF_NONNULL data,
+                   const Value* PROTOBUF_NONNULL value) const = 0;
+  virtual void AddRange(Field* PROTOBUF_NONNULL data,
+                        const Value* PROTOBUF_NONNULL values, int value_size,
+                        size_t size) const = 0;
+  virtual void RemoveLast(Field* PROTOBUF_NONNULL data) const = 0;
+  virtual void SwapElements(Field* PROTOBUF_NONNULL data, int index1,
+                            int index2) const = 0;
+  virtual void Swap(Field* PROTOBUF_NONNULL data,
+                    const RepeatedFieldAccessor* PROTOBUF_NONNULL other_mutator,
+                    Field* PROTOBUF_NONNULL other_data) const = 0;
+
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD virtual Iterator* PROTOBUF_NULLABLE
+  BeginIterator(const Field* PROTOBUF_NONNULL data) const = 0;
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD virtual Iterator* PROTOBUF_NULLABLE
+  EndIterator(const Field* PROTOBUF_NONNULL data) const = 0;
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD virtual Iterator* PROTOBUF_NULLABLE
+  CopyIterator(const Field* PROTOBUF_NONNULL data,
+               const Iterator* PROTOBUF_NULLABLE iterator) const = 0;
+  virtual Iterator* PROTOBUF_NONNULL
+  AdvanceIterator(const Field* PROTOBUF_NONNULL data,
+                  Iterator* PROTOBUF_NULLABLE iterator) const = 0;
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD virtual bool EqualsIterator(
+      const Field* PROTOBUF_NONNULL data, const Iterator* PROTOBUF_NULLABLE a,
+      const Iterator* PROTOBUF_NULLABLE b) const = 0;
+  virtual void DeleteIterator(const Field* PROTOBUF_NONNULL data,
+                              Iterator* PROTOBUF_NULLABLE iterator) const = 0;
+  virtual const Value* PROTOBUF_NONNULL
+  GetIteratorValue(const Field* PROTOBUF_NONNULL data,
+                   const Iterator* PROTOBUF_NULLABLE iterator,
+                   Value* PROTOBUF_NULLABLE scratch_space) const = 0;
+
+  template <typename T>
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD T Get(const Field* PROTOBUF_NONNULL data,
+                                            int index) const {
+    typedef typename RefTypeTraits<T>::AccessorValueType ActualType;
+    ActualType scratch_space;
+    return static_cast<T>(*reinterpret_cast<const ActualType*>(
+        Get(data, index, static_cast<Value*>(&scratch_space))));
+  }
+
+  template <typename T, typename ValueType>
+  void Set(Field* PROTOBUF_NONNULL data, int index,
+           const ValueType& value) const {
+    typedef typename RefTypeTraits<T>::AccessorValueType ActualType;
+    ActualType tmp = static_cast<ActualType>(value);
+    Set(data, index, static_cast<const Value*>(&tmp));
+  }
+
+  template <typename T, typename ValueType>
+  void Add(Field* PROTOBUF_NONNULL data, const ValueType& value) const {
+    typedef typename RefTypeTraits<T>::AccessorValueType ActualType;
+    ActualType tmp = static_cast<ActualType>(value);
+    Add(data, static_cast<const Value*>(&tmp));
+  }
+
+ protected:
+  ~RepeatedFieldAccessor() = default;
+};
+
+template <typename T>
+class RepeatedFieldRefIterator {
+  typedef typename RefTypeTraits<T>::AccessorValueType AccessorValueType;
+  typedef typename RefTypeTraits<T>::IteratorValueType IteratorValueType;
+  typedef typename RefTypeTraits<T>::IteratorPointerType IteratorPointerType;
+
+ public:
+  using iterator_category = std::forward_iterator_tag;
+  using value_type = T;
+  using pointer = T*;
+  using reference = T&;
+  using difference_type = std::ptrdiff_t;
+
+  RepeatedFieldRefIterator(
+      const void* PROTOBUF_NONNULL data,
+      const RepeatedFieldAccessor* PROTOBUF_NONNULL accessor, bool begin)
+      : data_(data),
+        accessor_(accessor),
+        iterator_(begin ? accessor->BeginIterator(data)
+                        : accessor->EndIterator(data)),
+        scratch_space_(begin ? new AccessorValueType : nullptr) {}
+  RepeatedFieldRefIterator(
+      const void* PROTOBUF_NONNULL data,
+      const RepeatedFieldAccessor* PROTOBUF_NONNULL accessor, bool begin,
+      AccessorValueType* PROTOBUF_NULLABLE scratch_space)
+      : data_(data),
+        accessor_(accessor),
+        iterator_(begin ? accessor->BeginIterator(data)
+                        : accessor->EndIterator(data)),
+        scratch_space_(scratch_space) {}
+  ~RepeatedFieldRefIterator() { accessor_->DeleteIterator(data_, iterator_); }
+  RepeatedFieldRefIterator operator++(int) {
+    RepeatedFieldRefIterator tmp(*this);
+    iterator_ = accessor_->AdvanceIterator(data_, iterator_);
+    return tmp;
+  }
+  RepeatedFieldRefIterator& operator++() {
+    iterator_ = accessor_->AdvanceIterator(data_, iterator_);
+    return *this;
+  }
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD IteratorValueType operator*() const {
+    return static_cast<IteratorValueType>(
+        *static_cast<const AccessorValueType*>(accessor_->GetIteratorValue(
+            data_, iterator_, scratch_space_.get())));
+  }
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD IteratorPointerType operator->() const {
+    return static_cast<IteratorPointerType>(
+        accessor_->GetIteratorValue(data_, iterator_, scratch_space_.get()));
+  }
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool operator!=(
+      const RepeatedFieldRefIterator& other) const {
+    assert(data_ == other.data_);
+    assert(accessor_ == other.accessor_);
+    return !accessor_->EqualsIterator(data_, iterator_, other.iterator_);
+  }
+  PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool operator==(
+      const RepeatedFieldRefIterator& other) const {
+    return !this->operator!=(other);
+  }
+
+  RepeatedFieldRefIterator(const RepeatedFieldRefIterator& other)
+      : data_(other.data_),
+        accessor_(other.accessor_),
+        iterator_(accessor_->CopyIterator(data_, other.iterator_)) {}
+  RepeatedFieldRefIterator& operator=(const RepeatedFieldRefIterator& other) {
+    if (this != &other) {
+      accessor_->DeleteIterator(data_, iterator_);
+      data_ = other.data_;
+      accessor_ = other.accessor_;
+      iterator_ = accessor_->CopyIterator(data_, other.iterator_);
+    }
+    return *this;
+  }
+
+ protected:
+  const void* PROTOBUF_NONNULL data_;
+  const RepeatedFieldAccessor* PROTOBUF_NONNULL accessor_;
+  void* PROTOBUF_NULLABLE iterator_;
+  std::unique_ptr<AccessorValueType> scratch_space_;
+};
+
+template <typename T>
+struct PrimitiveTraits {
+  static constexpr bool is_primitive = false;
+};
+#define DEFINE_PRIMITIVE(TYPE, type)                 \
+  template <>                                        \
+  struct PrimitiveTraits<type> {                     \
+    static const bool is_primitive = true;           \
+    static const FieldDescriptor::CppType cpp_type = \
+        FieldDescriptor::CPPTYPE_##TYPE;             \
+  };
+DEFINE_PRIMITIVE(INT32, int32_t)
+DEFINE_PRIMITIVE(UINT32, uint32_t)
+DEFINE_PRIMITIVE(INT64, int64_t)
+DEFINE_PRIMITIVE(UINT64, uint64_t)
+DEFINE_PRIMITIVE(FLOAT, float)
+DEFINE_PRIMITIVE(DOUBLE, double)
+DEFINE_PRIMITIVE(BOOL, bool)
+#undef DEFINE_PRIMITIVE
+
+template <typename T>
+struct RefTypeTraits<
+    T, typename std::enable_if<PrimitiveTraits<T>::is_primitive>::type> {
+  typedef RepeatedFieldRefIterator<T> iterator;
+  typedef RepeatedFieldAccessor AccessorType;
+  typedef T AccessorValueType;
+  typedef T IteratorValueType;
+  typedef T* IteratorPointerType;
+  static constexpr FieldDescriptor::CppType cpp_type =
+      PrimitiveTraits<T>::cpp_type;
+  static const Descriptor* PROTOBUF_NULLABLE GetMessageFieldDescriptor() {
+    return nullptr;
+  }
+};
+
+template <typename T>
+struct RefTypeTraits<
+    T, typename std::enable_if<is_proto_enum<T>::value>::type> {
+  typedef RepeatedFieldRefIterator<T> iterator;
+  typedef RepeatedFieldAccessor AccessorType;
+  typedef int32_t AccessorValueType;
+  typedef T IteratorValueType;
+  typedef int32_t* IteratorPointerType;
+  static constexpr FieldDescriptor::CppType cpp_type =
+      FieldDescriptor::CPPTYPE_ENUM;
+  static const Descriptor* PROTOBUF_NULLABLE GetMessageFieldDescriptor() {
+    return nullptr;
+  }
+};
+
+template <typename T>
+struct RefTypeTraits<
+    T, typename std::enable_if<std::is_same<std::string, T>::value>::type> {
+  typedef RepeatedFieldRefIterator<T> iterator;
+  typedef RepeatedFieldAccessor AccessorType;
+  typedef std::string AccessorValueType;
+  typedef const std::string IteratorValueType;
+  typedef const std::string* IteratorPointerType;
+  static constexpr FieldDescriptor::CppType cpp_type =
+      FieldDescriptor::CPPTYPE_STRING;
+  static const Descriptor* PROTOBUF_NULLABLE GetMessageFieldDescriptor() {
+    return nullptr;
+  }
+};
+
+template <typename T>
+struct MessageDescriptorGetter {
+  static const Descriptor* PROTOBUF_NONNULL get() {
+    return T::default_instance().GetDescriptor();
+  }
+};
+template <>
+struct MessageDescriptorGetter<Message> {
+  static const Descriptor* PROTOBUF_NULLABLE get() { return nullptr; }
+};
+
+template <typename T>
+struct RefTypeTraits<
+    T, typename std::enable_if<std::is_base_of<Message, T>::value>::type> {
+  typedef RepeatedFieldRefIterator<T> iterator;
+  typedef RepeatedFieldAccessor AccessorType;
+  typedef Message AccessorValueType;
+  typedef const T& IteratorValueType;
+  typedef const T* IteratorPointerType;
+  static constexpr FieldDescriptor::CppType cpp_type =
+      FieldDescriptor::CPPTYPE_MESSAGE;
+  static const Descriptor* PROTOBUF_NULLABLE GetMessageFieldDescriptor() {
+    return MessageDescriptorGetter<T>::get();
+  }
+};
+}
+}
+}
+
+#include "protobuf/src_google_protobuf/port_undef.inc"
+
+#endif

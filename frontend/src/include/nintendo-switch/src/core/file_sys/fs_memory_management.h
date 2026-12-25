@@ -1,0 +1,33 @@
+
+#pragma once
+
+#include <mutex>
+#include "common/alignment.h"
+
+namespace FileSys {
+
+constexpr size_t RequiredAlignment = alignof(u64);
+
+inline void* AllocateUnsafe(size_t size) {
+    void* const ptr = ::operator new(size, std::align_val_t{RequiredAlignment});
+
+    ASSERT(Common::IsAligned(reinterpret_cast<uintptr_t>(ptr), RequiredAlignment));
+
+    return ptr;
+}
+
+inline void DeallocateUnsafe(void* ptr, size_t size) {
+    ::operator delete(ptr, std::align_val_t{RequiredAlignment});
+}
+
+inline void* Allocate(size_t size) {
+    return AllocateUnsafe(size);
+}
+
+inline void Deallocate(void* ptr, size_t size) {
+    if (ptr != nullptr) {
+        DeallocateUnsafe(ptr, size);
+    }
+}
+
+}

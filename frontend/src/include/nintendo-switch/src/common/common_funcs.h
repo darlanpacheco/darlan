@@ -1,0 +1,91 @@
+
+
+#pragma once
+
+#include <array>
+#include <iterator>
+#include <utility>
+#include <cstdlib>
+#include "common/common_types.h"
+
+#define CONCAT2(x, y) DO_CONCAT2(x, y)
+#define DO_CONCAT2(x, y) x##y
+
+#define INSERT_PADDING_BYTES(num_bytes)                                                            \
+    [[maybe_unused]] std::array<u8, num_bytes> CONCAT2(pad, __LINE__) {}
+#define INSERT_PADDING_WORDS(num_words)                                                            \
+    [[maybe_unused]] std::array<u32, num_words> CONCAT2(pad, __LINE__) {}
+
+#define INSERT_PADDING_BYTES_NOINIT(num_bytes)                                                     \
+    [[maybe_unused]] std::array<u8, num_bytes> CONCAT2(pad, __LINE__)
+#define INSERT_PADDING_WORDS_NOINIT(num_words)                                                     \
+    [[maybe_unused]] std::array<u32, num_words> CONCAT2(pad, __LINE__)
+
+
+#define DECLARE_ENUM_FLAG_OPERATORS(type)                                                          \
+    [[nodiscard]] constexpr type operator|(type a, type b) noexcept {                              \
+        return type(std::to_underlying(a) | std::to_underlying(b));                                \
+    }                                                                                              \
+    [[nodiscard]] constexpr type operator&(type a, type b) noexcept {                              \
+        return type(std::to_underlying(a) & std::to_underlying(b));                                \
+    }                                                                                              \
+    [[nodiscard]] constexpr type operator^(type a, type b) noexcept {                              \
+        return type(std::to_underlying(a) ^ std::to_underlying(b));                                \
+    }                                                                                              \
+    [[nodiscard]] constexpr type operator<<(type a, type b) noexcept {                             \
+        return type(std::to_underlying(a) << std::to_underlying(b));                               \
+    }                                                                                              \
+    [[nodiscard]] constexpr type operator>>(type a, type b) noexcept {                             \
+        return type(std::to_underlying(a) >> std::to_underlying(b));                               \
+    }                                                                                              \
+    constexpr type operator|=(type& a, type b) noexcept {                                          \
+        return a = a | b;                                                                          \
+    }                                                                                              \
+    constexpr type operator&=(type& a, type b) noexcept {                                          \
+        return a = a & b;                                                                          \
+    }                                                                                              \
+    constexpr type operator^=(type& a, type b) noexcept {                                          \
+        return a = a ^ b;                                                                          \
+    }                                                                                              \
+    constexpr type operator<<=(type& a, type b) noexcept {                                         \
+        return a = a << b;                                                                         \
+    }                                                                                              \
+    constexpr type operator>>=(type& a, type b) noexcept {                                         \
+        return a = a >> b;                                                                         \
+    }                                                                                              \
+    [[nodiscard]] constexpr type operator~(type key) noexcept {                                    \
+        return type(~std::to_underlying(key));                                                     \
+    }                                                                                              \
+    [[nodiscard]] constexpr bool True(type key) noexcept {                                         \
+        return std::to_underlying(key) != 0;                                                       \
+    }                                                                                              \
+    [[nodiscard]] constexpr bool False(type key) noexcept {                                        \
+        return std::to_underlying(key) == 0;                                                       \
+    }
+
+namespace Common {
+
+class NonCopyable {
+protected:
+    NonCopyable() = default;
+    ~NonCopyable() = default;
+    NonCopyable(const NonCopyable&) = delete;
+    NonCopyable& operator=(const NonCopyable&) = delete;
+};
+class NonMoveable {
+protected:
+    NonMoveable() = default;
+    ~NonMoveable() = default;
+    NonMoveable(NonMoveable&&) = delete;
+    NonMoveable& operator=(NonMoveable&&) = delete;
+};
+
+[[nodiscard]] constexpr u32 MakeMagic(char a, char b, char c, char d) {
+    return u32(a) | u32(b) << 8 | u32(c) << 16 | u32(d) << 24;
+}
+
+[[nodiscard]] constexpr u64 MakeMagic(char a, char b, char c, char d, char e, char f, char g, char h) {
+    return u64(a) << 0 | u64(b) << 8 | u64(c) << 16 | u64(d) << 24 | u64(e) << 32 | u64(f) << 40 | u64(g) << 48 | u64(h) << 56;
+}
+
+}

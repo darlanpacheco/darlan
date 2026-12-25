@@ -1,0 +1,30 @@
+
+#pragma once
+
+
+
+#define IMGUI_DISABLE_OBSOLETE_FUNCTIONS
+
+#define IMGUI_DISABLE_DEMO_WINDOWS
+#define IMGUI_DISABLE_DEBUG_TOOLS
+
+
+
+
+
+
+#define IMGUI_USE_WCHAR32
+
+
+
+#define IMGUI_ENABLE_FREETYPE
+
+
+
+#define IMGUI_DEFINE_MATH_OPERATORS
+
+
+
+
+
+

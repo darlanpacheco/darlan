@@ -1,0 +1,51 @@
+
+
+#pragma once
+
+#include <memory>
+#include <vector>
+#include <variant>
+
+#include "common/common_types.h"
+#include "video_core/cdma_pusher.h"
+#include "video_core/host1x_codecs/decoder.h"
+#include "video_core/host1x_codecs/h264.h"
+#include "video_core/host1x_codecs/vp8.h"
+#include "video_core/host1x_codecs/vp9.h"
+
+namespace Tegra {
+
+namespace Host1x {
+class Host1x;
+class FrameQueue;
+
+class Nvdec final : public CDmaPusher {
+public:
+    explicit Nvdec(Host1x& host1x, s32 id, u32 syncpt);
+    ~Nvdec();
+
+    void ProcessMethod(u32 method, u32 arg) override;
+
+    u32 GetSyncpoint() const {
+        return syncpoint;
+    }
+
+private:
+    void CreateDecoder(NvdecCommon::VideoCodec codec);
+
+    void Execute();
+
+    NvdecCommon::NvdecRegisters regs{};
+    std::variant<
+        Decoders::H264,
+        Decoders::VP8,
+        Decoders::VP9,
+        std::monostate
+    > decoder = std::monostate{};
+    s32 id;
+    u32 syncpoint;
+};
+
+}
+
+}

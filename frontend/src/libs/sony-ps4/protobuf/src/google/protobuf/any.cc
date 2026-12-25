@@ -1,0 +1,58 @@
+
+#include "protobuf/src_google_protobuf/any.h"
+
+#include "abseil-cpp_absl/strings/cord.h"
+#include "abseil-cpp_absl/strings/string_view.h"
+#include "protobuf/src_google_protobuf/descriptor.h"
+#include "protobuf/src_google_protobuf/generated_message_util.h"
+#include "protobuf/src_google_protobuf/message.h"
+
+#include "protobuf/src_google_protobuf/port_def.inc"
+
+namespace google {
+namespace protobuf {
+namespace internal {
+
+using UrlType = std::string;
+using ValueType = std::string;
+
+bool InternalPackFrom(const Message& message, UrlType* PROTOBUF_NONNULL dst_url,
+                      ValueType* PROTOBUF_NONNULL dst_value) {
+  return InternalPackFromLite(message, kTypeGoogleApisComPrefix,
+                              message.GetTypeName(), dst_url, dst_value);
+}
+
+bool InternalPackFrom(const Message& message, absl::string_view type_url_prefix,
+                      UrlType* PROTOBUF_NONNULL dst_url,
+                      ValueType* PROTOBUF_NONNULL dst_value) {
+  return InternalPackFromLite(message, type_url_prefix, message.GetTypeName(),
+                              dst_url, dst_value);
+}
+
+bool InternalUnpackTo(absl::string_view type_url, const ValueType& value,
+                      Message* PROTOBUF_NONNULL message) {
+  return InternalUnpackToLite(message->GetTypeName(), type_url, value, message);
+}
+
+bool GetAnyFieldDescriptors(const Message& message,
+                            const FieldDescriptor * PROTOBUF_NULLABLE *
+                                PROTOBUF_NONNULL type_url_field,
+                            const FieldDescriptor * PROTOBUF_NULLABLE *
+                                PROTOBUF_NONNULL value_field) {
+  const Descriptor* descriptor = message.GetDescriptor();
+  if (descriptor->full_name() != kAnyFullTypeName) {
+    return false;
+  }
+  *type_url_field = descriptor->FindFieldByNumber(1);
+  *value_field = descriptor->FindFieldByNumber(2);
+  return (*type_url_field != nullptr &&
+          (*type_url_field)->type() == FieldDescriptor::TYPE_STRING &&
+          *value_field != nullptr &&
+          (*value_field)->type() == FieldDescriptor::TYPE_BYTES);
+}
+
+}
+}
+}
+
+#include "protobuf/src_google_protobuf/port_undef.inc"

@@ -1,0 +1,392 @@
+
+
+#include "dynarmic/backend_x64/block_of_code.h"
+
+#include <cstdlib>
+
+#    include <sys/mman.h>
+
+
+#include <array>
+#include <cstring>
+
+#include "common/assert.h"
+#include "dynarmic/mcl/bit.hpp"
+#include "dynarmic/backend_x64/xbyak.h"
+
+#include "dynarmic/backend_x64/a32_jitstate.h"
+#include "dynarmic/backend_x64/abi.h"
+#include "dynarmic/backend_x64/hostloc.h"
+#include "dynarmic/backend_x64/perf_map.h"
+#include "dynarmic/backend_x64/stack_layout.h"
+
+namespace Dynarmic::Backend::X64 {
+
+const Xbyak::Reg64 BlockOfCode::ABI_JIT_PTR = HostLocToReg64(Dynarmic::Backend::X64::ABI_JIT_PTR);
+const Xbyak::Reg64 BlockOfCode::ABI_RETURN = HostLocToReg64(Dynarmic::Backend::X64::ABI_RETURN);
+const Xbyak::Reg64 BlockOfCode::ABI_RETURN2 = HostLocToReg64(Dynarmic::Backend::X64::ABI_RETURN2);
+const Xbyak::Reg64 BlockOfCode::ABI_PARAM1 = HostLocToReg64(Dynarmic::Backend::X64::ABI_PARAM1);
+const Xbyak::Reg64 BlockOfCode::ABI_PARAM2 = HostLocToReg64(Dynarmic::Backend::X64::ABI_PARAM2);
+const Xbyak::Reg64 BlockOfCode::ABI_PARAM3 = HostLocToReg64(Dynarmic::Backend::X64::ABI_PARAM3);
+const Xbyak::Reg64 BlockOfCode::ABI_PARAM4 = HostLocToReg64(Dynarmic::Backend::X64::ABI_PARAM4);
+const Xbyak::Reg64 BlockOfCode::ABI_PARAM5 = HostLocToReg64(Dynarmic::Backend::X64::ABI_PARAM5);
+const Xbyak::Reg64 BlockOfCode::ABI_PARAM6 = HostLocToReg64(Dynarmic::Backend::X64::ABI_PARAM6);
+const std::array<Xbyak::Reg64, ABI_PARAM_COUNT> BlockOfCode::ABI_PARAMS = {BlockOfCode::ABI_PARAM1, BlockOfCode::ABI_PARAM2, BlockOfCode::ABI_PARAM3, BlockOfCode::ABI_PARAM4, BlockOfCode::ABI_PARAM5, BlockOfCode::ABI_PARAM6};
+
+namespace {
+
+constexpr size_t CONSTANT_POOL_SIZE = 2 * 1024 * 1024;
+constexpr size_t PRELUDE_COMMIT_SIZE = 16 * 1024 * 1024;
+
+#ifdef DYNARMIC_ENABLE_NO_EXECUTE_SUPPORT
+void ProtectMemory(const void* base, size_t size, bool is_executable) {
+    static const size_t pageSize = sysconf(_SC_PAGESIZE);
+    const size_t iaddr = reinterpret_cast<size_t>(base);
+    const size_t roundAddr = iaddr & ~(pageSize - static_cast<size_t>(1));
+    const int mode = is_executable ? (PROT_READ | PROT_EXEC) : (PROT_READ | PROT_WRITE);
+    mprotect(reinterpret_cast<void*>(roundAddr), size + (iaddr - roundAddr), mode);
+}
+#endif
+
+static const HostFeature features = []() {
+    HostFeature f{};
+    using Cpu = Xbyak::util::Cpu;
+    Xbyak::util::Cpu cpu_info{};
+    if (cpu_info.has(Cpu::tSSSE3)) f |= HostFeature::SSSE3;
+    if (cpu_info.has(Cpu::tSSE41)) f |= HostFeature::SSE41;
+    if (cpu_info.has(Cpu::tSSE42)) f |= HostFeature::SSE42;
+    if (cpu_info.has(Cpu::tAVX)) f |= HostFeature::AVX;
+    if (cpu_info.has(Cpu::tAVX2)) f |= HostFeature::AVX2;
+    if (cpu_info.has(Cpu::tAVX512F)) f |= HostFeature::AVX512F;
+    if (cpu_info.has(Cpu::tAVX512CD)) f |= HostFeature::AVX512CD;
+    if (cpu_info.has(Cpu::tAVX512VL)) f |= HostFeature::AVX512VL;
+    if (cpu_info.has(Cpu::tAVX512BW)) f |= HostFeature::AVX512BW;
+    if (cpu_info.has(Cpu::tAVX512DQ)) f |= HostFeature::AVX512DQ;
+    if (cpu_info.has(Cpu::tAVX512_BITALG)) f |= HostFeature::AVX512BITALG;
+    if (cpu_info.has(Cpu::tAVX512VBMI)) f |= HostFeature::AVX512VBMI;
+    if (cpu_info.has(Cpu::tPCLMULQDQ)) f |= HostFeature::PCLMULQDQ;
+    if (cpu_info.has(Cpu::tF16C)) f |= HostFeature::F16C;
+    if (cpu_info.has(Cpu::tFMA)) f |= HostFeature::FMA;
+    if (cpu_info.has(Cpu::tAESNI)) f |= HostFeature::AES;
+    if (cpu_info.has(Cpu::tSHA)) f |= HostFeature::SHA;
+    if (cpu_info.has(Cpu::tPOPCNT)) f |= HostFeature::POPCNT;
+    if (cpu_info.has(Cpu::tBMI1)) f |= HostFeature::BMI1;
+    if (cpu_info.has(Cpu::tBMI2)) f |= HostFeature::BMI2;
+    if (cpu_info.has(Cpu::tLZCNT)) f |= HostFeature::LZCNT;
+    if (cpu_info.has(Cpu::tGFNI)) f |= HostFeature::GFNI;
+    if (cpu_info.has(Cpu::tWAITPKG)) f |= HostFeature::WAITPKG;
+    if (cpu_info.has(Cpu::tBMI2)) {
+        if (cpu_info.has(Cpu::tAMD)) {
+            std::array<u32, 4> data{};
+            cpu_info.getCpuid(1, data.data());
+            const u32 family_base = mcl::bit::get_bits<8, 11>(data[0]);
+            const u32 family_extended = mcl::bit::get_bits<20, 27>(data[0]);
+            const u32 family = family_base + family_extended;
+            if (family >= 0x19)
+                f |= HostFeature::FastBMI2;
+        } else {
+            f |= HostFeature::FastBMI2;
+        }
+    }
+#ifdef DYNARMIC_HOST_FEATURE_OVERRIDE
+    if (const char* mask = std::getenv("DYNARMIC_HOST_FEATURES"); mask && *mask)
+        f &= static_cast<HostFeature>(std::strtoull(mask, nullptr, 16));
+#endif
+    return f;
+}();
+
+
+}
+
+HostFeature GetHostFeatures() {
+    return features;
+}
+
+BlockOfCode::BlockOfCode(RunCodeCallbacks cb, JitStateInfo jsi, size_t total_code_size, std::function<void(BlockOfCode&)> rcp)
+    : Xbyak::CodeGenerator(total_code_size
+#ifdef DYNARMIC_ENABLE_NO_EXECUTE_SUPPORT
+        , Xbyak::DontSetProtectRWE
+#else
+        , nullptr
+#endif
+        , nullptr)
+    , constant_pool(*this, CONSTANT_POOL_SIZE)
+    , jsi(jsi)
+    , cb(std::move(cb))
+{
+    EnableWriting();
+    EnsureMemoryCommitted(PRELUDE_COMMIT_SIZE);
+    GenRunCode(rcp);
+}
+
+bool BlockOfCode::HasHostFeature(HostFeature feature) const noexcept {
+    return (GetHostFeatures() & feature) == feature;
+}
+
+void BlockOfCode::PreludeComplete() {
+    prelude_complete = true;
+    code_begin = getCurr();
+    ClearCache();
+    DisableWriting();
+}
+
+void BlockOfCode::EnableWriting() {
+#ifdef DYNARMIC_ENABLE_NO_EXECUTE_SUPPORT
+    ProtectMemory(getCode(), maxSize_, false);
+#endif
+}
+
+void BlockOfCode::DisableWriting() {
+#ifdef DYNARMIC_ENABLE_NO_EXECUTE_SUPPORT
+    ProtectMemory(getCode(), maxSize_, true);
+#endif
+}
+
+void BlockOfCode::ClearCache() {
+    ASSERT(prelude_complete);
+    SetCodePtr(code_begin);
+}
+
+size_t BlockOfCode::SpaceRemaining() const {
+    ASSERT(prelude_complete);
+    const u8* current_ptr = getCurr<const u8*>();
+    if (current_ptr >= &top_[maxSize_])
+        return 0;
+    return &top_[maxSize_] - current_ptr;
+}
+
+void BlockOfCode::EnsureMemoryCommitted([[maybe_unused]] size_t codesize) {
+}
+
+HaltReason BlockOfCode::RunCode(void* jit_state, CodePtr code_ptr) const {
+    return run_code(jit_state, code_ptr);
+}
+
+HaltReason BlockOfCode::StepCode(void* jit_state, CodePtr code_ptr) const {
+    return step_code(jit_state, code_ptr);
+}
+
+void BlockOfCode::ReturnFromRunCode(bool mxcsr_already_exited) {
+    size_t index = 0;
+    if (mxcsr_already_exited)
+        index |= MXCSR_ALREADY_EXITED;
+    jmp(return_from_run_code[index]);
+}
+
+void BlockOfCode::ForceReturnFromRunCode(bool mxcsr_already_exited) {
+    size_t index = FORCE_RETURN;
+    if (mxcsr_already_exited)
+        index |= MXCSR_ALREADY_EXITED;
+    jmp(return_from_run_code[index]);
+}
+
+void BlockOfCode::GenRunCode(std::function<void(BlockOfCode&)> rcp) {
+    Xbyak::Label return_to_caller, return_to_caller_mxcsr_already_exited;
+
+    align();
+    run_code = getCurr<RunCodeFuncType>();
+
+    ABI_PushCalleeSaveRegistersAndAdjustStack(*this, sizeof(StackLayout));
+
+    mov(ABI_JIT_PTR, ABI_PARAM1);
+    mov(rbx, ABI_PARAM2);
+
+    if (cb.enable_cycle_counting) {
+        cb.GetTicksRemaining.EmitCall(*this);
+        mov(qword[rsp + ABI_SHADOW_SPACE + offsetof(StackLayout, cycles_to_run)], ABI_RETURN);
+        mov(qword[rsp + ABI_SHADOW_SPACE + offsetof(StackLayout, cycles_remaining)], ABI_RETURN);
+    }
+
+    rcp(*this);
+
+    cmp(dword[ABI_JIT_PTR + jsi.offsetof_halt_reason], 0);
+    jne(return_to_caller_mxcsr_already_exited, T_NEAR);
+
+    SwitchMxcsrOnEntry();
+    jmp(rbx);
+
+    align();
+    step_code = getCurr<RunCodeFuncType>();
+
+    ABI_PushCalleeSaveRegistersAndAdjustStack(*this, sizeof(StackLayout));
+
+    mov(ABI_JIT_PTR, ABI_PARAM1);
+
+    if (cb.enable_cycle_counting) {
+        mov(qword[rsp + ABI_SHADOW_SPACE + offsetof(StackLayout, cycles_to_run)], 1);
+        mov(qword[rsp + ABI_SHADOW_SPACE + offsetof(StackLayout, cycles_remaining)], 1);
+    }
+
+    rcp(*this);
+
+    cmp(dword[ABI_JIT_PTR + jsi.offsetof_halt_reason], 0);
+    jne(return_to_caller_mxcsr_already_exited, T_NEAR);
+    lock(); or_(dword[ABI_JIT_PTR + jsi.offsetof_halt_reason], u32(HaltReason::Step));
+
+    SwitchMxcsrOnEntry();
+    jmp(ABI_PARAM2);
+
+
+    align();
+    return_from_run_code[0] = getCurr<const void*>();
+
+    cmp(dword[ABI_JIT_PTR + jsi.offsetof_halt_reason], 0);
+    jne(return_to_caller);
+    if (cb.enable_cycle_counting) {
+        cmp(qword[rsp + ABI_SHADOW_SPACE + offsetof(StackLayout, cycles_remaining)], 0);
+        jng(return_to_caller);
+    }
+    cb.LookupBlock.EmitCall(*this);
+    jmp(ABI_RETURN);
+
+    align();
+    return_from_run_code[MXCSR_ALREADY_EXITED] = getCurr<const void*>();
+
+    cmp(dword[ABI_JIT_PTR + jsi.offsetof_halt_reason], 0);
+    jne(return_to_caller_mxcsr_already_exited);
+    if (cb.enable_cycle_counting) {
+        cmp(qword[rsp + ABI_SHADOW_SPACE + offsetof(StackLayout, cycles_remaining)], 0);
+        jng(return_to_caller_mxcsr_already_exited);
+    }
+    SwitchMxcsrOnEntry();
+    cb.LookupBlock.EmitCall(*this);
+    jmp(ABI_RETURN);
+
+    align();
+    return_from_run_code[FORCE_RETURN] = getCurr<const void*>();
+    L(return_to_caller);
+
+    SwitchMxcsrOnExit();
+
+    return_from_run_code[MXCSR_ALREADY_EXITED | FORCE_RETURN] = getCurr<const void*>();
+    L(return_to_caller_mxcsr_already_exited);
+
+    if (cb.enable_cycle_counting) {
+        cb.AddTicks.EmitCall(*this, [this](RegList param) {
+            mov(param[0], qword[rsp + ABI_SHADOW_SPACE + offsetof(StackLayout, cycles_to_run)]);
+            sub(param[0], qword[rsp + ABI_SHADOW_SPACE + offsetof(StackLayout, cycles_remaining)]);
+        });
+    }
+
+    xor_(eax, eax);
+    xchg(dword[ABI_JIT_PTR + jsi.offsetof_halt_reason], eax);
+
+    ABI_PopCalleeSaveRegistersAndAdjustStack(*this, sizeof(StackLayout));
+    ret();
+
+    PerfMapRegister(run_code, getCurr(), "dynarmic_dispatcher");
+}
+
+void BlockOfCode::SwitchMxcsrOnEntry() {
+    stmxcsr(dword[rsp + ABI_SHADOW_SPACE + offsetof(StackLayout, save_host_MXCSR)]);
+    ldmxcsr(dword[ABI_JIT_PTR + jsi.offsetof_guest_MXCSR]);
+}
+
+void BlockOfCode::SwitchMxcsrOnExit() {
+    stmxcsr(dword[ABI_JIT_PTR + jsi.offsetof_guest_MXCSR]);
+    ldmxcsr(dword[rsp + ABI_SHADOW_SPACE + offsetof(StackLayout, save_host_MXCSR)]);
+}
+
+void BlockOfCode::EnterStandardASIMD() {
+    stmxcsr(dword[ABI_JIT_PTR + jsi.offsetof_guest_MXCSR]);
+    ldmxcsr(dword[ABI_JIT_PTR + jsi.offsetof_asimd_MXCSR]);
+}
+
+void BlockOfCode::LeaveStandardASIMD() {
+    stmxcsr(dword[ABI_JIT_PTR + jsi.offsetof_asimd_MXCSR]);
+    ldmxcsr(dword[ABI_JIT_PTR + jsi.offsetof_guest_MXCSR]);
+}
+
+void BlockOfCode::UpdateTicks() {
+    if (!cb.enable_cycle_counting) {
+        return;
+    }
+
+    cb.AddTicks.EmitCall(*this, [this](RegList param) {
+        mov(param[0], qword[rsp + ABI_SHADOW_SPACE + offsetof(StackLayout, cycles_to_run)]);
+        sub(param[0], qword[rsp + ABI_SHADOW_SPACE + offsetof(StackLayout, cycles_remaining)]);
+    });
+
+    cb.GetTicksRemaining.EmitCall(*this);
+    mov(qword[rsp + ABI_SHADOW_SPACE + offsetof(StackLayout, cycles_to_run)], ABI_RETURN);
+    mov(qword[rsp + ABI_SHADOW_SPACE + offsetof(StackLayout, cycles_remaining)], ABI_RETURN);
+}
+
+void BlockOfCode::LookupBlock() {
+    cb.LookupBlock.EmitCall(*this);
+}
+
+void BlockOfCode::LoadRequiredFlagsForCondFromRax(IR::Cond cond) {
+
+
+    switch (cond) {
+    case IR::Cond::EQ:
+    case IR::Cond::NE:
+    case IR::Cond::CS:
+    case IR::Cond::CC:
+    case IR::Cond::MI:
+    case IR::Cond::PL:
+        sahf();
+        break;
+    case IR::Cond::VS:
+    case IR::Cond::VC:
+        cmp(al, 0x81);
+        break;
+    case IR::Cond::HI:
+    case IR::Cond::LS:
+        sahf();
+        cmc();
+        break;
+    case IR::Cond::GE:
+    case IR::Cond::LT:
+    case IR::Cond::GT:
+    case IR::Cond::LE:
+        cmp(al, 0x81);
+        sahf();
+        break;
+    case IR::Cond::AL:
+    case IR::Cond::NV:
+        break;
+    default:
+        UNREACHABLE();
+    }
+}
+
+Xbyak::Address BlockOfCode::Const(const Xbyak::AddressFrame& frame, u64 lower, u64 upper) {
+    return constant_pool.GetConstant(*this, frame, lower, upper);
+}
+
+CodePtr BlockOfCode::GetCodeBegin() const {
+    return code_begin;
+}
+
+size_t BlockOfCode::GetTotalCodeSize() const {
+    return maxSize_;
+}
+
+void* BlockOfCode::AllocateFromCodeSpace(size_t alloc_size) {
+    if (size_ + alloc_size >= maxSize_) {
+        using Xbyak::Error;
+        XBYAK_THROW(Xbyak::ERR_CODE_IS_TOO_BIG);
+    }
+
+    EnsureMemoryCommitted(alloc_size);
+
+    void* ret = getCurr<void*>();
+    size_ += alloc_size;
+    memset(ret, 0, alloc_size);
+    return ret;
+}
+
+void BlockOfCode::SetCodePtr(CodePtr code_ptr) {
+    size_t required_size = reinterpret_cast<const u8*>(code_ptr) - getCode();
+    setSize(required_size);
+}
+
+void BlockOfCode::EnsurePatchLocationSize(CodePtr begin, size_t size) {
+    size_t current_size = getCurr<const u8*>() - reinterpret_cast<const u8*>(begin);
+    ASSERT(current_size <= size);
+    nop(size - current_size);
+}
+
+}

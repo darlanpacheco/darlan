@@ -1,0 +1,100 @@
+
+#ifndef _V_CODEBOOK_H_
+#define _V_CODEBOOK_H_
+
+#include "ogg.h"
+
+
+typedef struct static_codebook{
+  long   dim;
+  long   entries;
+  char  *lengthlist;
+
+  int    maptype;
+
+  long     q_min;
+  long     q_delta;
+  int      q_quant;
+  int      q_sequencep;
+
+  long     *quantlist;
+  int allocedp;
+} static_codebook;
+
+typedef struct codebook{
+  long dim;
+  long entries;
+  long used_entries;
+  const static_codebook *c;
+
+  float        *valuelist;
+  ogg_uint32_t *codelist;
+
+  int           quantvals;
+  int           minval;
+  int           delta;
+} codebook;
+
+typedef struct dec_codebook{
+  signed char   dim;
+  signed char   minlength;
+  signed char   maxlength;
+  signed char   firsttablen;
+  ogg_int32_t   entries;
+  ogg_int32_t   hi_max;
+  signed char   hint_shift;
+
+  signed char   maptype;
+  signed char   q_quant;
+  signed char   q_sequencep;
+  ogg_uint32_t  q_min;
+  ogg_uint32_t  q_delta;
+  ogg_uint16_t *quantlist;
+
+  ogg_uint32_t *firsttable;
+  ogg_uint32_t *codelist;
+  signed char  *codelengths;
+  ogg_int32_t  *index;
+  float        *valuelist;
+
+} dec_codebook;
+
+extern void vorbis_staticbook_destroy(static_codebook *b);
+extern int vorbis_book_init_encode(codebook *dest,const static_codebook *source);
+extern int vorbis_book_init_decode(dec_codebook *c);
+extern void vorbis_book_clear(codebook *b);
+extern void vorbis_decbook_clear(dec_codebook *c);
+
+extern void _book_unquantize(float *r,const dec_codebook *b,int n,
+                             ogg_int64_t *map);
+extern float *_book_logdist(const static_codebook *b,float *vals);
+extern float _float32_unpack(long val);
+extern long   _float32_pack(float val);
+extern int  _best(codebook *book, float *a, int step);
+extern long _book_maptype1_quantvals(long dim, long entries);
+
+extern int vorbis_book_besterror(codebook *book,float *a,int step,int addmul);
+extern long vorbis_book_codeword(codebook *book,int entry);
+extern long vorbis_book_codelen(codebook *book,int entry);
+
+
+
+extern int vorbis_staticbook_pack(const static_codebook *c,oggpack_buffer *b);
+extern int vorbis_decbook_unpack(dec_codebook *c,oggpack_buffer *opb);
+
+extern int vorbis_book_encode(codebook *book, int a, oggpack_buffer *b);
+
+extern long vorbis_book_decode(dec_codebook *book, oggpack_buffer *b);
+extern long vorbis_book_decodevs_add(dec_codebook *book, float *a,
+                                     oggpack_buffer *b,int n);
+extern long vorbis_book_decodev_set(dec_codebook *book, float *a,
+                                    oggpack_buffer *b,int n);
+extern long vorbis_book_decodev_add(dec_codebook *book, float *a,
+                                    oggpack_buffer *b,int n);
+extern long vorbis_book_decodevv_add(dec_codebook *book, float **a,
+                                     long off,int ch,
+                                     oggpack_buffer *b,int n);
+
+
+
+#endif

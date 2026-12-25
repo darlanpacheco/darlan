@@ -1,0 +1,27 @@
+
+
+#include "common/assert.h"
+#include "common/logging.h"
+#include "core/hle_service_nvdrv/nvmemp.h"
+
+namespace Service::Nvidia {
+
+NVMEMP::NVMEMP(Core::System& system_) : ServiceFramework{system_, "nvmemp"} {
+    static const FunctionInfo functions[] = {
+        {0, &NVMEMP::Open, "Open"},
+        {1, &NVMEMP::GetAruid, "GetAruid"},
+    };
+    RegisterHandlers(functions);
+}
+
+NVMEMP::~NVMEMP() = default;
+
+void NVMEMP::Open(HLERequestContext& ctx) {
+    UNIMPLEMENTED();
+}
+
+void NVMEMP::GetAruid(HLERequestContext& ctx) {
+    UNIMPLEMENTED();
+}
+
+}

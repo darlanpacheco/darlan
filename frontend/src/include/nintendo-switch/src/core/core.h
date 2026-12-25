@@ -1,0 +1,387 @@
+
+
+#pragma once
+
+#include <cstddef>
+#include <deque>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <span>
+#include <string>
+#include <vector>
+
+#include "common/common_types.h"
+#include "core/file_sys_vfs/vfs_types.h"
+#include "core/hle_service_os/event.h"
+#include "audio_core/host.h"
+#include "core/hle_service/kernel_helpers.h"
+#include "video_core/host.h"
+
+namespace Core::Frontend {
+class EmuWindow;
+}
+
+namespace FileSys {
+class ContentProvider;
+class ContentProviderUnion;
+enum class ContentProviderUnionSlot;
+class VfsFilesystem;
+}
+
+namespace Kernel {
+class GlobalSchedulerContext;
+class KernelCore;
+class PhysicalCore;
+class KProcess;
+class KScheduler;
+}
+
+namespace Loader {
+class AppLoader;
+enum class ResultStatus : u16;
+}
+
+namespace Core::Memory {
+struct CheatList;
+struct RuntimeCheatInfo;
+class Memory;
+}
+
+namespace Service {
+
+namespace Account {
+class ProfileManager;
+}
+
+namespace AM {
+struct FrontendAppletParameters;
+class AppletManager;
+}
+
+namespace AM::Frontend {
+struct FrontendAppletSet;
+class FrontendAppletHolder;
+}
+
+namespace APM {
+class Controller;
+}
+
+namespace FileSystem {
+class FileSystemController;
+}
+
+namespace Glue {
+class ARPManager;
+}
+
+class ServerManager;
+
+namespace SM {
+class ServiceManager;
+}
+
+}
+
+namespace Tegra {
+class DebugContext;
+class GPU;
+namespace Host1x {
+class Host1x;
+}
+}
+
+namespace VideoCore {
+class RendererBase;
+}
+
+namespace AudioCore {
+class AudioCore;
+}
+
+namespace Core::Timing {
+class CoreTiming;
+}
+
+namespace Core::HID {
+class HIDCore;
+}
+
+namespace Tools {
+class RenderdocAPI;
+}
+
+namespace Core {
+
+class CpuManager;
+class Debugger;
+class DeviceMemory;
+class ExclusiveMonitor;
+class GPUDirtyMemoryManager;
+class PerfStats;
+class Reporter;
+class SpeedLimiter;
+
+struct PerfStatsResults;
+
+FileSys::VirtualFile GetGameFileFromPath(const FileSys::VirtualFilesystem& vfs,
+                                         const std::string& path);
+
+enum class SystemResultStatus : u32 {
+    Success,
+    ErrorNotInitialized,
+    ErrorGetLoader,
+    ErrorSystemFiles,
+    ErrorSharedFont,
+    ErrorVideoCore,
+    ErrorUnknown,
+    ErrorLoader,
+};
+
+class System final : public ::AudioCore::Host, public VideoCore::Host {
+public:
+    using CurrentBuildProcessID = std::array<u8, 0x20>;
+
+    explicit System();
+
+    ~System();
+
+    System(const System&) = delete;
+    System& operator=(const System&) = delete;
+
+    System(System&&) = delete;
+    System& operator=(System&&) = delete;
+
+    void Initialize();
+
+    void Run();
+
+    void Pause();
+
+    [[nodiscard]] bool IsPaused() const override;
+
+    void ShutdownMainProcess();
+
+    [[nodiscard]] bool IsShuttingDown() const override;
+
+    void SetShuttingDown(bool shutting_down);
+
+    void DetachDebugger();
+
+    std::unique_lock<std::mutex> StallApplication();
+    void UnstallApplication();
+
+    void SetNVDECActive(bool is_nvdec_active);
+    [[nodiscard]] bool GetNVDECActive();
+
+    void InitializeDebugger();
+
+    [[nodiscard]] SystemResultStatus Load(Frontend::EmuWindow& emu_window,
+                                          const std::string& filepath,
+                                          Service::AM::FrontendAppletParameters& params);
+
+    [[nodiscard]] bool IsPoweredOn() const override;
+
+    void PrepareReschedule(u32 core_index);
+
+    std::span<GPUDirtyMemoryManager> GetGPUDirtyMemoryManager();
+
+    void GatherGPUDirtyMemory(std::function<void(PAddr, size_t)>& callback) override;
+
+    [[nodiscard]] size_t GetCurrentHostThreadID() const;
+
+    [[nodiscard]] PerfStatsResults GetAndResetPerfStats();
+
+    [[nodiscard]] Kernel::PhysicalCore& CurrentPhysicalCore();
+
+    [[nodiscard]] const Kernel::PhysicalCore& CurrentPhysicalCore() const;
+
+    [[nodiscard]] CpuManager& GetCpuManager();
+
+    [[nodiscard]] const CpuManager& GetCpuManager() const;
+
+    [[nodiscard]] Core::Memory::Memory& ApplicationMemory();
+
+    [[nodiscard]] const Core::Memory::Memory& ApplicationMemory() const;
+
+    [[nodiscard]] Tegra::GPU& GPU() override;
+
+    [[nodiscard]] const Tegra::GPU& GPU() const;
+
+    [[nodiscard]] Tegra::Host1x::Host1x& Host1x() override;
+
+    [[nodiscard]] const Tegra::Host1x::Host1x& Host1x() const;
+
+    [[nodiscard]] VideoCore::RendererBase& Renderer();
+
+    [[nodiscard]] const VideoCore::RendererBase& Renderer() const;
+
+    [[nodiscard]] AudioCore::AudioCore& AudioCore() override;
+
+    [[nodiscard]] const AudioCore::AudioCore& AudioCore() const;
+
+    [[nodiscard]] Kernel::GlobalSchedulerContext& GlobalSchedulerContext();
+
+    [[nodiscard]] const Kernel::GlobalSchedulerContext& GlobalSchedulerContext() const;
+
+    [[nodiscard]] Core::DeviceMemory& DeviceMemory();
+
+    [[nodiscard]] const Core::DeviceMemory& DeviceMemory() const;
+
+    [[nodiscard]] Kernel::KProcess* ApplicationProcess();
+
+    [[nodiscard]] const Kernel::KProcess* ApplicationProcess() const;
+
+    [[nodiscard]] Timing::CoreTiming& CoreTiming();
+
+    [[nodiscard]] const Timing::CoreTiming& CoreTiming() const;
+
+    [[nodiscard]] Kernel::KernelCore& Kernel();
+
+    [[nodiscard]] const Kernel::KernelCore& Kernel() const;
+
+    [[nodiscard]] HID::HIDCore& HIDCore();
+
+    [[nodiscard]] const HID::HIDCore& HIDCore() const;
+
+    [[nodiscard]] Core::PerfStats& GetPerfStats();
+
+    [[nodiscard]] const Core::PerfStats& GetPerfStats() const;
+
+    [[nodiscard]] Core::SpeedLimiter& SpeedLimiter();
+
+    [[nodiscard]] const Core::SpeedLimiter& SpeedLimiter() const;
+
+    [[nodiscard]] u64 GetApplicationProcessProgramID() const;
+
+    [[nodiscard]] u64 GetProgramIdForProcessId(u64 process_id) const;
+
+    [[nodiscard]] u64 ResolveCallerProgramId(u64 process_id) const;
+
+    [[nodiscard]] Loader::ResultStatus GetGameName(std::string& out) const;
+
+    [[nodiscard]] Loader::AppLoader& GetAppLoader();
+    [[nodiscard]] const Loader::AppLoader& GetAppLoader() const;
+
+    [[nodiscard]] Service::SM::ServiceManager& ServiceManager();
+    [[nodiscard]] const Service::SM::ServiceManager& ServiceManager() const;
+
+    void SetFilesystem(FileSys::VirtualFilesystem vfs);
+
+    [[nodiscard]] FileSys::VirtualFilesystem GetFilesystem() const;
+
+    void RegisterCheatList(Kernel::KProcess& process, Memory::CheatList list,
+                           const std::array<u8, 0x20>& build_id, u64 main_region_begin,
+                           u64 main_region_size);
+    void UnregisterCheatList(const Kernel::KProcess& process);
+    [[nodiscard]] std::vector<Memory::RuntimeCheatInfo> GetRuntimeCheats() const;
+    bool SetCheatEnabled(u32 id, bool enabled);
+
+    void SetFrontendAppletSet(Service::AM::Frontend::FrontendAppletSet&& set);
+
+    [[nodiscard]] Service::AM::Frontend::FrontendAppletHolder& GetFrontendAppletHolder();
+    [[nodiscard]] const Service::AM::Frontend::FrontendAppletHolder& GetFrontendAppletHolder()
+        const;
+
+    [[nodiscard]] Service::AM::AppletManager& GetAppletManager();
+
+    void SetContentProvider(std::unique_ptr<FileSys::ContentProviderUnion> provider);
+
+    [[nodiscard]] FileSys::ContentProvider& GetContentProvider();
+    [[nodiscard]] const FileSys::ContentProvider& GetContentProvider() const;
+
+    [[nodiscard]] FileSys::ContentProviderUnion& GetContentProviderUnion();
+    [[nodiscard]] const FileSys::ContentProviderUnion& GetContentProviderUnion() const;
+
+    [[nodiscard]] Service::FileSystem::FileSystemController& GetFileSystemController();
+    [[nodiscard]] const Service::FileSystem::FileSystemController& GetFileSystemController() const;
+
+    void RegisterContentProvider(FileSys::ContentProviderUnionSlot slot, FileSys::ContentProvider* provider);
+
+    [[nodiscard]] const Reporter& GetReporter() const;
+
+    [[nodiscard]] Service::Glue::ARPManager& GetARPManager();
+    [[nodiscard]] const Service::Glue::ARPManager& GetARPManager() const;
+
+    [[nodiscard]] Service::APM::Controller& GetAPMController();
+    [[nodiscard]] const Service::APM::Controller& GetAPMController() const;
+
+    [[nodiscard]] Service::Account::ProfileManager& GetProfileManager();
+    [[nodiscard]] const Service::Account::ProfileManager& GetProfileManager() const;
+
+    [[nodiscard]] Core::Debugger& GetDebugger();
+    [[nodiscard]] const Core::Debugger& GetDebugger() const;
+
+    [[nodiscard]] Tools::RenderdocAPI& GetRenderdocAPI();
+
+    void SetExitLocked(bool locked);
+    bool GetExitLocked() const;
+
+    void SetExitRequested(bool requested);
+    bool GetExitRequested() const;
+
+    void SetApplicationProcessBuildID(const CurrentBuildProcessID& id);
+    [[nodiscard]] const CurrentBuildProcessID& GetApplicationProcessBuildID() const;
+
+    void RegisterCoreThread(std::size_t id);
+
+    void RegisterHostThread() override;
+
+    [[nodiscard]] u64 GPUTicks() override;
+
+    [[nodiscard]] std::chrono::nanoseconds GlobalTimeNs() override;
+    [[nodiscard]] std::chrono::microseconds GlobalTimeUs() override;
+    [[nodiscard]] std::shared_ptr<Timing::EventType> CreateTimingEvent(
+        std::string name, TimedCallback&& callback) override;
+    void ScheduleLoopingEvent(std::chrono::nanoseconds start_time,
+                              std::chrono::nanoseconds resched_time,
+                              const std::shared_ptr<Timing::EventType>& event) override;
+    void UnscheduleEvent(const std::shared_ptr<Timing::EventType>& event) override;
+    void SignalEvent(Kernel::KEvent& event) override;
+    void ClearEvent(Kernel::KEvent& event) override;
+    void OpenProcess(Kernel::KProcess& process) override;
+    void CloseProcess(Kernel::KProcess& process) override;
+    [[nodiscard]] Memory::GuestMemoryAccess& ProcessMemory(Kernel::KProcess& process) override;
+    [[nodiscard]] Common::ProcessAddress TransferMemoryAddress(
+        Kernel::KTransferMemory& transfer_memory) override;
+    [[nodiscard]] const u8* DeviceMemoryBase() override;
+    [[nodiscard]] Core::Memory::GuestMemoryAccess& ApplicationGuestMemory() override;
+    void EndGameFrame() override;
+
+    [[nodiscard]] bool IsMulticore() const;
+
+    [[nodiscard]] bool DebuggerEnabled() const;
+
+    void RunServer(std::unique_ptr<Service::ServerManager>&& server_manager);
+
+    using ExecuteProgramCallback = std::function<void(std::size_t)>;
+
+    void RegisterExecuteProgramCallback(ExecuteProgramCallback&& callback);
+
+    void ExecuteProgram(std::size_t program_index);
+
+    [[nodiscard]] std::vector<std::vector<u8>>& GetUserChannel();
+    [[nodiscard]] std::vector<std::vector<u8>>& GetGeneralChannel();
+    void PushGeneralChannelData(std::vector<u8>&& data);
+    bool TryPopGeneralChannel(std::vector<u8>& out_data);
+    [[nodiscard]] Service::Event& GetGeneralChannelEvent();
+    [[nodiscard]] const std::string& GetCurrentApplicationFilePath() const;
+
+    using ExitCallback = std::function<void()>;
+
+    void RegisterExitCallback(ExitCallback&& callback);
+
+    void Exit();
+
+    using ApplicationChangedCallback = std::function<void(u64 program_id)>;
+    void RegisterApplicationChangedCallback(ApplicationChangedCallback&& callback);
+    void NotifyApplicationChanged(u64 program_id);
+
+    void ApplySettings();
+
+    struct Impl;
+    std::unique_ptr<Impl> impl;
+};
+
+}

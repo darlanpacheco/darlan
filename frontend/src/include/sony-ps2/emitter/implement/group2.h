@@ -1,0 +1,41 @@
+
+#pragma once
+
+namespace x86Emitter
+{
+
+	enum G2Type
+	{
+		G2Type_ROL = 0,
+		G2Type_ROR,
+		G2Type_RCL,
+		G2Type_RCR,
+		G2Type_SHL,
+		G2Type_SHR,
+		G2Type_Unused,
+		G2Type_SAR
+	};
+
+	struct xImpl_Group2
+	{
+		G2Type InstType;
+
+		void operator()(const xRegisterInt& to, const xRegisterCL& from) const;
+		void operator()(const xIndirect64orLess& to, const xRegisterCL& from) const;
+		void operator()(const xRegisterInt& to, u8 imm) const;
+		void operator()(const xIndirect64orLess& to, u8 imm) const;
+
+#if 0
+	template< typename T > __noinline void operator()( const xDirectOrIndirect<T>& to, u8 imm ) const
+	{
+		_DoI_helpermess( *this, to, imm );
+	}
+
+	template< typename T > __noinline void operator()( const xDirectOrIndirect<T>& to, const xRegisterCL& from ) const
+	{
+		_DoI_helpermess( *this, to, from );
+	}
+#endif
+	};
+
+}

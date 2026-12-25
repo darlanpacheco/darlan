@@ -1,0 +1,30 @@
+
+#pragma once
+
+#include "core/hle_service_am_frontend/applets.h"
+
+namespace Core {
+class System;
+}
+
+namespace Service::AM::Frontend {
+
+class NetConnect final : public FrontendApplet {
+public:
+    explicit NetConnect(Core::System& system_, std::shared_ptr<Applet> applet_,
+                         LibraryAppletMode applet_mode_,
+                         const Core::Frontend::NetConnectApplet& frontend_);
+    ~NetConnect() override;
+
+    void Initialize() override;
+    Result GetStatus() const override;
+    void ExecuteInteractive() override;
+    void Execute() override;
+    Result RequestExit() override;
+
+private:
+    const Core::Frontend::NetConnectApplet& frontend;
+    bool complete = false;
+};
+
+}

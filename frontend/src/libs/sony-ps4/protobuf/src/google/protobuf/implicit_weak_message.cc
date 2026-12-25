@@ -1,0 +1,130 @@
+
+#include "protobuf/src_google_protobuf/implicit_weak_message.h"
+
+#include "protobuf/src_google_protobuf/generated_message_tctable_decl.h"
+#include "protobuf/src_google_protobuf/message_lite.h"
+#include "protobuf/src_google_protobuf/parse_context.h"
+#include "protobuf/src_google_protobuf/port.h"
+
+#include "protobuf/src_google_protobuf/port_def.inc"
+
+#ifndef PROTOBUF_PRAGMA_INIT_SEG_DONE
+PROTOBUF_PRAGMA_INIT_SEG
+#define PROTOBUF_PRAGMA_INIT_SEG_DONE
+#endif
+
+namespace google {
+namespace protobuf {
+namespace internal {
+
+const char* ImplicitWeakMessage::ParseImpl(ImplicitWeakMessage* msg,
+                                           const char* ptr, ParseContext* ctx) {
+  return ctx->AppendString(ptr, msg->data_);
+}
+
+void ImplicitWeakMessage::MergeImpl(MessageLite& self,
+                                    const MessageLite& other) {
+  const std::string* other_data =
+      static_cast<const ImplicitWeakMessage&>(other).data_;
+  if (other_data != nullptr) {
+    static_cast<ImplicitWeakMessage&>(self).data_->append(*other_data);
+  }
+}
+
+constexpr auto ImplicitWeakMessage::InternalGenerateClassData_(
+    const MessageLite& prototype, const TcParseTableBase* tc_table) {
+  return ClassDataLite{
+      ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,
+          MergeImpl,
+          internal::MessageCreator(NewImpl<ImplicitWeakMessage>,
+                                   sizeof(ImplicitWeakMessage),
+                                   alignof(ImplicitWeakMessage)),
+          &DestroyImpl,
+          GetClearImpl<ImplicitWeakMessage>(),
+          &ByteSizeLongImpl,
+          &_InternalSerializeImpl,
+          PROTOBUF_FIELD_OFFSET(ImplicitWeakMessage, cached_size_),
+          true,
+      },
+      ""};
+}
+
+constexpr auto ImplicitWeakMessage::InternalGenerateParseTable_(
+    const ClassData* class_data) {
+  return CreateStubTcParseTable<ImplicitWeakMessage, ParseImpl>(class_data);
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+struct ImplicitWeakMessageDefaultType : MessageGlobalsBase {
+  constexpr ImplicitWeakMessageDefaultType()
+      : _default(ConstantInitialized{}) {}
+  ~ImplicitWeakMessageDefaultType() {}
+  union {
+    ImplicitWeakMessage _default;
+  };
+};
+#else
+struct ImplicitWeakMessageDefaultType : MessageGlobalsBase {
+  constexpr ImplicitWeakMessageDefaultType()
+      : MessageGlobalsBase(ImplicitWeakMessage::InternalGenerateClassData_(
+            _default, &implicit_weak_message_globals._table.header)),
+        _default(ConstantInitialized{}),
+        _table(
+            ImplicitWeakMessage::InternalGenerateParseTable_(GetClassData())) {}
+  ~ImplicitWeakMessageDefaultType() {}
+  union {
+    alignas(kMaxMessageAlignment) ImplicitWeakMessage _default;
+  };
+  TcParseTable<0> _table;
+};
+static_assert(PROTOBUF_FIELD_OFFSET(ImplicitWeakMessageDefaultType, _default) ==
+              MessageGlobalsBase::OffsetToDefault());
+#endif
+
+constexpr ImplicitWeakMessage::ImplicitWeakMessage(ConstantInitialized)
+    : MessageLite(
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          class_data_.base()
+#else
+          implicit_weak_message_globals.GetClassData()
+#endif
+              ),
+      data_(nullptr) {
+}
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT ImplicitWeakMessageDefaultType
+    implicit_weak_message_globals;
+
+const ImplicitWeakMessage& ImplicitWeakMessage::default_instance() {
+  return implicit_weak_message_globals._default;
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+const TcParseTable<0> ImplicitWeakMessage::table_ =
+    internal::CreateStubTcParseTable<ImplicitWeakMessage, ParseImpl>(
+        class_data_.base());
+constexpr ClassDataLite ImplicitWeakMessage::class_data_ =
+    ImplicitWeakMessage::InternalGenerateClassData_(
+        implicit_weak_message_globals._default);
+#endif
+
+const ClassData* ImplicitWeakMessage::GetClassData() const {
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+  return class_data_.base();
+#else
+  return implicit_weak_message_globals.GetClassData();
+#endif
+}
+
+}
+}
+}
+
+#include "protobuf/src_google_protobuf/port_undef.inc"
