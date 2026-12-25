@@ -208,7 +208,7 @@ envelope correlation of 0.97. The other 63 sets share the code and are not teste
 - **Skip the hardware intro in every arcade core.** The Neo Geo core already skips the BIOS intro (commit 6b2ac6d).
   CPS2 and CPS3 should go straight to the game too, and the Neo Geo core should keep doing it.
 - TODO: CPS1: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
-- TODO: CPS1: compare speed, picture and sound with FB Neo on the same game and machine. Not done: the original is not installed. To close: build the clone in the project root and run `core_perf.py -r <its fps>`.
+- TODO: CPS1: compare speed, picture and sound with FB Neo on the same game and machine. Not done: the original is not installed. To close: build the clone in `tmp/` and run `core_perf.py -r <its fps>`.
 - TODO: run `capcom-cps2` and `snk-neogeo` through Arcadia after the Z80 fix of 2026-12-22. Not done: only CPS1 was run. To close: one game of each.
 
 ## Review table of CPS1

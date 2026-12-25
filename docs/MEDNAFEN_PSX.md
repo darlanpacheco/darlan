@@ -10,8 +10,8 @@ has the same logic without the additions of Beetle. It reads `.ps1` files (`.chd
 repository    https://github.com/libretro/beetle-psx-libretro   (the module is mednafen/psx/)
 commit        b83abfeae6f02c1580200a18a4f667ac5c1746fc
 date          2026-12-22
-clone         beetle-psx-libretro/ in the project root (never edited)
-reference     mednafen/ in the project root (the original, src/psx/)
+clone         tmp/beetle-psx-libretro/ (never edited)
+reference     tmp/mednafen/ (the original, src/psx/)
 license       GPL-2.0-or-later
 ```
 
@@ -87,7 +87,7 @@ inside the police station.
 ## TODO
 - TODO: port disc change, European and Japanese discs and LibCrypt subchannel files (see the review table). Not done: decided on 2026-12-24 and not written yet. To close: port each one and run a game that needs it.
 - TODO: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
-- TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in the project root and run `core_perf.py -r <its fps>`.
+- TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in `tmp/` and run `core_perf.py -r <its fps>`.
 - TODO: try more commercial games. Not done: only Resident Evil II was run. To close: run the other discs of `roms/sony-ps1` and record each one here.
 
 ## Review table

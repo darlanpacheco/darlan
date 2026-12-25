@@ -1,6 +1,6 @@
 ## Core
 `src/cores/sony-ps4` (runs South Park in the frontend, see "State by step"), based on shadPS4 (GPL-2.0-or-later,
-`src/licenses/shadps4.md`). The method is "How to port an emulator" in `INFRASTRUCTURE.md`. The root `shadPS4/` folder holds
+`src/licenses/shadps4.md`). The method is "How to port an emulator" in `INFRASTRUCTURE.md`. The `tmp/shadPS4/` folder holds
 the clean clone and is never edited.
 
 ## State by step (2026-12-15)

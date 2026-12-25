@@ -3,7 +3,7 @@
 `src/cores/sega-mega-drive`, extension `.gen`.
 
 ## Source
-Mednafen 1.32.1, module `md` plus `hw_sound/ym2612`, from `mednafen/` in the project root (see
+Mednafen 1.32.1, module `md` plus `hw_sound/ym2612`, from `tmp/mednafen/` (see
 `src/licenses/mednafen.md`). The 68000 and Z80 are copies of the ones in `capcom-cps2`, not Mednafen's.
 
 ## Files
@@ -45,7 +45,7 @@ not tested.
 - TODO: check saves in Sonic 3 and Wonder Boy. Not done: needs playing to a save point.
 
 - TODO: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
-- TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in the project root and run `core_perf.py -r <its fps>`.
+- TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in `tmp/` and run `core_perf.py -r <its fps>`.
 
 ## Review table
 Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.md`, "Review of a core before it is complete").

@@ -1,6 +1,6 @@
 # Nintendo Switch core (Eden C++)
 `src/cores/nintendo-switch` is the original Eden (a yuzu fork, GPL-3.0) compiled with `zig c++`. This is a decision of the
-project owner and an exception to "everything is written in Zig" in `INFRASTRUCTURE.md`. `mirror/` holds the clean Eden
+project owner and an exception to "everything is written in Zig" in `INFRASTRUCTURE.md`. `tmp/mirror/` holds the clean Eden
 and is never edited. `src/cores/nintendo-switch-old` is the earlier Zig hand port, kept only as a reference; its state is
 not documented here.
 

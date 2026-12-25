@@ -1,6 +1,6 @@
 # Sony PlayStation 2 core (PCSX2 C++)
 `src/cores/sony-ps2` is meant to be the original PCSX2 (GPL-3.0) compiled with `zig c++`, the same way as the Eden core
-(`EDEN.md`). The root `pcsx2/` folder holds the clean PCSX2 and is never edited.
+(`EDEN.md`). The `tmp/pcsx2/` folder holds the clean PCSX2 and is never edited.
 
 Source of PCSX2
 ```
@@ -70,7 +70,7 @@ shaders/                   the Vulkan GLSL of PCSX2 (tfx, convert, present, inte
 ```
 - Only x86 is supported for now (goal: Linux on x86, ARM and RISC-V). The `arm64` code, Windows, macOS, DirectX,
   OpenGL, SDL, the `RDebug` debugger and the other files that are not in `sources.zon` are deleted (the clean copy
-  of PCSX2 is still in the root `pcsx2/`).
+  of PCSX2 is still in `tmp/pcsx2/`).
 - Third-party libraries: sources in `src/libs/sony-ps2/<lib>`, headers in `src/include/sony-ps2/<lib>`, same folders
   in both (see `INFRASTRUCTURE.md`). Headers of the core: `src/include/sony-ps2/{common,pcsx2,cpu}`.
 - Shaders: PCSX2 compiles its GLSL at run time with defines, so they cannot go through `glslc`. `core.zig` embeds the

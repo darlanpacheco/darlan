@@ -1,6 +1,6 @@
 ## Goal
 
-The repository holds `frontend/`, `system-install/`, `terminal/`, `docs/` and `tools/`. Paths in the documents of the frontend are relative to `frontend/`, and its commands run from there (`../tools/...`); `docs/` and `tools/` are at the repository root.
+The repository holds `frontend/`, `system-install/`, `terminal/`, `docs/` and `tools/`. Paths in the documents of the frontend are relative to `frontend/`, and its commands run from there (`../tools/...`); `docs/`, `tools/` and `tmp/` (clones of the upstream sources, not in git) are at the repository root.
 A Zig frontend that runs cores. The frontend owns the platform, the files, the input and every image effect; each core
 only emulates its machine or reads its kind of file. The frontend reads no file format itself: comics, images and
 video are cores too.
@@ -450,7 +450,7 @@ feature, who handles it (core or frontend), decision (remove, keep, decide), and
 The same plan for every new core, written before the first line of code. The core's own document (`docs/<EMULATOR>.md`)
 holds the numbers and the state of each step.
 
-**1. Source.** The upstream is cloned in the project root (`pcsx2/`, `shadPS4/`, `mirror/`) and never edited. The core's
+**1. Source.** The upstream is cloned in `tmp/` at the repository root (`tmp/pcsx2/`, `tmp/shadPS4/`, `tmp/mirror/`) and never edited. The core's
 document records the repository, the full commit and the date. A new core folder needs `core.zig` and a blank line in
 `builders/build_desktop.zig`.
 

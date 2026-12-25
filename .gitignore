@@ -8,14 +8,4 @@ __pycache__/
 *.pyc
 
 # upstream sources the cores are ported from: cloned locally, never committed
-/frontend/FBNeo/
-/frontend/beetle-psx-libretro/
-/frontend/mednafen/
-/frontend/mirror/
-/frontend/mupen64plus-core/
-/frontend/mupen64plus-rsp-hle/
-/frontend/parallel-n64/
-/frontend/parallel-rdp/
-/frontend/pcsx2/
-/frontend/shadPS4/
-/frontend/xenia-edge/
+/tmp/

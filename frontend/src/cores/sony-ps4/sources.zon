@@ -966,7 +966,7 @@
             },
         },
         .{
-            .flags = .{ "-DIMGUI_USER_CONFIG=\"/home/darlan/Downloads/hd/library/projects/darlan/frontend/shadPS4/src/imgui/imgui_config.h\"", "-iquotesrc/include/sony-ps4/imgui", "-Isrc/include/sony-ps4", "-Isrc/include", "-O3", "-DNDEBUG", "-std=gnu++23", "-fPIC", "-march=x86-64-v3", "-Wno-date-time", "-Wno-deprecated-literal-operator" },
+            .flags = .{ "-DIMGUI_USER_CONFIG=\"imgui/imgui_config.h\"", "-iquotesrc/include/sony-ps4/imgui", "-Isrc/include/sony-ps4", "-Isrc/include", "-O3", "-DNDEBUG", "-std=gnu++23", "-fPIC", "-march=x86-64-v3", "-Wno-date-time", "-Wno-deprecated-literal-operator" },
             .files = .{
                 "src/libs/sony-ps4/imgui/imgui.cpp",
                 "src/libs/sony-ps4/imgui/imgui_demo.cpp",

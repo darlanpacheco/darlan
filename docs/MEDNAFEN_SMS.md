@@ -8,7 +8,7 @@ games of the table below.
 repository    https://github.com/libretro-mirrors/mednafen-git
 commit        f0ee9d595db68ad5247ba5ac6a8367fdced9c3fc
 date          2024-07-03 (Mednafen 1.32.1)
-clone         mednafen/ in the project root (never edited)
+clone         tmp/mednafen/ (never edited)
 ```
 Files ported: `src/sms/` (`cart.cpp`, `memz80.cpp`, `pio.cpp`, `render.cpp`, `romdb.cpp`, `sms.cpp`, `sound.cpp`,
 `system.cpp`, `tms.cpp`, `vdp.cpp`) and `src/hw_sound/sms_apu/`.
@@ -54,7 +54,7 @@ owner was using the computer and may have closed it. 5 later runs of 45 s, same 
 ## TODO
 - TODO: test with commercial games. Not done because the library only has free `.sms` ROMs. To close: add the ROMs to `roms/sega-master-system`.
 - TODO: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
-- TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in the project root and run `core_perf.py -r <its fps>`.
+- TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in `tmp/` and run `core_perf.py -r <its fps>`.
 
 ## Review table
 Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.md`, "Review of a core before it is complete").
