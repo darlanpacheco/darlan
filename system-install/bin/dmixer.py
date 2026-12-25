@@ -20,7 +20,7 @@ TABS = (
     ("Output", ("sinks", "sink"), ("sink-inputs", "sink-input")),
     ("Input", ("sources", "source"), ("source-outputs", "source-output")),
 )
-HELP = "i k select  j l volume (J L: 10)  m mute  Enter default  Tab output/input  :q quit"
+HELP = "i k select  j l volume 1  J L volume 10  m mute  Enter default  Tab output/input  :q quit"
 
 # kind: what pactl calls it in its commands; key: what set-* takes (a device name or a stream index)
 Item = namedtuple("Item", "kind key name volumes muted default")
@@ -79,8 +79,8 @@ def paint(c, y, x, w, item, selected):
     attr = module_ui.highlight() if selected else 0
     c.put(y, x, module_ui.clip(f" {mark} {item.name}", name_w).ljust(name_w), attr)
     bar_w = w - name_w - 14
-    c.bar(y, x + name_w + 1, bar_w, level * 100 / TOP, role="muted" if item.muted else None)
-    c.put(y, x + name_w + bar_w + 2, f"{level:3}%", module_ui.style("muted" if item.muted else "bold"))
+    c.bar(y, x + name_w + 1, bar_w, level, role="muted" if item.muted else None, top=TOP)
+    c.put(y, x + name_w + bar_w + 2, f"{level:3}%", module_ui.style("muted" if item.muted else module_ui.usage_color(level), bold=True))
     if item.muted:
         c.put(y, x + name_w + bar_w + 7, "muted", module_ui.style("alert"))
 

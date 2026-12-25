@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Modal input for any program: a normal mode that navigates and an insert mode that types.
+"""Modal input for any program: a normal mode that navigates, an insert mode that types and, where asked, a visual mode
+that selects.
 
     import module_modal
 
@@ -9,7 +10,7 @@
     if event is None:                           # waiting for the rest of a command (" " of " f")
         ...
     elif event.kind == "move":                  # event.value: "up", "down", "left" or "right"; event.count: times (55k = 55)
-    elif event.kind == "mode":                  # event.value: "normal" or "insert" (already switched)
+    elif event.kind == "mode":                  # event.value: "normal", "insert" or "visual" (already switched)
     elif event.kind == "text":                  # insert mode, a printable character to type
     elif event.kind == "command":               # event.value: the line typed after ":" ("q", "wq"); quit: in module_modal.QUIT
     elif event.kind == "key":                   # anything else: "x", "enter", "esc", or a whole command ("dd", " f")
@@ -25,6 +26,10 @@ Normal mode: letters navigate (and are never typed). Digits before a move or com
               starts commands ("space" in the editor): ask `wait` for the timeout and call `timeout()` when it expires.
               `vim.draw(c, y, x_end)` shows the count being typed ("55") by itself, wherever the program
               says: at the end of the bottom border of its window (`c.box()` returns that column).
+Visual mode:  only for a program that gives its keys (`visual=("v", "V")`). Moves and counts work like in normal mode
+              and every other key is a "key" event (no multi-key commands). `vim.kind` says which key opened it; the
+              same key or Esc leaves, the other one switches. ":" starts with the range of the selection ("'<,'>"),
+              and a search stays in visual mode.
 Command line: `:` in normal mode, Enter runs it, Esc cancels, Ctrl-P / Ctrl-N recall older ones. It is how every
               program quits (`:q`). A program with `lines=":/?"` also gets "search" events (count: 1 or -1).
 Insert mode:  letters type; only Ctrl-P / Ctrl-N (and a d-pad) still navigate; Esc goes back to normal.
@@ -34,14 +39,15 @@ from collections import namedtuple
 
 import module_ui
 
-NORMAL, INSERT, COMMAND = "normal", "insert", "command"
+NORMAL, INSERT, VISUAL, COMMAND = "normal", "insert", "visual", "command"
+RANGE = "'<,'>"  # the command line range of the selection
 QUIT = ("q", "q!", "qa", "qa!")  # the command lines that quit, in every program
 
 Event = namedtuple("Event", "kind value count", defaults=(1,))
 
 
 class Modal:
-    def __init__(self, mode=NORMAL, insert_keys=("a",), allow=None, commands=(), tap_insert=None, tap_wait=400, counts=True, lines=":"):
+    def __init__(self, mode=NORMAL, insert_keys=("a",), allow=None, commands=(), tap_insert=None, tap_wait=400, counts=True, lines=":", visual=()):
         """
         mode:        starting mode.
         insert_keys: keys that enter insert mode from normal mode (the default avoids the navigation keys).
@@ -51,8 +57,12 @@ class Modal:
         tap_insert:  a key that enters insert mode if nothing follows it within `tap_wait` ms.
         counts:      digits typed in normal mode are a repeat count for the next move or command.
         lines:       keys that open a typed line: ":" (a "command" event), "/" and "?" (a "search" event).
+        visual:      keys that enter visual mode from normal mode (none: the program has no selection).
         """
         self.lines = lines
+        self.visual = tuple(visual)
+        self.kind = None  # the visual key in use
+        self.back = NORMAL  # the mode a typed line was opened from
         self.prefix = ":"
         self.history = {}  # prefix -> lines typed before
         self.recall = None  # (position in the history, what was typed) while walking it
@@ -70,7 +80,10 @@ class Modal:
 
     @property
     def label(self):
-        """Mode text for a status line: "-- INSERT --" in insert mode, nothing in normal."""
+        """Mode text for a status line: "-- INSERT --", "-- VISUAL --", "-- VISUAL LINE --" (the second visual
+        key), nothing in normal."""
+        if self.mode == VISUAL:
+            return "-- VISUAL LINE --" if self.kind == self.visual[-1] != self.visual[0] else "-- VISUAL --"
         return "-- INSERT --" if self.mode == INSERT else ""
 
     @property
@@ -128,7 +141,7 @@ class Modal:
     def feed_command(self, key):
         if key == "enter":
             text = self.line.text
-            self.set_mode(NORMAL)
+            self.set_mode(self.back if self.prefix != ":" else NORMAL)
             if text:
                 past = self.history.setdefault(self.prefix, [])
                 if text in past:
@@ -138,7 +151,7 @@ class Modal:
                 return Event("command", text.strip()) if text.strip() else None
             return Event("search", text, 1 if self.prefix == "/" else -1)  # count: the direction
         if key == "esc" or (key == "backspace" and not self.line.text):
-            self.set_mode(NORMAL)
+            self.set_mode(self.back)
         elif module_ui.Navigator.step(module_ui.Navigator.lookup(key) if len(key) > 1 else None):
             self.walk_history(module_ui.Navigator.step(module_ui.Navigator.lookup(key)))
         else:
@@ -163,17 +176,30 @@ class Modal:
 
     def feed_normal(self, key):
         if not self.pending and len(key) == 1 and key in self.lines:
+            self.back = self.mode
             self.set_mode(COMMAND)
             self.line, self.prefix, self.recall = module_ui.Input(), key, None
+            if self.back == VISUAL and key == ":":
+                for c in RANGE:
+                    self.line.handle(c)
             return None
-        if not self.pending and key in self.insert_keys:
+        visual = self.mode == VISUAL
+        if not self.pending and key in self.visual:
+            leave = visual and key == self.kind
+            self.set_mode(NORMAL if leave else VISUAL)
+            self.kind = None if leave else key
+            return Event("mode", self.mode)
+        if visual and key == "esc":
+            self.set_mode(NORMAL)
+            return Event("mode", NORMAL)
+        if not visual and not self.pending and key in self.insert_keys:
             self.set_mode(INSERT)
             return Event("mode", INSERT)
         if self.counts and not self.pending and key.isdigit() and len(key) == 1 and (key != "0" or self.digits):
             self.digits = (self.digits + key)[:6]
             return None
         seq = self.pending + key
-        if seq in self.prefixes:
+        if not visual and seq in self.prefixes:
             self.pending = seq
             return None
         self.pending = ""

@@ -27,7 +27,7 @@ COMMANDS = ("dd", "yy", " e", " tg", " tf", " q", " gr", " gh", " h", " df", " d
 
 
 # ---- patterns and ":" lines (Python regex; \< \> are word edges, like Vim) ----
-ADDRESS = r"(?:\d+|\.|\$)?(?:[+-]\d*)*"
+ADDRESS = r"(?:\d+|\.|\$|'[<>])?(?:[+-]\d*)*"
 EX_LINE = re.compile(rf"\s*(%|{ADDRESS}(?:\s*,\s*{ADDRESS})?)\s*([A-Za-z]+|!)?(!?)(.*)", re.S)
 
 
@@ -603,11 +603,13 @@ class Editor:
         self.lsp = Lsp(module_git.root() or os.getcwd(), config["lsps"], self.filetypes)
         self.buffers = []
         self.cur = 0
-        self.vim = module_modal.Modal(insert_keys=(), commands=COMMANDS, tap_insert=" ", lines=":/?")  # tap Space = insert
+        self.vim = module_modal.Modal(insert_keys=(), commands=COMMANDS, tap_insert=" ", lines=":/?", visual=("v", "V"))  # tap Space = insert
         self.msg = ""
         self.search, self.direction, self.hlsearch = "", 1, False
         self.running = True
         self.reg = ""
+        self.anchor = None  # (line, column) where the visual selection started
+        self.marks = (0, 0)  # the lines of the last selection: '< and '>
 
     @property
     def buf(self):
@@ -664,11 +666,19 @@ class Editor:
         for d in sorted(self.lsp.diagnostics(b.path), key=lambda d: -SEVERITY_RANK[d.severity]):
             diags[d.line] = d
         row, cursor = 0, (0, gutter)
+        selection = self.selection()
         i = b.top
         while row < height and i < len(b.lines):
             text = disp(b.lines[i])
             spans = self.token_spans(b, i)
             matches = module_ui.shift(b.lines[i], [(m.start(), m.end(), None) for m in self.matches(b.lines[i])])
+            selected = []
+            if selection and selection[0][0] <= i <= selection[1][0]:
+                (y0, x0), (y1, x1) = selection
+                line = b.lines[i]
+                whole = self.linewise
+                selected = module_ui.shift(line, [(0 if whole or i > y0 else x0, len(line) if whole or i < y1 else x1 + 1, None)])
+                text = text or " "  # an empty line shows that it is selected
             chunks = [text[k : k + width] for k in range(0, max(len(text), 1), width)]
             attr = module_ui.style("cursorline") if i == b.cy else 0
             for n, chunk in enumerate(chunks):
@@ -688,6 +698,12 @@ class Editor:
                     a, z = max(a, n * width), min(z, n * width + len(chunk))
                     if a < z:
                         c.put(row, gutter + a - n * width, chunk[a - n * width : z - n * width], module_ui.found())
+                for a, z, _ in selected:
+                    if not b.lines[i]:
+                        a, z = 0, 1
+                    a, z = max(a, n * width), min(z, n * width + len(chunk))
+                    if a < z:
+                        c.put(row, gutter + a - n * width, chunk[a - n * width : z - n * width], module_ui.highlight())
                 if n == len(chunks) - 1 and i in diags:
                     d = diags[i]
                     free = cols - gutter - len(chunk) - 3
@@ -768,9 +784,12 @@ class Editor:
     def address(self, text):
         """"12", ".", "$", ".+3", "$-1" -> a line index."""
         b = self.buf
-        base = re.match(r"\d+|\.|\$", text)
+        base = re.match(r"\d+|\.|\$|'[<>]", text)
         word = base.group(0) if base else "."
-        line = b.cy if word == "." else len(b.lines) - 1 if word == "$" else int(word) - 1
+        if word.startswith("'"):
+            line = self.marks[word == "'>"]
+        else:
+            line = b.cy if word == "." else len(b.lines) - 1 if word == "$" else int(word) - 1
         for sign, amount in re.findall(r"([+-])(\d*)", text[len(base.group(0)) if base else 0 :]):
             line += int(amount or 1) * (1 if sign == "+" else -1)
         return max(0, min(line, len(b.lines) - 1))
@@ -1007,12 +1026,23 @@ class Editor:
     def handle(self, event):
         insert = self.vim.mode == module_modal.INSERT
         if event.kind == "mode":
-            self.start_insert() if event.value == module_modal.INSERT else self.leave_insert()
+            self.msg = ""
+            if event.value == module_modal.VISUAL:
+                self.anchor = self.anchor or (self.buf.cy, self.buf.cx)
+            elif event.value == module_modal.INSERT:
+                self.start_insert()
+            elif self.anchor:
+                self.anchor = None
+            else:
+                self.leave_insert()
         elif event.kind == "move":
             self.move(event.value, event.count)
         elif event.kind == "text":
             self.insert_text(event.value)
         elif event.kind == "command":
+            if self.anchor:  # typed in visual mode: '< and '> are its lines
+                self.marks = tuple(sorted((self.anchor[0], self.buf.cy)))
+                self.anchor = None
             self.command(event.value)
         elif event.kind == "search":
             self.msg = ""
@@ -1022,7 +1052,81 @@ class Editor:
             self.insert_key(event.value)
         else:
             self.msg = ""
-            self.command_key(event.value)
+            if self.vim.mode == module_modal.VISUAL:
+                self.visual_key(event.value)
+            else:
+                self.command_key(event.value)
+
+    # --- visual mode ---
+
+    @property
+    def linewise(self):
+        return self.vim.kind == "V"
+
+    def selection(self):
+        """((line, column), (line, column)) of the first and last selected characters; None outside visual mode."""
+        if not self.anchor:
+            return None
+        b = self.buf
+        return tuple(sorted((self.anchor, (b.cy, b.cx))))
+
+    def visual_key(self, seq):
+        b = self.buf
+        if seq == "o":  # go to the other end of the selection
+            self.anchor, (b.cy, b.cx) = (b.cy, b.cx), self.anchor
+            b.clamp()
+            b.want = b.cx
+        elif seq in ("y", "d", "x", "c", "p", "P"):
+            self.operate(seq)
+        elif seq in ("^", "n", "N"):
+            self.command_key(seq)
+
+    def operate(self, seq):
+        """y copies the selection, d / x cut it, c replaces it with what is typed, p with what was copied."""
+        b = self.buf
+        (y0, x0), (y1, x1) = self.selection()
+        if self.linewise:
+            old = "".join(line + "\n" for line in b.lines[y0 : y1 + 1])
+            head = tail = ""
+            x0 = 0
+        else:
+            head, tail = b.lines[y0][:x0], b.lines[y1][x1 + 1 :]
+            old = "\n".join(b.lines[y0 : y1 + 1])
+            old = old[x0 : len(old) - len(tail)]
+            if x1 >= len(b.lines[y1]) and y1 < len(b.lines) - 1:  # ends on an empty line: its line break goes too
+                old += "\n"
+                y1 += 1
+                tail = b.lines[y1]
+        paste = seq in ("p", "P")
+        new = clip_get() or self.reg if paste else ""  # read before the cut selection takes its place
+        if paste and not new:
+            self.msg = "Nothing to paste"
+            return
+        self.anchor = None
+        self.vim.set_mode(module_modal.INSERT if seq == "c" else module_modal.NORMAL)
+        b.cy, b.cx = y0, x0
+        if seq == "y":
+            self.yank(old)
+            b.clamp()
+            b.want = b.cx
+            return
+        b.snapshot()
+        self.yank(old)
+        if self.linewise:
+            if seq == "c":
+                first = b.lines[y0]
+                indent = first[: len(first) - len(first.lstrip())]
+                lines, b.cx = [indent], len(indent)
+            else:
+                lines = new.removesuffix("\n").split("\n") if new else []
+            b.lines[y0 : y1 + 1] = lines
+        else:
+            if new.endswith("\n"):  # whole lines pasted inside a line go on lines of their own
+                new = "\n" + new
+            b.lines[y0 : y1 + 1] = (head + new + tail).split("\n")
+        b.lines = b.lines or [""]
+        b.clamp(seq == "c")
+        b.want = b.cx
 
     def move(self, action, times=1):
         b = self.buf

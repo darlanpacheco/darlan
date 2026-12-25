@@ -38,9 +38,9 @@ THEME = {
     # interface
     "window": RED,  # the border of every window (Canvas.box)
     "window_title": (TEXT, "bold"),  # the name of a window, on its bottom border
-    "bar_low": GREEN,  # the three thirds of a progress bar (Canvas.bar)
-    "bar_mid": YELLOW,
-    "bar_high": RED,
+    "low": GREEN,  # a level: progress bars, their numbers, temperatures
+    "mid": YELLOW,
+    "high": RED,
     "good": GREEN,
     "warn": TEXT,
     "bad": RED,
@@ -114,8 +114,7 @@ BOLD = curses.A_BOLD
 _WEIGHT = {"bold": BOLD}
 UNDERLINE = curses.A_UNDERLINE
 
-BAR_FULL, BAR_EMPTY = "▮", "-"  # every progress bar; the thirds are colored by BAR_ZONES
-BAR_ZONES = ("bar_low", "bar_mid", "bar_high")
+BAR_FULL, BAR_EMPTY = "▮", "-"  # every progress bar; each cell has the color of its percentage (usage_color)
 SPARK = " ▁▂▃▄▅▆▇█"
 BORDER = ("┌", "┐", "└", "┘", "─", "│")  # every window; rounded: ("╭", "╮", "╰", "╯", "─", "│")
 
@@ -154,11 +153,12 @@ def style(role=0, *flags, online=False, selected=False, bold=False):
 
 
 def usage_color(pct):
-    return "good" if pct < 50 else "warn" if pct < 80 else "bad"
+    """The one rule of color by percentage: green, yellow from 50%, red from 75%."""
+    return "low" if pct < 50 else "mid" if pct < 75 else "high"
 
 
 def temp_color(t):
-    return "good" if t < 60 else "warn" if t < 80 else "bad"
+    return "low" if t < 60 else "mid" if t < 80 else "high"
 
 
 def highlight(role=0):
@@ -340,13 +340,14 @@ class Canvas:
             self.put(bottom, x + w - 2 - len(tail), tail, style("window_text"))
         return x + w - 2 - len(tail) if tail else x + w - 1
 
-    def bar(self, y, x, width, pct, role=None):
-        """A progress bar. Each third has its color, filled or not; `role` paints the whole bar one way (muted)."""
+    def bar(self, y, x, width, pct, role=None, top=100):
+        """The progress bar of every program. pct: the percentage shown to the user, which decides the colors (filled
+        or not); top: the percentage of a full bar (a volume goes to 150). `role` paints it all one way (muted)."""
         if width < 2:
             return
-        filled = int(width * max(0, min(100, pct)) / 100 + 0.5)
+        filled = int(width * max(0, min(top, pct)) / top + 0.5)
         for i in range(width):
-            zone = BAR_ZONES[i * len(BAR_ZONES) // width]
+            zone = usage_color(pct if i == filled - 1 else (i + 1) * top / width)  # the tip matches the number
             self.put(y, x + i, BAR_FULL if i < filled else BAR_EMPTY, style(role or zone))
 
     def gauge(self, y, x, w, label, pct, suffix="", label_w=4, pct_text=None):

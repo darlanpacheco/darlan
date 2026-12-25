@@ -170,7 +170,7 @@ module_ui.run(main)                      # raw=True for editors, tty=True if std
 | `Canvas.put / fill / clear / refresh / size / cursor` | clipped drawing (never overflows the screen) |
 | `Canvas.key(timeout)` | normalized key: `"a"`, `"up"`, `"enter"`, `"esc"`, `"ctrl-r"`, ... from the keyboard **or a controller**; `None` on timeout |
 | `Canvas.box` | the window: shape and color are set once (`BORDER`, roles `window` / `window_title`); title, footer and right-hand text sit on the bottom border |
-| `Canvas.bar / gauge` | the one progress bar (`▮▮▮---`, green / yellow / red by thirds) / `RAM ▮▮▮--- 35% 5.5GiB` line |
+| `Canvas.bar / gauge` | the one progress bar (`▮▮▮---`, green, yellow from 50%, red from 75%) / `RAM ▮▮▮--- 35% 5.5GiB` line |
 | `Canvas.header` | three-zone status line (left, center, right) |
 | `Canvas.toast / status / suspend` | temporary message / last row / drop to the shell and come back |
 | `ListView` | list with a cursor: vertical (`draw`, `apply`, `handle`), or `horizontal=True` for tabs on one row |
@@ -208,7 +208,7 @@ Programs call `module_ui.style(role)`; `online=True` puts it on the cursor line'
 |---|---|
 | `window`, `window_title`, `window_text` | the border of every window; its name (brighter); the plain text on it (position, the count you type) |
 | `caption`, `alert`, `success`, `muted`, `bold`, `dim` | help and totals; messages and questions; something running; secondary text; emphasis; less important text (same color) |
-| `good` / `warn` / `bad`, `error` / `warning` / `info` / `hint` | usage by value; diagnostics (`module_ui.style(diagnostic.severity)`) |
+| `low` / `mid` / `high`, `good` / `warn` / `bad`, `error` / `warning` / `info` / `hint` | a level by percentage or temperature (`usage_color`, `temp_color`); classes; diagnostics (`module_ui.style(diagnostic.severity)`) |
 | `folder`, `executable` | folders, runnable files |
 | `diff_*`, `keyword`, `string`, `function`, ... | git diffs and code |
 
@@ -338,7 +338,7 @@ event = vim.feed(c.key())                      # None while waiting for the rest
 | `event.kind` | `event.value` |
 |---|---|
 | `move` | `up` `down` `left` `right` (the `module_ui.NAV` names); `event.count` repeats it: `55` then `k` = 55 down |
-| `mode` | `normal` or `insert` (already switched) |
+| `mode` | `normal`, `insert` or `visual` (already switched) |
 | `text` | a printable character typed in insert mode |
 | `command` | the line typed after `:` (`q`, `wq`); the ones that quit are in `module_modal.QUIT` |
 | `key` | everything else: `x`, `enter`, `esc`, or a whole command (`dd`, ` e`) |
@@ -352,6 +352,9 @@ event = vim.feed(c.key())                      # None while waiting for the rest
 | `tap_insert` | a key that enters insert mode when tapped alone but still starts commands (Space in `deditor`); give `vim.wait` to `c.key()` and call `vim.timeout()` when it returns `None` |
 
 - **Normal:** letters navigate and are never typed.
+- **Visual** (only with `visual=("v", "V")`, today `deditor`): `v` selects characters, `V` whole lines; `i k j l`,
+  counts and searches stretch the selection, `o` jumps to its other end, `y` copies, `d`/`x` cut, `c` replaces it with what
+  is typed, `p` with what was copied, `:` acts on its lines (`:'<,'>s/a/b/`, `:'<,'>!sort`); `v`, `V` or `Esc` leave.
 - **Insert:** letters type; only `Ctrl-P` / `Ctrl-N` still navigate; `Esc` goes back to normal.
 - In a list program, insert mode is the search/filter field (`dtop`, `arcadia`).
 - `python3 module_modal.py` runs a small demo.
@@ -486,7 +489,7 @@ Only Python 3 (with `curses`) is required. Everything else is needed by one prog
 - [ ] Apply `Navigator` to all of the `deditor` content (today it only uses `Navigator.lookup`
       for cursor movement; operators like `dw`, `d$` and counts like `3j` do not exist yet).
 - [ ] Configurable keys: read `NAV` from a file (`~/.config/dtools/keys`) instead of hardcoding it.
-- [ ] `deditor`: splits, visual mode, LSP completion / rename / references, a way back after go to definition.
+- [ ] `deditor`: splits, LSP completion / rename / references, a way back after go to definition.
 - [ ] `dtop`: AMD/Intel GPU support (today NVIDIA only, via `nvidia-smi`).
 - [ ] `deditor`: move the status message (`self.msg`) to `c.toast`, like the other programs.
 - [ ] Controllers: share the button mapping saved by `arcadia` (`~/.config/arcadia/config.json`) with the other programs.
