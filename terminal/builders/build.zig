@@ -1,6 +1,5 @@
 const std = @import("std");
 
-// The libraries are the frontend's (the sibling project): one copy of each.
 const shared = "../frontend/src";
 
 pub fn build(builder: *std.Build) void {

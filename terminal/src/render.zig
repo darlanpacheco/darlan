@@ -1,4 +1,3 @@
-//! Vulkan 1.3 (dynamic rendering): textured quads, one atlas texture and one texture per image.
 const std = @import("std");
 const c = @import("c");
 const shaders = @import("shaders");
@@ -9,9 +8,8 @@ const Image = @import("images.zig").Image;
 pub const Quad = extern struct {
     destination: [4]f32,
     source: [4]f32,
-    color: u32, // R, G, B, A bytes
+    color: u32,
 };
-/// Quads [first, first + count) drawn with `texture` (0 is the atlas, else an image serial).
 pub const Batch = struct { texture: u64, first: u32, count: u32 };
 
 const Buffer = struct { handle: c.VkBuffer = null, memory: c.VkDeviceMemory = null, size: u64 = 0, mapped: [*]u8 = undefined };
@@ -76,7 +74,6 @@ pub const Renderer = struct {
         }, null, &r.instance));
         try check(c.glfwCreateWindowSurface(r.instance, window, null, &r.surface));
 
-        // A terminal is light work: the integrated GPU wins when there is one.
         var devices: [16]c.VkPhysicalDevice = undefined;
         var device_count: u32 = devices.len;
         _ = c.vkEnumeratePhysicalDevices(r.instance, &device_count, &devices);
@@ -132,7 +129,7 @@ pub const Renderer = struct {
 
         try check(c.vkCreateSampler(r.device, &.{
             .sType = c.VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
-            .magFilter = c.VK_FILTER_NEAREST, // no filtering, ever
+            .magFilter = c.VK_FILTER_NEAREST,
             .minFilter = c.VK_FILTER_NEAREST,
             .addressModeU = c.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
             .addressModeV = c.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
@@ -309,7 +306,6 @@ pub const Renderer = struct {
         try check(c.vkQueueWaitIdle(r.queue));
     }
 
-    /// Uploads happen rarely (new glyph, new image), so they just wait for the GPU.
     fn fill(r: *Renderer, texture: Texture, pixels: []const u8) !void {
         const staging = try r.createBuffer(pixels.len, c.VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
         defer r.destroyBuffer(staging);
@@ -327,7 +323,6 @@ pub const Renderer = struct {
         try r.submitAndWait(r.upload);
     }
 
-    /// Makes sure the image has a texture and keeps it alive through this frame.
     pub fn useImage(r: *Renderer, image: *const Image) !bool {
         if (r.textures.getPtr(image.serial)) |texture| {
             texture.used = true;
@@ -345,7 +340,6 @@ pub const Renderer = struct {
         return true;
     }
 
-    /// Frees the textures that the last frame did not use.
     fn collect(r: *Renderer) void {
         var dead: [64]u64 = undefined;
         var count: usize = 0;
@@ -405,7 +399,6 @@ pub const Renderer = struct {
         r.image_count = count;
     }
 
-    /// False when the swapchain is out of date and nothing was shown.
     pub fn draw(r: *Renderer, font: *Font, quads: []const Quad, batches: []const Batch, background: [3]f32) !bool {
         try check(c.vkWaitForFences(r.device, 1, &r.fence, 1, std.math.maxInt(u64)));
         if (font.dirty) {

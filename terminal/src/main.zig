@@ -1,4 +1,3 @@
-//! dterm: window, shell (PTY), input and turning the grid into quads.
 const std = @import("std");
 const c = @import("c");
 const term_ = @import("term.zig");
@@ -30,14 +29,14 @@ const App = struct {
     pty: c_int,
     quads: std.ArrayList(Quad) = .empty,
     batches: std.ArrayList(render.Batch) = .empty,
-    out: std.ArrayList(u8) = .empty, // bytes waiting to be written to the shell
+    out: std.ArrayList(u8) = .empty,
     dirty: bool = true,
     resized: bool = true,
-    back: usize = 0, // lines scrolled into the history
+    back: usize = 0,
     anchor: ?Point = null,
     head: Point = .{ .line = 0, .col = 0 },
     selecting: bool = false,
-    pressed: ?u8 = null, // mouse button reported to the program
+    pressed: ?u8 = null,
     wheel: f64 = 0,
     swallow_char: bool = false,
     focused: bool = true,
@@ -46,7 +45,6 @@ const App = struct {
         app.out.appendSlice(app.gpa, bytes) catch return;
     }
 
-    /// Never blocks: what the shell does not take now stays queued.
     fn flush(app: *App) void {
         while (app.out.items.len > 0) {
             const n = c.write(app.pty, app.out.items.ptr, app.out.items.len);
@@ -89,7 +87,6 @@ const App = struct {
         app.back = next;
     }
 
-    /// Cell under the mouse, clamped to the grid.
     fn mouseCell(app: *App) struct { col: usize, row: usize } {
         var x: f64 = 0;
         var y: f64 = 0;
@@ -165,7 +162,6 @@ const App = struct {
         const clipboard = c.glfwGetClipboardString(app.window) orelse return;
         if (app.term.bracketed_paste) app.send("\x1b[200~");
         for (std.mem.span(clipboard)) |byte| {
-            // No escapes from the clipboard: they could end the paste and run commands.
             if (byte == 0x1b) continue;
             app.send(&.{if (byte == '\n') '\r' else byte});
         }
@@ -189,7 +185,6 @@ const App = struct {
     }
 
     fn quad(app: *App, x: f32, y: f32, w: f32, h: f32, source: [4]f32, rgb: u32) !void {
-        // RRGGBB to the bytes R, G, B, A.
         const packed_color = 0xff000000 | (rgb & 0xff) << 16 | (rgb & 0xff00) | (rgb >> 16);
         try app.quads.append(app.gpa, .{ .destination = .{ x, y, w, h }, .source = source, .color = packed_color });
         app.batches.items[app.batches.items.len - 1].count += 1;
@@ -228,7 +223,6 @@ const App = struct {
         }
     }
 
-    /// Order: cell backgrounds, images with z < 0, text, the other images.
     fn build(app: *App) !void {
         app.quads.clearRetainingCapacity();
         app.batches.clearRetainingCapacity();
@@ -285,7 +279,6 @@ const App = struct {
                 const style: u2 = @intCast(@as(u2, @intFromBool(cell.attrs.bold)) | @as(u2, @intFromBool(cell.attrs.italic)) << 1);
                 const generation = app.font.glyphs.count();
                 const glyph = try app.font.glyph(cell.cp, style);
-                // The atlas was full and restarted: earlier quads point to old places.
                 if (app.font.glyphs.count() < generation) app.dirty = true;
                 if (glyph.width == 0) continue;
                 const size = @as(f32, atlas_size);
@@ -331,7 +324,6 @@ fn onKey(window: ?*c.GLFWwindow, key: c_int, scancode: c_int, action: c_int, mod
     if (action == c.GLFW_RELEASE) return;
     const shift = mods & c.GLFW_MOD_SHIFT != 0;
     const ctrl = mods & c.GLFW_MOD_CONTROL != 0;
-    // Only the left Alt is Meta: the right one is AltGr and composes characters.
     const alt = mods & c.GLFW_MOD_ALT != 0 and c.glfwGetKey(window, c.GLFW_KEY_LEFT_ALT) == c.GLFW_PRESS;
     const name: ?[*c]const u8 = c.glfwGetKeyName(key, scancode);
     const letter: u8 = if (name) |n| (if (n != null and n[0] != 0 and n[1] == 0 and n[0] < 128) n[0] else 0) else 0;
@@ -355,7 +347,6 @@ fn onKey(window: ?*c.GLFWwindow, key: c_int, scancode: c_int, action: c_int, mod
     var buffer: [16]u8 = undefined;
     const modifier: u8 = 1 + @as(u8, @intFromBool(shift)) + 2 * @as(u8, @intFromBool(alt)) + 4 * @as(u8, @intFromBool(ctrl));
     var sequence: []const u8 = "";
-    // Arrows, Home and End: CSI or SS3 letter. Others: CSI number ~.
     const final: u8 = switch (key) {
         c.GLFW_KEY_UP => 'A',
         c.GLFW_KEY_DOWN => 'B',
@@ -439,7 +430,6 @@ fn onButton(window: ?*c.GLFWwindow, button: c_int, action: c_int, mods: c_int) c
         else => return,
     };
     const press = action == c.GLFW_PRESS;
-    // Shift keeps the mouse for selection even when the program asks for it.
     if (app.term.mouse != .off and mods & c.GLFW_MOD_SHIFT == 0) {
         app.pressed = if (press) code else null;
         return app.report(code, press);
@@ -485,7 +475,6 @@ fn onScroll(window: ?*c.GLFWwindow, _: f64, y: f64) callconv(.c) void {
     if (app.term.mouse != .off) {
         for (0..@max(count / 3, 1)) |_| app.report(if (lines > 0) 64 else 65, true);
     } else if (app.term.on_alternate) {
-        // Pagers have no scrollback: the wheel becomes arrows.
         const arrow: []const u8 = if (lines > 0) (if (app.term.app_cursor) "\x1bOA" else "\x1b[A") else (if (app.term.app_cursor) "\x1bOB" else "\x1b[B");
         for (0..count) |_| app.send(arrow);
     } else app.scrollView(lines);
@@ -503,7 +492,6 @@ fn onRefresh(window: ?*c.GLFWwindow) callconv(.c) void {
     get(window).dirty = true;
 }
 
-/// Sleeps in poll() and wakes the main loop when the shell has something.
 const Watcher = struct {
     fd: c_int,
     drained: c.sem_t = undefined,
@@ -525,7 +513,6 @@ fn spawnShell(command: []const ?[*:0]const u8, initial: c.struct_winsize) !c_int
     const pid = c.forkpty(&master, null, null, &size);
     if (pid < 0) return error.Fork;
     if (pid == 0) {
-        // The window system's descriptors are close-on-exec.
         _ = c.setenv("TERM", "xterm-256color", 1);
         _ = c.setenv("COLORTERM", "truecolor", 1);
         _ = c.setenv("TERM_PROGRAM", "dterm", 1);
@@ -550,7 +537,6 @@ pub fn main(init: std.process.Init) !void {
     _ = c.setlocale(c.LC_CTYPE, "");
     _ = c.signal(c.SIGPIPE, c.SIG_IGN);
 
-    // dterm [--class name] [-e program arguments...]
     var class: [*:0]const u8 = "dterm";
     var command: std.ArrayList(?[*:0]const u8) = .empty;
     var args = init.minimal.args.iterate();
@@ -576,7 +562,6 @@ pub fn main(init: std.process.Init) !void {
     var scale: f32 = 1;
     c.glfwGetWindowContentScale(window, &scale, null);
 
-    // The shell starts knowing the real grid and pixel size: image tools ask right away.
     const font = try Font.init(gpa, 14.0 * 96.0 / 72.0 * scale);
     var width: c_int = 0;
     var height: c_int = 0;
@@ -616,14 +601,12 @@ pub fn main(init: std.process.Init) !void {
 
     var buffer: [65536]u8 = undefined;
     var open = true;
-    var waiting = true; // the watcher is blocked until the shell's output is read
+    var waiting = true;
     while (open and c.glfwWindowShouldClose(window) == 0) {
         if (app.resized) try app.resize();
         if (app.dirty) try app.frame();
-        // With output pending we only poll; queued input is retried soon.
         if (!waiting) c.glfwPollEvents() else if (app.out.items.len > 0) c.glfwWaitEventsTimeout(0.005) else if (!app.dirty and !app.resized) c.glfwWaitEvents() else c.glfwPollEvents();
 
-        // Read at most 1 MiB per frame so a flood still draws and takes Ctrl+C.
         var total: usize = 0;
         var drained = false;
         while (total < 1 << 20) {
@@ -644,7 +627,6 @@ pub fn main(init: std.process.Init) !void {
         if (drained) {
             var value: c_int = 0;
             _ = c.sem_getvalue(&watcher.drained, &value);
-            // Let the watcher sleep in poll() again.
             if (value == 0 and total > 0) _ = c.sem_post(&watcher.drained);
             waiting = true;
         } else waiting = false;
@@ -659,6 +641,5 @@ pub fn main(init: std.process.Init) !void {
             _ = app.term.title.pop();
         }
     }
-    // Closing the master hangs up the shell.
     _ = c.close(pty);
 }

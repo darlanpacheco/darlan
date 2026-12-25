@@ -1,4 +1,3 @@
-//! Screen grid, scrollback and the VT parser. Knows nothing about windows or the GPU.
 const std = @import("std");
 const c = @import("c");
 const images = @import("images.zig");
@@ -17,10 +16,9 @@ pub const Attrs = packed struct(u8) {
     dim: bool = false,
     strike: bool = false,
     wide: bool = false,
-    spacer: bool = false, // right half of a wide character
+    spacer: bool = false,
 };
 
-/// 0x01RRGGBB is direct color, 0x02_0000_NN is a palette index, 0 is the default.
 pub const default_color: u32 = 0;
 pub fn indexed(n: u32) u32 {
     return 0x0200_0000 | n;
@@ -34,7 +32,7 @@ const Cursor = struct {
     y: usize = 0,
     pen: Cell = .{},
     wrap_pending: bool = false,
-    graphics: [2]bool = .{ false, false }, // DEC line drawing in G0/G1
+    graphics: [2]bool = .{ false, false },
     charset: u1 = 0,
 };
 
@@ -62,7 +60,6 @@ pub const Term = struct {
     alternate: Screen = .{},
     on_alternate: bool = false,
     history: std.ArrayList([]Cell) = .empty,
-    /// Lines that ever left the top of the primary screen: the absolute number of its row 0.
     scrolled: u64 = 0,
     images: images.Store,
     reply: std.ArrayList(u8) = .empty,
@@ -123,7 +120,6 @@ pub const Term = struct {
         return if (t.on_alternate) &t.alternate else &t.primary;
     }
 
-    /// The line shown at `row` when the view is scrolled `back` lines into the history.
     pub fn viewLine(t: *Term, row: usize, back: usize) []const Cell {
         if (t.on_alternate) return t.alternate.lines[row];
         const index = t.history.items.len - back + row;
@@ -135,7 +131,6 @@ pub const Term = struct {
         if (cols == t.cols and rows == t.rows) return;
         for ([_]*Screen{ &t.primary, &t.alternate }, 0..) |s, which| {
             const lines = try t.gpa.alloc([]Cell, rows);
-            // Shrinking pushes the lines above the cursor into the history.
             const drop = if (s.cursor.y >= rows) s.cursor.y - rows + 1 else 0;
             for (lines, 0..) |*line, y| {
                 line.* = try t.newLine(cols, .{});
@@ -158,7 +153,6 @@ pub const Term = struct {
             s.top = 0;
             s.bottom = rows - 1;
         }
-        // History lines keep their old width: pad or cut them.
         for (t.history.items) |*line| {
             if (line.len == cols) continue;
             const old = line.len;
@@ -214,7 +208,6 @@ pub const Term = struct {
         }
     }
 
-    /// Absolute line number of row 0 of the active screen.
     pub fn base(t: *Term) u64 {
         return if (t.on_alternate) 0 else t.scrolled;
     }
@@ -241,7 +234,7 @@ pub const Term = struct {
             const w = c.wcwidth(@intCast(cp));
             break :blk if (w < 0) 1 else @intCast(w);
         };
-        if (width == 0) return; // combining marks are not composed yet
+        if (width == 0) return;
         if (s.cursor.wrap_pending or s.cursor.x + width > t.cols) {
             if (t.autowrap) {
                 s.cursor.x = 0;
@@ -268,7 +261,6 @@ pub const Term = struct {
         } else s.cursor.x += width;
     }
 
-    /// Overwriting one half of a wide character clears the other.
     fn breakWide(t: *Term, line: []Cell, x: usize) void {
         if (line[x].attrs.spacer and x > 0) line[x - 1] = .{ .bg = line[x - 1].bg };
         if (line[x].attrs.wide and x + 1 < t.cols) line[x + 1] = .{ .bg = line[x + 1].bg };
@@ -299,7 +291,7 @@ pub const Term = struct {
         }
         if (t.state == .string_escape) {
             if (byte == '\\') return t.finishString();
-            t.state = .escape; // aborted string, the byte starts a new escape
+            t.state = .escape;
             t.intermediate = 0;
             return t.step(byte);
         }
@@ -444,7 +436,6 @@ pub const Term = struct {
         }
     }
 
-    /// Parameter `i`, where 0 or missing means `fallback`.
     fn param(t: *Term, i: usize, fallback: u32) usize {
         return if (i < t.param_count and t.params[i] != 0) t.params[i] else fallback;
     }
@@ -465,7 +456,7 @@ pub const Term = struct {
             if (final == 'c') try t.respond("\x1b[>0;1;0c", .{});
             return;
         }
-        if (t.private != 0 or t.intermediate != 0) return; // cursor style and friends
+        if (t.private != 0 or t.intermediate != 0) return;
         switch (final) {
             'A' => cur.y -|= @min(n, cur.y),
             'B', 'e' => cur.y = @min(t.rows - 1, cur.y + n),
@@ -518,7 +509,6 @@ pub const Term = struct {
                 if (final == 'L') {
                     t.scrollDown(n);
                 } else {
-                    // Deleted lines never go to the history.
                     const height = s.bottom - s.top + 1;
                     for (0..@min(n, height)) |_| {
                         const first = s.lines[s.top];
@@ -616,7 +606,6 @@ pub const Term = struct {
                 2 => pen.attrs.dim = true,
                 3 => pen.attrs.italic = true,
                 4 => {
-                    // 4:0 turns the underline off, the other styles are drawn as one line.
                     const sub = i + 1 < count and t.colon[i + 1];
                     pen.attrs.underline = !sub or t.params[i + 1] != 0;
                     if (sub) i += 1;
@@ -643,7 +632,6 @@ pub const Term = struct {
                         color = indexed(t.params[i + 2] & 255);
                         i += 2;
                     } else if (i + 4 < count and t.params[i + 1] == 2) {
-                        // With colons there may be a color space id before red.
                         var at = i + 2;
                         if (t.colon[i + 1] and i + 5 < count and t.colon[i + 5]) at += 1;
                         color = rgb((t.params[at] & 255) << 16 | (t.params[at + 1] & 255) << 8 | (t.params[at + 2] & 255));
@@ -669,7 +657,6 @@ pub const Term = struct {
                     try t.title.appendSlice(t.gpa, value);
                     t.title_changed = true;
                 } else if (std.mem.eql(u8, value, "?")) {
-                    // Programs ask these to pick a light or dark theme.
                     if (std.mem.eql(u8, command, "10")) try t.respond("\x1b]10;rgb:d8d8/d8d8/d8d8\x1b\\", .{});
                     if (std.mem.eql(u8, command, "11")) try t.respond("\x1b]11;rgb:0f0f/0f0f/0f0f\x1b\\", .{});
                 }

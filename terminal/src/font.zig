@@ -1,4 +1,3 @@
-//! Glyph atlas: each glyph is rasterized once by plutovg into one texture.
 const std = @import("std");
 const c = @import("c");
 
@@ -9,8 +8,8 @@ pub const Glyph = struct {
     y: u16,
     width: u16,
     height: u16,
-    left: i16, // from the cell's left edge
-    top: i16, // from the baseline
+    left: i16,
+    top: i16,
 };
 
 const directories = [_][]const u8{ "/usr/share/fonts/TTF/", "/usr/share/fonts/noto/" };
@@ -20,7 +19,6 @@ const families = [_][4][]const u8{
     .{ "NotoSansMono-Regular.ttf", "NotoSansMono-Bold.ttf", "NotoSansMono-Regular.ttf", "NotoSansMono-Bold.ttf" },
 };
 
-/// Used only for characters the main family does not have.
 const fallbacks = [_][]const u8{
     "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
     "/usr/share/fonts/noto/NotoSansSymbols2-Regular.ttf",
@@ -36,7 +34,7 @@ pub const Font = struct {
     cell_h: u32 = 0,
     baseline: i32 = 0,
     glyphs: std.AutoHashMapUnmanaged(u32, Glyph) = .empty,
-    pixels: []u8, // premultiplied BGRA, white
+    pixels: []u8,
     shelf_x: u32 = 2,
     shelf_y: u32 = 0,
     shelf_h: u32 = 2,
@@ -88,7 +86,6 @@ pub const Font = struct {
     fn clear(f: *Font) void {
         f.glyphs.clearRetainingCapacity();
         @memset(f.pixels, 0);
-        // Pixel (0,0) is opaque white: solid rectangles sample it.
         for (0..2) |y| @memset(f.pixels[y * atlas_size * 4 ..][0..8], 255);
         f.shelf_x = 4;
         f.shelf_y = 0;
@@ -96,7 +93,6 @@ pub const Font = struct {
         f.dirty = true;
     }
 
-    /// `style` is bold | italic << 1.
     pub fn glyph(f: *Font, cp: u21, style: u2) !Glyph {
         const key = @as(u32, cp) << 2 | style;
         if (f.glyphs.get(key)) |g| return g;
@@ -105,7 +101,6 @@ pub const Font = struct {
         return result;
     }
 
-    /// plutovg has no "has this glyph": a missing one measures like U+FFFF, the "not defined" box.
     fn has(f: *Font, face: *c.plutovg_font_face_t, cp: u21) bool {
         var advance: [2]f32 = undefined;
         var box: [2]c.plutovg_rect_t = undefined;
@@ -137,7 +132,7 @@ pub const Font = struct {
             f.shelf_x = 0;
             f.shelf_h = 0;
         }
-        if (f.shelf_y + height + 1 > atlas_size) f.clear(); // full: start over
+        if (f.shelf_y + height + 1 > atlas_size) f.clear();
 
         const surface = c.plutovg_surface_create(@intCast(width), @intCast(height)) orelse return error.OutOfMemory;
         defer c.plutovg_surface_destroy(surface);

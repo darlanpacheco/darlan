@@ -1,4 +1,3 @@
-//! Kitty graphics protocol. Pixels are kept as premultiplied BGRA, ready for the GPU.
 const std = @import("std");
 const c = @import("c");
 const Term = @import("term.zig").Term;
@@ -6,21 +5,21 @@ const Term = @import("term.zig").Term;
 pub const Image = struct {
     id: u32,
     number: u32,
-    serial: u64, // changes when the pixels change: the renderer's texture key
+    serial: u64,
     width: u32,
     height: u32,
     pixels: []u8,
 };
 pub const Placement = struct {
-    image: u64, // Image.serial
+    image: u64,
     id: u32,
     alternate: bool,
-    line: u64, // absolute line of the top left cell
+    line: u64,
     col: u32,
     offset_x: u32,
     offset_y: u32,
     source: [4]u32,
-    width: u32, // on screen, pixels
+    width: u32,
     height: u32,
     rows: u32,
     z: i32,
@@ -61,7 +60,7 @@ pub const Store = struct {
     list: std.ArrayList(Image) = .empty,
     placements: std.ArrayList(Placement) = .empty,
     pending: ?Command = null,
-    payload: std.ArrayList(u8) = .empty, // base64 of a chunked transfer
+    payload: std.ArrayList(u8) = .empty,
     next_serial: u64 = 1,
     bytes: usize = 0,
 
@@ -95,7 +94,6 @@ pub const Store = struct {
         s.gpa.free(image.pixels);
     }
 
-    /// Images of the lines in [from, to) leave the screen; their data stays for later placements.
     pub fn eraseRows(s: *Store, alternate: bool, from: u64, to: u64) void {
         var i = s.placements.items.len;
         while (i > 0) {
@@ -105,7 +103,6 @@ pub const Store = struct {
         }
     }
 
-    /// A scroll region without history moved: move the images that start inside it.
     pub fn scroll(s: *Store, alternate: bool, top: u64, bottom: u64, delta: i2) void {
         var i = s.placements.items.len;
         while (i > 0) {
@@ -172,7 +169,6 @@ pub fn command(t: *Term, data: []const u8) !void {
     const cmd = parse(data[0..split]);
     const payload = if (split < data.len) data[split + 1 ..] else "";
 
-    // Chunked transfer: the first chunk has the keys, the next ones only m and q.
     if (s.pending) |first| {
         if (cmd.action != 'd') {
             if (s.payload.items.len + payload.len > max_bytes) {
@@ -220,7 +216,6 @@ fn run(t: *Term, cmd: Command, payload: []const u8) !void {
                 return answer(t, cmd, cmd.id, "OK");
             }
             var stored = image;
-            // Sending an id again replaces that image.
             if (stored.id != 0) {
                 var i = s.list.items.len;
                 while (i > 0) {
@@ -334,7 +329,6 @@ fn place(t: *Term, cmd: Command, image: Image) !void {
         .z = cmd.z,
     });
     if (cmd.stay != 1) {
-        // The cursor ends after the last column of the last row of the image.
         const column = screen.cursor.x + cols;
         for (1..@min(rows, t.rows * 4)) |_| try t.lineFeed();
         t.screen().cursor.x = @min(column, t.cols - 1);
@@ -343,7 +337,6 @@ fn place(t: *Term, cmd: Command, image: Image) !void {
 
 fn load(s: *Store, cmd: Command, payload: []const u8) !Image {
     const gpa = s.gpa;
-    // Padding is optional in the protocol. (std's no-pad decoderWithIgnore still wants it.)
     const decoder = std.base64.standard_no_pad.Decoder;
     const encoded = std.mem.trimEnd(u8, payload, "=");
     const buffer = try gpa.alloc(u8, try decoder.calcSizeForSlice(encoded));
@@ -378,7 +371,6 @@ fn load(s: *Store, cmd: Command, payload: []const u8) !Image {
         width = @intCast(c.plutovg_surface_get_width(surface));
         height = @intCast(c.plutovg_surface_get_height(surface));
         if (width == 0 or height == 0 or width > max_side or height > max_side) return error.BadImage;
-        // plutovg already gives premultiplied BGRA.
         const stride: usize = @intCast(c.plutovg_surface_get_stride(surface));
         const source = c.plutovg_surface_get_data(surface);
         pixels = try gpa.alloc(u8, @as(usize, width) * height * 4);
@@ -403,7 +395,6 @@ fn load(s: *Store, cmd: Command, payload: []const u8) !Image {
     return .{ .id = cmd.id, .number = cmd.number, .serial = serial, .width = width, .height = height, .pixels = pixels };
 }
 
-/// t=f file, t=t temporary file (deleted after), t=s shared memory object.
 fn readMedium(gpa: std.mem.Allocator, cmd: Command, name: []const u8) ![]u8 {
     var path_buffer: [4096]u8 = undefined;
     const prefix: []const u8 = if (cmd.medium == 's') "/dev/shm/" else "";
@@ -414,7 +405,6 @@ fn readMedium(gpa: std.mem.Allocator, cmd: Command, name: []const u8) ![]u8 {
     if (fd < 0) return error.NoFile;
     defer _ = c.close(fd);
     var info: c.struct_stat = undefined;
-    // Only regular files: a device or a pipe named by the program is never read.
     if (c.fstat(fd, &info) != 0 or (info.st_mode & c.S_IFMT) != c.S_IFREG) return error.NoFile;
     const size: usize = @intCast(info.st_size);
     if (cmd.offset > size) return error.NoFile;
@@ -428,7 +418,6 @@ fn readMedium(gpa: std.mem.Allocator, cmd: Command, name: []const u8) ![]u8 {
         if (n <= 0) return error.NoFile;
         done += @intCast(n);
     }
-    // Delete only what the protocol allows: its own temporary files and shared memory.
     const temporary = cmd.medium == 't' and std.mem.indexOf(u8, clean, "tty-graphics-protocol") != null and
         (std.mem.startsWith(u8, clean, "/tmp/") or std.mem.startsWith(u8, clean, "/dev/shm/"));
     if (temporary or cmd.medium == 's') _ = c.unlink(path.ptr);

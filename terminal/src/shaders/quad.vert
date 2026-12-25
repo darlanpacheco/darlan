@@ -1,6 +1,6 @@
 #version 450
-layout(location = 0) in vec4 destination; // x, y, width, height in pixels
-layout(location = 1) in vec4 source;      // u, v, width, height, 0..1
+layout(location = 0) in vec4 destination;
+layout(location = 1) in vec4 source;
 layout(location = 2) in vec4 color;
 layout(push_constant) uniform Push { vec2 viewport; } push;
 layout(location = 0) out vec2 uv;
