@@ -102,7 +102,7 @@ capcom-cps1                 Capcom CPS1          .zip    FB Neo      FB Neo     
 capcom-cps2                 Capcom CPS2          .zip    FB Neo      FB Neo     FBNEO.md
 capcom-cps3                 Capcom CPS3          .zip    FB Neo      FB Neo     FBNEO.md
 snk-neogeo                  Neo Geo              .zip    FB Neo      FB Neo     FBNEO.md
-nintendo-super              Super Nintendo       .sfc    Supafaust   GPL-2.0    SUPAFAUST.md
+nintendo-super              Super Nintendo       .sfc    Supafaust   GPL-2.0    MEDNAFEN_SUPAFAUST.md
 nintendo-switch             Nintendo Switch      .nsp    Eden (C++)  GPL-3.0    EDEN.md
 nintendo-nes                Nintendo NES         .nes    Mednafen    GPL-2.0    MEDNAFEN_NES.md
 sega-master-system          Sega Master System   .sms    Mednafen    GPL-2.0    MEDNAFEN_SMS.md
