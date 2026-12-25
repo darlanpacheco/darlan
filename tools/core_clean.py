@@ -6,7 +6,7 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")
 HEADERS = (".h", ".hpp", ".hh", ".hxx", ".inc", ".inl", ".tcc", ".def", ".ipp", ".hpp11")
 SOURCES = (".c", ".cc", ".cpp", ".S", ".s")
 CORE_CODE = SOURCES + (".zig", ".zon")

@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")
 LINE = re.compile(r"profile: draws ([\d.]+)/s, core runs ([\d.]+)/s, run ([\d.]+) ms \(max ([\d.]+)\), get_frame ([\d.]+) ms, draw ([\d.]+) ms")
 FIELDS = ("draws", "runs", "run_ms", "run_max_ms", "get_frame_ms", "draw_ms")
 

@@ -4,7 +4,7 @@
 
   "local": {
     "root": "romsets/Minerva_Myrient",
-    "cores": "projects/frontend/src/cores",
+    "cores": "projects/darlan/frontend/src/cores",
     "platforms": {
       "capcom-cps1": { "folder": "FinalBurn Neo/arcade", "as": ".cps1", "sets": true },
       "capcom-cps2": { "folder": "FinalBurn Neo/arcade", "as": ".cps2", "sets": true },

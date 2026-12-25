@@ -1,7 +1,7 @@
 # Notices of the files
 
 The copyright and license headers that were at the top of the source files of the core (and the license text found inside
-comments) before `src/tools/strip_comments.py` removed every comment. Identical headers are listed once, with the number
+comments) before `tools/strip_comments.py` removed every comment. Identical headers are listed once, with the number
 of files of each library that carried them. The full license of each library is in its own file of this folder.
 
 ### 2082 files (src 1320, core 762)

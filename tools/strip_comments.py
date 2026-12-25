@@ -10,7 +10,7 @@ import tempfile
 import tokenize
 from concurrent.futures import ThreadPoolExecutor
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")
 C_LIKE = (".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".hh", ".hxx", ".inc", ".inl", ".tcc", ".def", ".ipp", ".comp", ".vert", ".frag", ".glsl", ".hpp11")
 GLSL_LIKE = (".comp", ".vert", ".frag", ".glsl")
 ZIG_LIKE = (".zig", ".zon")
@@ -452,7 +452,7 @@ def merge_notices(path, found, core):
         entries[key][1][library] = entries[key][1][library] + 1
     lines = ["# Notices of " + core, "",
              "The copyright and license headers that were at the top of the source files of the core (and the license text found inside",
-             "comments) before `src/tools/strip_comments.py` removed every comment. Identical headers are listed once, with the number",
+             "comments) before `tools/strip_comments.py` removed every comment. Identical headers are listed once, with the number",
              "of files of each library that carried them. The full license of each library is in its own file of this folder.", ""]
     for key, (notice, libs) in sorted(entries.items(), key=lambda item: (-sum(item[1][1].values()), item[0])):
         total = sum(libs.values())

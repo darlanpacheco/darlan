@@ -1,4 +1,6 @@
 ## Goal
+
+The repository holds `frontend/`, `system-install/`, `terminal/`, `docs/` and `tools/`. Paths in the documents of the frontend are relative to `frontend/`, and its commands run from there (`../tools/...`); `docs/` and `tools/` are at the repository root.
 A Zig frontend that runs cores. The frontend owns the platform, the files, the input and every image effect; each core
 only emulates its machine or reads its kind of file. The frontend reads no file format itself: comics, images and
 video are cores too.
@@ -36,9 +38,9 @@ video are cores too.
   `.files` (paths from the project root) and `.libs` lists the system libraries (`"curl"`, or an absolute path to a
   `.so`); libc and libc++ are linked. A core with a `link.txt` (`-lname` or the path of an archive per line) links
   prebuilt libraries instead. The build graph is cached: after changing a `sources.zon`, change the build script once.
-- **No comments at all**, in any file we write: Zig, GLSL, build scripts, Python tools (`src/tools/strip_comments.py` removes them, see "Finishing a core"). When code is ported from another project,
+- **No comments at all**, in any file we write: Zig, GLSL, build scripts, Python tools (`tools/strip_comments.py` removes them, see "Finishing a core"). When code is ported from another project,
   every comment of the original is removed, including file headers. Licenses and notices live in `src/licenses`
-  and the origin of each core lives in its document in `src/docs`.
+  and the origin of each core lives in its document in `docs`.
 
 ## Layers
 1. **platform** What the operating system gives: window, gpu, audio, input, files, libraries. One implementation per
@@ -87,7 +89,7 @@ A core does the basic and nothing else: it emulates its machine as compatibly as
   screenshots, no logging, no configuration files.
 - **No BIOS files.** If the machine needs a BIOS and an HLE replacement exists, the core uses the HLE replacement. If
   no HLE replacement exists, the core names the file with `core_get_system` and the frontend reads it.
-- **One document per core.** `src/docs/<EMULATOR>.md` (named after the emulator it is based on, like `MGBA.md`)
+- **One document per core.** `docs/<EMULATOR>.md` (named after the emulator it is based on, like `MGBA.md`)
   lists the exact source it was ported from (repository, branch, commit, date, version), what the core kept, what
   was cut and every decision taken while porting. It changes in the same change as
   the code.
@@ -445,7 +447,7 @@ feature, who handles it (core or frontend), decision (remove, keep, decide), and
   log in `~/.cache/arcadia`, `journalctl -k | grep -i xid` and the frontend's output before saying a core works.
 
 ## How to port an emulator
-The same plan for every new core, written before the first line of code. The core's own document (`src/docs/<EMULATOR>.md`)
+The same plan for every new core, written before the first line of code. The core's own document (`docs/<EMULATOR>.md`)
 holds the numbers and the state of each step.
 
 **1. Source.** The upstream is cloned in the project root (`pcsx2/`, `shadPS4/`, `mirror/`) and never edited. The core's
@@ -509,7 +511,7 @@ before the size count, because it removes code and dependencies.
 per-game patches (see "Cores"), no tests against another emulator while porting. Every deviation is listed in the core's
 document. A feature that the frontend does is cut; a feature that the machine needs stays even if it looks unused.
 
-**6. Document.** `src/docs/<EMULATOR>.md`, changed in the same change as the code: source, size by folder, layout, build, state
+**6. Document.** `docs/<EMULATOR>.md`, changed in the same change as the code: source, size by folder, layout, build, state
 by step, how the core follows the frontend, deviations, the review table, cleanup and next steps. The license goes in
 `src/licenses`, and a build with `-Doptimize=ReleaseFast` is the only one the user runs (Debug is 100 times bigger and slow).
 
@@ -531,14 +533,14 @@ document. The source is always the core's own original, never another emulator.
 Every core document ends with a section **Files and input**: what its `.save` holds, which system file it asks for, what it keeps in
 `~/.config/frontend/cache/<core>` and the table of its buttons (the ones of `core_get_keybinds`). Write it when the core first runs a game
 and fix it whenever one of the four changes.
-Commands of `src/tools`, run in this order when the steps of "How to port an emulator" are done. Run them again after every
+Commands of `tools`, run in this order when the steps of "How to port an emulator" are done. Run them again after every
 update of the upstream. The results go in the core's document.
 
-**0. First import of a C or C++ core (once):** `python3 -I src/tools/port_sources.py -u <clone> -b <cmake build> -c <core> ...` builds `src/cores/<core>`, `src/include/<core>` and `src/libs/<core>` and the `sources.zon` from `compile_commands.json` (flags `-s`, `-t`, `-x`, `-d`, `-a`, `-l`, see `--help`). It copies the upstream over every file, so it never runs again after the first edit (`--force` is the only way). The builder tracks `sources.zon` (`dependOnFileContents` in `addSources`), so editing it reconfigures.
+**0. First import of a C or C++ core (once):** `python3 -I ../tools/port_sources.py -u <clone> -b <cmake build> -c <core> ...` builds `src/cores/<core>`, `src/include/<core>` and `src/libs/<core>` and the `sources.zon` from `compile_commands.json` (flags `-s`, `-t`, `-x`, `-d`, `-a`, `-l`, see `--help`). It copies the upstream over every file, so it never runs again after the first edit (`--force` is the only way). The builder tracks `sources.zon` (`dependOnFileContents` in `addSources`), so editing it reconfigures.
 
-**0b. Numbers of a port (any time):** `python3 src/tools/checker.py -c <core>` or `-p <folder>` (an upstream clone, a library). For each of the core's three folders it prints files, folders, different extensions, maximum depth, the count and lines of C/C++, headers, Zig and shaders, the commonest extensions and the deepest folders; for a core it adds the 30,000 line rule and lists what breaks the rules of "Code" (the layout of the core folder with its depth of 3, files that are not code, headers inside the core folder, include depth above 2, a folder with a single folder, libraries that exist elsewhere). It exits 1 while there is something to fix. It replaces `file_types.py` (`-p <folder> -a` prints every extension).
+**0b. Numbers of a port (any time):** `python3 ../tools/checker.py -c <core>` or `-p <folder>` (an upstream clone, a library). For each of the core's three folders it prints files, folders, different extensions, maximum depth, the count and lines of C/C++, headers, Zig and shaders, the commonest extensions and the deepest folders; for a core it adds the 30,000 line rule and lists what breaks the rules of "Code" (the layout of the core folder with its depth of 3, files that are not code, headers inside the core folder, include depth above 2, a folder with a single folder, libraries that exist elsewhere). It exits 1 while there is something to fix. It replaces `file_types.py` (`-p <folder> -a` prints every extension).
 
-**1. Cleanup of files and libraries:** `python3 src/tools/core_clean.py -c <core>`
+**1. Cleanup of files and libraries:** `python3 ../tools/core_clean.py -c <core>`
 - `-l` lists the files that are not code: in the core folder anything that is not `.c`, `.cc`, `.cpp`, `.zig`, `.zon`,
   `link.txt` or inside `shaders/` (`.vert`, `.frag`, `.comp`, `.glsl`, `.h`, `.txt`); in `src/include/<core>` and
   `src/libs/<core>` anything that is not a header or a source. Headers inside the core folder are listed too.
@@ -550,7 +552,7 @@ update of the upstream. The results go in the core's document.
   empty folders. It refuses to delete when a file does not preprocess, because the list of used headers would be incomplete.
 - Order: fix the failures, run without `-r`, read the list, run with `-r`, build and run a game. Then do the "to unify" work.
 
-**2. Comments:** `python3 src/tools/strip_comments.py -c <core>`
+**2. Comments:** `python3 ../tools/strip_comments.py -c <core>`
 - No code has comments: not in Zig, C, C++, GLSL or Python, and not the license headers of ported files. What is worth saying
   goes in the core's document; the license goes in `src/licenses`. Run it on every core when it is finished, and on every
   update of an upstream.
@@ -562,7 +564,7 @@ update of the upstream. The results go in the core's document.
 - A new language (Rust, for example) is one more entry of `LANGUAGES` in the script: its extensions, `strip(path, text)` and
   `verify(path, before, after)`, and the verifier uses the language's own lexer, never the stripper's own logic.
 
-**3. Performance comparison:** `python3 src/tools/core_perf.py -c <core> -i <game> [-r <fps of the original>] [-o result.json]`
+**3. Performance comparison:** `python3 ../tools/core_perf.py -c <core> -i <game> [-r <fps of the original>] [-o result.json]`
 - It runs the frontend with `FRONTEND_PROFILE=1` for the time given (30 s after a 10 s warm-up) and prints draws per second,
   core runs per second, `core_run_frame` average and maximum, `get_frame` and draw. `-o` saves the run and `-b` compares a new
   run with a saved one (percent change, better or worse); extra frontend options go after `--` (`-- --vsync=off --fps=off`).
@@ -621,8 +623,8 @@ src/include/     third-party libraries shared by cores, one folder per library, 
                  of only one core
 src/libs/        third-party sources and binaries, one folder per library
 src/licenses/    the license of every third-party library
-src/docs/        these documents
-src/tools/       command line tools: ps4_pkg.py, folder_tar.py, checker.py, core_clean.py, strip_comments.py, core_perf.py
+docs/        these documents
+tools/       command line tools: ps4_pkg.py, folder_tar.py, checker.py, core_clean.py, strip_comments.py, core_perf.py
 ```
 
 ## Todo
@@ -633,7 +635,7 @@ noticed.** Do not keep it in your head and do not guess to fill the gap. Write o
 - why it was not done now (waiting for a decision, for a measurement, for another part of the port);
 - what has to be read or decided to close it.
 
-The line starts with `TODO` so that `grep -rn TODO src/docs` lists everything open. When it is done, delete the line and write the result in the
+The line starts with `TODO` so that `grep -rn TODO ../docs` lists everything open. When it is done, delete the line and write the result in the
 document (a closed todo does not stay as history, git has it). A doc section that is only a placeholder says `TODO` and nothing else, never a guess.
 Run the grep when you finish a core and when you start a session.
 

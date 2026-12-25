@@ -31,8 +31,8 @@ from sources.module_browse import ROOT as SOURCES_TAB, Browser, is_virtual, sour
 TAB_ORDER = ["roms", "musics", "animes", "movies"]
 IGNORED_FOLDERS = {"projects", "sources"}  # "sources" is the tab of the download sources
 
-EMULATOR = Path("projects/frontend/builds/linux/frontend")
-CORES = Path("projects/frontend/builds/linux/cores")
+EMULATOR = Path("projects/darlan/frontend/builds/linux/frontend")
+CORES = Path("projects/darlan/frontend/builds/linux/cores")
 
 CORE = "core"
 NATIVE = "native"

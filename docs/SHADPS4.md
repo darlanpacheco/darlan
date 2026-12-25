@@ -6,14 +6,14 @@ the clean clone and is never edited.
 ## State by step (2026-12-15)
 The core was restarted from the clean clone and built one step at a time (the first one is in git as `sony-ps4-old`, commit `a9510ec0`),
 testing the game in the frontend after each step (`frontend --core builds/linux/cores/sony-ps4.so <game>.tar`).
-The game is the `.tar` (make it with `src/tools/folder_tar.py`).
+The game is the `.tar` (make it with `tools/folder_tar.py`).
 
-- **Step 1, build as it is: done.** `src/tools/port_sources.py` makes the core from the CMake build of the clone: it reads
+- **Step 1, build as it is: done.** `tools/port_sources.py` makes the core from the CMake build of the clone: it reads
   `compile_commands.json`, finds the headers of each source with `clang -M -MG`, copies sources to `src/cores/sony-ps4`, headers to
   `src/include/sony-ps4` and third-party code to `src/libs/sony-ps4`, and writes `sources.zon`. It is for the first import only:
   it copies the upstream over every file, and refuses to run on an existing core without `--force`. Last call (from the root, with
   the CMake build of the clone in `<build>`; `-a` adds our own sources):
-  `python3 -I src/tools/port_sources.py -u shadPS4 -b <build> -c sony-ps4 -s libressl -s sdl3 -s openal-soft -s glslang -s miniupnp=/usr/include/miniupnpc -s libusb=/usr/include/libusb-1.0 -t protobuf=libprotobuf -t protobuf=utf8_range -t protobuf=utf8_validity -x src/imgui/renderer/generated_fonts -x externals/glslang -x externals/imgui/misc -d include -a src/cores/sony-ps4/ps4_core/glue.cpp -l SDL3 -l openal -l avformat -l avcodec -l avutil -l swscale -l swresample -l ssl -l crypto -l usb-1.0 -l uuid -l miniupnpc`
+  `python3 -I ../tools/port_sources.py -u shadPS4 -b <build> -c sony-ps4 -s libressl -s sdl3 -s openal-soft -s glslang -s miniupnp=/usr/include/miniupnpc -s libusb=/usr/include/libusb-1.0 -t protobuf=libprotobuf -t protobuf=utf8_range -t protobuf=utf8_validity -x src/imgui/renderer/generated_fonts -x externals/glslang -x externals/imgui/misc -d include -a src/cores/sony-ps4/ps4_core/glue.cpp -l SDL3 -l openal -l avformat -l avcodec -l avutil -l swscale -l swresample -l ssl -l crypto -l usb-1.0 -l uuid -l miniupnpc`
 - **Step 2, boot through the frontend: done.** South Park: The Stick of Truth reaches its first picture.
 - **Step 3, connect to the frontend: video, audio and input done; options, save and system files left.**
   - Video: `Instance` takes the frontend's instance and physical device (`core_get_vulkan_needs`: the extensions and the feature
@@ -129,7 +129,7 @@ commit        e2481d4d6d130297877919270f458fbc2b470e99
 date          2026-12-14
 ```
 The AppImage used for the first test (`Shadps4-sdl.AppImage`, v0.21.0, revision 11557f2) is older than this clone. A PKG is
-extracted with `src/tools/ps4_pkg.py` (`PS4PKG.md`) and can be packed into a read-only `.tar` with `src/tools/folder_tar.py`.
+extracted with `tools/ps4_pkg.py` (`PS4PKG.md`) and can be packed into a read-only `.tar` with `tools/folder_tar.py`.
 
 ## Size after the cuts (measured 2026-12-14)
 Lines of `.cpp`, `.h`, `.inc` and GLSL under `shadPS4/src` (comments and blank lines included), by folder:
@@ -194,7 +194,7 @@ shadPS4 can load some PlayStation 4 firmware modules. They are not part of the r
 
 ## TODO
 - TODO: the second queue. With one queue in the family the frontend and the core submit on the same `VkQueue`. To close: a lock the frontend and the core share, or a device with a second family.
-- TODO: `sources.zon` has no generator; it was rebuilt by hand from `closure.json` after a script broke it. To close: keep the script in `src/tools` or document the groups.
+- TODO: `sources.zon` has no generator; it was rebuilt by hand from `closure.json` after a script broke it. To close: keep the script in `tools` or document the groups.
 - TODO: the `.pkg` is not read by the core. To close: port `ps4_pkg.py` into the core so the frontend opens the `.pkg`, then test on a real fPKG.
 - TODO: the system fonts and `sys_modules` folder. `sceFont` finds no system font (the fonts are Sony's and cannot be shipped) and `GetSysModulesDir` falls back to `~/.local/share/shadPS4/sys_modules`. To close: decide where they live (the core's cache folder) and try `libSceUlt` first.
 - TODO: text input. With the IME cut a game cannot ask for text. To close: decide whether the Core API gets a text input call.
