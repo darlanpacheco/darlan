@@ -1,0 +1,69 @@
+{
+  "name": "coolrom",
+  "description": "CoolROM",
+  "delay": 1.5,
+
+  "list": {
+    "url": "https://coolrom.com/search",
+    "query": { "q": "{query}" },
+    "items": "<a class=\"crs-row\".*?</a>",
+    "fields": {
+      "title": "<span class=\"crs-ttl\">(.*?)</span>",
+      "url": "href=\"([^\"]+)\"",
+      "author": "<span class=\"crs-sub\">(.*?)</span>",
+      "summary": "<td class=\"crs-dl\">(.*?)</td>"
+    }
+  },
+
+  "search": {},
+
+  "files": {
+    "steps": [
+      {
+        "get": "{url}",
+        "capture": {
+          "title": "<title>(.*?) ROM [^<]*Download for",
+          "link": "id=\"delayedContent\"[^>]*><a[^>]*href=\"(https://dlc\\.coolrom\\.com/[^\"]+)\""
+        }
+      }
+    ],
+    "title_var": "title",
+    "items": "(?s)\\A.*\\Z",
+    "unquote_name": true,
+    "fields": {
+      "id": "(dlc)\\.coolrom\\.com/",
+      "name": "dlc\\.coolrom\\.com/roms/[^/]+/([^/]+)/",
+      "size": "([0-9.]+ MB)"
+    }
+  },
+
+  "resolve": {
+    "steps": [],
+    "result": "link"
+  },
+
+  "pipeline": [
+    {
+      "match": "/roms/psx/",
+      "steps": [
+        { "extract": true },
+        { "pick": ["cue", "iso", "ccd", "img"] },
+        {
+          "run": ["chdman", "createcd", "-i", "{input}", "-o", "{output}"],
+          "output": "{slug}.ps1"
+        }
+      ]
+    },
+    {
+      "match": "/roms/ps2/",
+      "steps": [
+        { "extract": true },
+        { "pick": ["cue", "iso", "ccd", "img"] },
+        {
+          "run": ["chdman", "createcd", "-i", "{input}", "-o", "{output}"],
+          "output": "{slug}.ps2"
+        }
+      ]
+    }
+  ]
+}
