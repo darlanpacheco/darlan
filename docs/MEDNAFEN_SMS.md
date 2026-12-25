@@ -54,7 +54,7 @@ owner was using the computer and may have closed it. 5 later runs of 45 s, same 
 ## TODO
 - TODO: test with commercial games. Not done because the library only has free `.sms` ROMs. To close: add the ROMs to `roms/sega-master-system`.
 - TODO: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
-- TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in `tmp/` and run `core_perf.py -r <its fps>`.
+- TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in `tmp/` and run `dport perf -r <its fps>`.
 
 ## Review table
 Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.md`, "Review of a core before it is complete").

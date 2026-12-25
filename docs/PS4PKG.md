@@ -1,10 +1,10 @@
 ## Tool
-`tools/ps4_pkg.py`, one Python file, extracts a PS4 `.pkg` (fake PKG, "fPKG") into the game folder: `sce_sys/` with the
+`dgame pkg`, one Python file, extracts a PS4 `.pkg` (fake PKG, "fPKG") into the game folder: `sce_sys/` with the
 package entries (param.sfo, icons, trophies, license) and the game files of the PFS image (`eboot.bin`, `sce_module`,
 `.pak` files...). It is not a core and the frontend does not call it.
 
 ```
-python3 ../tools/ps4_pkg.py -i <file.pkg> [-o <output folder>] [-s|--info]
+dgame pkg -i <file.pkg> [-o <output folder>] [-s|--info]
 ```
 `-o` is the folder to create (parents included). Without it the folder is `<folder of the pkg>/<title id>`. `-s` (`--info`) prints the content id, title id, title,
 version, category and flags and extracts nothing. Needs `python3` and the `cryptography` package.

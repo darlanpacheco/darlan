@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
-import argparse
+"""Prepare game files.
+
+    dgame pkg|tar ...
+"""
+
 import hashlib
 import hmac
 import os
+import stat
 import struct
 import sys
+import tarfile
 import zlib
 
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
+import module_cli
 
 FAKE_N = 0xc6cf71e7e59af0d12a2c458bf92a0ec143058bc37117801dcd497dde359d259ba0d7a0f27d6c087eaa5502682b23c644b84418eb56cf16a24803c9e74f87eb3d30c31588bf20e79dff770cde1d241e63a94f8abf5bbe601968333bfced9f474e5ff8eacb3d00bd6701f92c6dc6ac1364e76714f3dc52696ab9832c4230131bb2d8a5020d79ed96b10df8cc0cdf81954f035809570e80692efeff5277ea7528a8fbc9bebf9fbbb7798e1805e180bd50349481d353c269a2d24ccf6cf4572c104a3ffb22fd8b97e2c95ba62bcdd61b6bdb687f4bc2a05034c005e58def2467ff9340cf2d62a2a050b1f13aa83dfd80d1f9b80522afc8354590588ee33a7cbd3e27
 FAKE_D = 0x7f76cd0ee2d4de051cc6d9a80e8dfa7bca1eaa271a40f8f1228735dddbfdeef8c2bcbd01fb8be23e63b2b1225c56496e11be07440b9a2666d1492c8fd31bcfa4a1b8d1fba49ed2212883098af6a00ba3d60f9b6368ccbc0c4e145b27a4a9f42bb9b87bc0e651ad1d77d46bb9ce20d126667e5e9ea2e96b90f373b8528f4411030c1397393d132258d5438249da6e7ca1c58ca5b009e0ce3ddff49d3c9715e26ac72b3c509323dbba4a226644ac78bb0e1a2743b57167aff4ab48469373d042ab9363e56c9ade5024c0237d99793f2207e0c148561bdf830912b42d456bc9c06885999079961ad7f54d1f3783404aec3937a680927dc580c7d66ffe8a7989c6b1
@@ -935,12 +943,10 @@ class Pkg:
         inner.extract_dir(uroot[0], out_dir, log)
 
 
-def main(argv):
-    parser = argparse.ArgumentParser(prog="ps4_pkg.py", description="extracts a PS4 fake PKG")
-    parser.add_argument("-i", "--input", required=True, help="the .pkg file")
-    parser.add_argument("-o", "--output", help="folder to create (default: <title id> next to the .pkg)")
-    parser.add_argument("-s", "--info", action="store_true", help="print the package data and extract nothing")
-    options = parser.parse_args(argv[1:])
+def main_pkg(argv):
+    parser = module_cli.Parser("extracts a PS4 fake PKG", "input", "output", required=("input", ), prog="dgame pkg")
+    parser.add("-s", "--info", action="store_true", help="print the package data and extract nothing")
+    options = parser.parse(argv)
     try:
         pkg = Pkg(options.input)
         if options.info:
@@ -959,9 +965,98 @@ def main(argv):
         sys.stderr.write("\r%d files extracted\x1b[K\n" % count[0])
         return 0
     except (PkgError, OSError, zlib.error, struct.error) as error:
-        sys.stderr.write("error: %s\n" % error)
-        return 1
+        module_cli.die(str(error), 1)
+
+
+def entries(root):
+    result = []
+    for folder, dirs, files in os.walk(root):
+        dirs.sort()
+        relative = os.path.relpath(folder, root)
+        if relative != ".":
+            result.append((folder, relative.replace(os.sep, "/"), True))
+        for name in sorted(files):
+            path = os.path.join(folder, name)
+            if os.path.islink(path) or not os.path.isfile(path):
+                raise ValueError("not a regular file: %s" % path)
+            result.append((path, os.path.relpath(path, root).replace(os.sep, "/"), False))
+    return result
+
+
+def pack(root, output, log):
+    items = entries(root)
+    temp = output + ".tmp"
+    if os.path.exists(output):
+        raise ValueError("%s already exists" % output)
+    try:
+        with tarfile.open(temp, "w", format=tarfile.PAX_FORMAT) as archive:
+            for path, name, is_dir in items:
+                info = tarfile.TarInfo(name)
+                info.mtime = 0
+                info.uid = 0
+                info.gid = 0
+                info.uname = ""
+                info.gname = ""
+                if is_dir:
+                    info.type = tarfile.DIRTYPE
+                    info.mode = 0o555
+                    archive.addfile(info)
+                else:
+                    info.size = os.path.getsize(path)
+                    info.mode = 0o555 if os.stat(path).st_mode & stat.S_IXUSR else 0o444
+                    with open(path, "rb") as source:
+                        archive.addfile(info, source)
+                    log(name)
+        os.chmod(temp, 0o444)
+        os.rename(temp, output)
+    except BaseException:
+        if os.path.exists(temp):
+            os.remove(temp)
+        raise
+    return len(items)
+
+
+def main_tar(argv):
+    parser = module_cli.Parser("packs a folder into one read-only .tar file", "input", "output", required=("input", ), prog="dgame tar")
+    parser.add("-l", "--list", action="store_true", help="list the files of the .tar given with -i and pack nothing")
+    options = parser.parse(argv)
+    try:
+        if options.list:
+            with tarfile.open(options.input, "r") as archive:
+                for member in archive:
+                    print("%12d  %s%s" % (member.size, member.name, "/" if member.isdir() else ""))
+            return 0
+        root = os.path.abspath(options.input)
+        if not os.path.isdir(root):
+            raise ValueError("%s is not a folder" % options.input)
+        output = options.output if options.output else root.rstrip(os.sep) + ".tar"
+        count = [0]
+
+        def log(name):
+            count[0] = count[0] + 1
+            sys.stderr.write("\r%d files  %s\x1b[K" % (count[0], name))
+
+        total = pack(root, output, log)
+        sys.stderr.write("\r%d entries packed into %s\x1b[K\n" % (total, output))
+        return 0
+    except (ValueError, OSError, tarfile.TarError) as error:
+        module_cli.die(str(error), 1)
+
+COMMANDS = {
+    "pkg": main_pkg,
+    "tar": main_tar,
+}
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
+        usage = "usage: dgame " + "|".join(COMMANDS) + " ... (each one has its own -h)"
+        if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
+            print(usage)
+            return 0
+        module_cli.die(usage, 2)
+    return COMMANDS[sys.argv[1]](sys.argv[2:])
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    module_cli.entry(lambda: sys.exit(main()))

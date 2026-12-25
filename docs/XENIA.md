@@ -2,13 +2,13 @@
 `microsoft-360`: Xbox 360 (Xenia). The core folder is `src/cores/microsoft-360`.
 
 ## State (2026-12-16)
-Source: Xenia Edge (`xenia-edge/`, untracked, only used to build and to take compile commands), imported with `port_sources.py` into `src/cores/microsoft-360` (`sources.zon` from the CMake compile commands, headers in `src/include/microsoft-360`, libraries in `src/libs/microsoft-360`). `microsoft-360.so` is 37 MB (ReleaseFast); a full build takes 13 min, an edit of one file under 1 min. Needs `/usr/lib/llvm22/bin` first in PATH, and a blank line added to `builders/build_desktop.zig` after every `sources.zon` edit.
+Source: Xenia Edge (`xenia-edge/`, untracked, only used to build and to take compile commands), imported with `dport import` into `src/cores/microsoft-360` (`sources.zon` from the CMake compile commands, headers in `src/include/microsoft-360`, libraries in `src/libs/microsoft-360`). `microsoft-360.so` is 37 MB (ReleaseFast); a full build takes 13 min, an edit of one file under 1 min. Needs `/usr/lib/llvm22/bin` first in PATH, and a blank line added to `builders/build_desktop.zig` after every `sources.zon` edit.
 
 What works: Dark Souls boots, shows the autosave notice, and with Start/A reaches Create Character (tested headless with the hooks below, 60 core runs/s, `run` about 5 ms). Audio (a sink read by `core_get_audio`) and input (pad mask, right stick, keybinds) exist, and neither was heard or pressed by a person yet, only by the test hooks. The other games (Dark Souls II, GTA IV, SF IV, Elder Scrolls IV and V in `roms/microsoft-360`) are not tested.
 
 Cleanup done: the 360 files no source includes were deleted; the UI data (ImGui fonts, window icon, locale) was cut to one byte each; capstone was cut (only `DumpMachineCode` used it). The folder went from 146 MB to 114 MB.
 
-Layout (done 2026-12-24): the core folder holds only code, with `cpu/x86_64` (the x64 backend) and `platforms/linux` (the `*_posix.cc` and `system_gnulinux.cc` files); headers are in `src/include/microsoft-360`, third party sources in `src/libs/microsoft-360`. In `sources.zon` the two folders are `-I`, never `-isystem`: with `-isystem` the system `glslang` headers win over ours. `checker.py -c microsoft-360` lists only the libraries that also exist elsewhere. Dark Souls reaches the autosave notice with the new layout; the other games were not run.
+Layout (done 2026-12-24): the core folder holds only code, with `cpu/x86_64` (the x64 backend) and `platforms/linux` (the `*_posix.cc` and `system_gnulinux.cc` files); headers are in `src/include/microsoft-360`, third party sources in `src/libs/microsoft-360`. In `sources.zon` the two folders are `-I`, never `-isystem`: with `-isystem` the system `glslang` headers win over ours. `dport check -k microsoft-360` lists only the libraries that also exist elsewhere. Dark Souls reaches the autosave notice with the new layout; the other games were not run.
 
 Next, in this order:
 1. Generated shader bytecode as GLSL in `shaders/`, and one copy of the libraries that also exist elsewhere.
@@ -16,7 +16,7 @@ Next, in this order:
 3. Video: `CaptureGuestOutput` is a CPU readback; replace it with `core_set_vulkan` and `core_get_vulkan_frame` on the frontend's device.
 4. Saves: written, not built or tested (see "Save" below).
 5. Dialogs without a window: check the message box, device selector and achievements; the character name is always "Player" (a text input from the frontend is needed).
-6. Review table of features, the license (`src/licenses`, Xenia is BSD), performance table (`core_perf.py`), the games above.
+6. Review table of features, the license (`src/licenses`, Xenia is BSD), performance table (`dport perf`), the games above.
 
 ## Audio and input (glue.cc)
 - Audio: `HostAudioSystem`/`HostAudioDriver` replace the nop driver. Each guest frame (6 channels, big-endian, one after the other) is downmixed to stereo (front 1.0, center and surround 0.707, LFE 0.5), resampled to 48000 Hz if the client uses another rate, and mixed with the other clients (SF IV registers two) in one float timeline of at most 200 ms. `core_get_audio` hands out, as s16, what every client has written; a client more than 1024 frames behind is not waited for. The semaphore is released at once; the pace comes from the audio worker's own clock. Checked by the owner in SF IV on 2026-12-24.

@@ -39,7 +39,7 @@ The decoder of libopus, not ported to Zig: the C sources are compiled as they ar
 headers in `src/include/<lib>`). Source: `https://github.com/xiph/opus`, commit `02ba31e11009478dfde4a0604f2e56a8cefd7548` (2026-12-18), BSD-3-Clause
 (`src/licenses/libopus.md`). Kept: `src/opus.c`, `opus_decoder.c`, `extensions.c`; the CELT files of the decoder (plus `entenc.c`, which the
 decoder links against); the SILK decoder files and the resampler. Cut: the encoder, the multistream, projection and repacketizer files, the analysis
-and MLP, DNN, DRED and OSCE, the SIMD folders of x86 and ARM (generic C only), the fixed-point build (float build). Every comment was removed (`strip_comments.py`).
+and MLP, DNN, DRED and OSCE, the SIMD folders of x86 and ARM (generic C only), the fixed-point build (float build). Every comment was removed (`dport strip`).
 Flags of the build: `-DOPUS_BUILD -DVAR_ARRAYS -DHAVE_LRINTF -DHAVE_LRINT` and `-Isrc/include/opus`; the `sources.zon` of `file-mkv` and `file-webm`
 will list the files when those cores exist. The header folder is flat (62 headers, no name clashes between `celt`, `silk` and `include`).
 `src/libs/opus/probe.zig` is the test: it reads the Opus track of an `.mkv` with `matroska`, decodes every packet with `opus_decode_float` (48 kHz, pre-skip

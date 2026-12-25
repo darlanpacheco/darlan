@@ -15,7 +15,7 @@ video are cores too.
 - Rules of the Zig language, for the code written in Zig: no `comptime` (no comptime parameters or blocks, `inline for`, `anytype` or reflection), no compound
   assignment (`x = x + 1`, never `x += 1`), no `catch` and no `orelse` (use `if (value) |unwrapped| ... else ...`),
   no `while` (use a `for` with a fixed limit), no `std.log` and no `std.debug.panic` (use `@panic("<what> error")`).
-- **Layout of a core folder** (checked by `checker.py -c <core>`). It is for the large emulators that stay in another language
+- **Layout of a core folder** (checked by `dport check -k <core>`). It is for the large emulators that stay in another language
   (the cores with a `sources.zon`): the root holds only the files `core.zig` and `sources.zon`; everything else is a folder. A core
   ported to Zig may keep its `.zig` files in the root. For the large ones, The folders of the root are `cpu/` (host CPU code,
   see "Host CPU"), `platforms/` (the files that are specific to Linux: the only operating system we port to) and
@@ -38,7 +38,7 @@ video are cores too.
   `.files` (paths from the project root) and `.libs` lists the system libraries (`"curl"`, or an absolute path to a
   `.so`); libc and libc++ are linked. A core with a `link.txt` (`-lname` or the path of an archive per line) links
   prebuilt libraries instead. The build graph is cached: after changing a `sources.zon`, change the build script once.
-- **No comments at all**, in any file we write: Zig, GLSL, build scripts, Python tools (`tools/strip_comments.py` removes them, see "Finishing a core"). When code is ported from another project,
+- **No comments at all**, in any file we write: Zig, GLSL, build scripts, Python tools (`dport strip` removes them, see "Finishing a core"). When code is ported from another project,
   every comment of the original is removed, including file headers. Licenses and notices live in `src/licenses`
   and the origin of each core lives in its document in `docs`.
 
@@ -158,7 +158,7 @@ src/cores/<machine>/
 ## Host platform
 **The frontend executable is PIE** (`exe.pie = true` in `builders/build_desktop.zig`). A core that maps a fixed guest address space with `MAP_FIXED` (the PS4 core maps 0x400000 to 0x54FFFFFFFFFF) would overwrite a non-PIE executable linked at 0x1000000 and its heap. A guest thread must also not end with `pthread_exit`: it unwinds with the system `libgcc_s` while a C++ core carries the libunwind of `zig c++`, and the two mix; leave with `_longjmp` to a saved point.
 
-The host **operating system** is kept apart from the rest of the code the same way the host CPU is. Rule (no core follows it yet; `checker.py` checks the folder name `platforms/`):
+The host **operating system** is kept apart from the rest of the code the same way the host CPU is. Rule (no core follows it yet; `dport check` checks the folder name `platforms/`):
 
 ```
 src/cores/<machine>/
@@ -515,7 +515,7 @@ document. A feature that the frontend does is cut; a feature that the machine ne
 by step, how the core follows the frontend, deviations, the review table, cleanup and next steps. The license goes in
 `src/licenses`, and a build with `-Doptimize=ReleaseFast` is the only one the user runs (Debug is 100 times bigger and slow).
 
-**7. License.** Done when the port starts, before step 1 and before any comment is removed (`strip_comments.py` deletes the
+**7. License.** Done when the port starts, before step 1 and before any comment is removed (`dport strip` deletes the
 license headers of the files): copy the upstream's license text and its copyright notices to `src/licenses/<emulator>.md` (like
 `eden.md`, `pcsx2.md`, `mgba.md`), with the repository and the commit. Every third-party library with a license of its own gets its
 `src/licenses/<lib>.md` too. The license and its "or later" clause are written in the core's document ("Source") and in the table of
@@ -536,11 +536,11 @@ and fix it whenever one of the four changes.
 Commands of `tools`, run in this order when the steps of "How to port an emulator" are done. Run them again after every
 update of the upstream. The results go in the core's document.
 
-**0. First import of a C or C++ core (once):** `python3 -I ../tools/port_sources.py -u <clone> -b <cmake build> -c <core> ...` builds `src/cores/<core>`, `src/include/<core>` and `src/libs/<core>` and the `sources.zon` from `compile_commands.json` (flags `-s`, `-t`, `-x`, `-d`, `-a`, `-l`, see `--help`). It copies the upstream over every file, so it never runs again after the first edit (`--force` is the only way). The builder tracks `sources.zon` (`dependOnFileContents` in `addSources`), so editing it reconfigures.
+**0. First import of a C or C++ core (once):** `dport import -u <clone> -b <cmake build> -k <core> ...` builds `src/cores/<core>`, `src/include/<core>` and `src/libs/<core>` and the `sources.zon` from `compile_commands.json` (flags `-s`, `-t`, `-x`, `-d`, `-a`, `-l`, see `--help`). It copies the upstream over every file, so it never runs again after the first edit (`--force` is the only way). The builder tracks `sources.zon` (`dependOnFileContents` in `addSources`), so editing it reconfigures.
 
-**0b. Numbers of a port (any time):** `python3 ../tools/checker.py -c <core>` or `-p <folder>` (an upstream clone, a library). For each of the core's three folders it prints files, folders, different extensions, maximum depth, the count and lines of C/C++, headers, Zig and shaders, the commonest extensions and the deepest folders; for a core it adds the 30,000 line rule and lists what breaks the rules of "Code" (the layout of the core folder with its depth of 3, files that are not code, headers inside the core folder, include depth above 2, a folder with a single folder, libraries that exist elsewhere). It exits 1 while there is something to fix. It replaces `file_types.py` (`-p <folder> -a` prints every extension).
+**0b. Numbers of a port (any time):** `dport check -k <core>` or `-p <folder>` (an upstream clone, a library). For each of the core's three folders it prints files, folders, different extensions, maximum depth, the count and lines of C/C++, headers, Zig and shaders, the commonest extensions and the deepest folders; for a core it adds the 30,000 line rule and lists what breaks the rules of "Code" (the layout of the core folder with its depth of 3, files that are not code, headers inside the core folder, include depth above 2, a folder with a single folder, libraries that exist elsewhere). It exits 1 while there is something to fix. It replaces `file_types.py` (`-p <folder> -a` prints every extension).
 
-**1. Cleanup of files and libraries:** `python3 ../tools/core_clean.py -c <core>`
+**1. Cleanup of files and libraries:** `dport clean -k <core>`
 - `-l` lists the files that are not code: in the core folder anything that is not `.c`, `.cc`, `.cpp`, `.zig`, `.zon`,
   `link.txt` or inside `shaders/` (`.vert`, `.frag`, `.comp`, `.glsl`, `.h`, `.txt`); in `src/include/<core>` and
   `src/libs/<core>` anything that is not a header or a source. Headers inside the core folder are listed too.
@@ -552,7 +552,7 @@ update of the upstream. The results go in the core's document.
   empty folders. It refuses to delete when a file does not preprocess, because the list of used headers would be incomplete.
 - Order: fix the failures, run without `-r`, read the list, run with `-r`, build and run a game. Then do the "to unify" work.
 
-**2. Comments:** `python3 ../tools/strip_comments.py -c <core>`
+**2. Comments:** `dport strip -k <core>`
 - No code has comments: not in Zig, C, C++, GLSL or Python, and not the license headers of ported files. What is worth saying
   goes in the core's document; the license goes in `src/licenses`. Run it on every core when it is finished, and on every
   update of an upstream.
@@ -564,7 +564,7 @@ update of the upstream. The results go in the core's document.
 - A new language (Rust, for example) is one more entry of `LANGUAGES` in the script: its extensions, `strip(path, text)` and
   `verify(path, before, after)`, and the verifier uses the language's own lexer, never the stripper's own logic.
 
-**3. Performance comparison:** `python3 ../tools/core_perf.py -c <core> -i <game> [-r <fps of the original>] [-o result.json]`
+**3. Performance comparison:** `dport perf -k <core> -i <game> [-r <fps of the original>] [-o result.json]`
 - It runs the frontend with `FRONTEND_PROFILE=1` for the time given (30 s after a 10 s warm-up) and prints draws per second,
   core runs per second, `core_run_frame` average and maximum, `get_frame` and draw. `-o` saves the run and `-b` compares a new
   run with a saved one (percent change, better or worse); extra frontend options go after `--` (`-- --vsync=off --fps=off`).
@@ -624,7 +624,7 @@ src/include/     third-party libraries shared by cores, one folder per library, 
 src/libs/        third-party sources and binaries, one folder per library
 src/licenses/    the license of every third-party library
 docs/        these documents
-tools/       command line tools: ps4_pkg.py, folder_tar.py, checker.py, core_clean.py, strip_comments.py, core_perf.py
+tools/       command line tools: dgame pkg, dgame tar, dport check, dport clean, dport strip, dport perf
 ```
 
 ## Todo
@@ -643,15 +643,15 @@ Run the grep when you finish a core and when you start a session.
   original, both uncapped; (3) the folder layout below; (4) last, the `.mkv` subtitles (`VIDEO.md`) and the PS4 items
   (`SHADPS4.md`: `.pkg`, system fonts and `sys_modules`, audio at other than 48 kHz).
 - TODO: libraries that are still copied per core: `imgui`, `stb`, `zydis`, `zarchive`, `renderdoc`, `half` and `miniaudio`
-  (`core_clean.py -s`). One copy since 2026-12-24, in `src/include/<lib>` and `src/libs/<lib>`: the Vulkan headers,
+  (`dport clean -s`). One copy since 2026-12-24, in `src/include/<lib>` and `src/libs/<lib>`: the Vulkan headers,
   VulkanMemoryAllocator, `xxhash`, `xbyak`, `zstd`, `fmt`, `zlib-ng`, `pugixml`; each core still compiles them with its own
   flags. A shared library builds with a missing source: after changing one, load every core that uses it with all symbols
   resolved (`RTLD_NOW`). `imgui` is to be removed, not unified (the interface is the frontend's job).
-- TODO: the folder layout. Done on 2026-12-24: `sony-ps4`, `nintendo-switch` and `microsoft-360`. `checker.py -c <core>` still
+- TODO: the folder layout. Done on 2026-12-24: `sony-ps4`, `nintendo-switch` and `microsoft-360`. `dport check -k <core>` still
   reports `sony-ps2` (no `platforms/`, 18 folders below core depth 3), `file-mkv`, `file-mp4` and `file-webm` (no `cpu/`) and
   `nintendo-switch-2` (only a placeholder, no `core.zig`). To close: fix per core, building and running it after each.
 - TODO: unused libraries. Done for `sony-ps2`, `sony-ps4` and `nintendo-switch` (2026-12-22). Still to check: `microsoft-360`
-  and the frontend's own libraries (`glfw`, `miniaudio`, `plutovg`, `plutosvg`, `vulkan`, `libretro`) with `core_clean.py -u`;
+  and the frontend's own libraries (`glfw`, `miniaudio`, `plutovg`, `plutosvg`, `vulkan`, `libretro`) with `dport clean -u`;
   the Zig cores have no `sources.zon`, so their `src/libs` use is checked by hand.
 - TODO: play with two or more gamepads. Not done: the multiplayer of 2026-12-22 (`BINDS.md`, "Players") was only built, never
   played. To close: a session through Arcadia on one game per core, including a multitap game on SNES, Mega Drive, PS1 and PS2.
