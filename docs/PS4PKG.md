@@ -1,5 +1,5 @@
 ## Tool
-`dgame pkg`, one Python file, extracts a PS4 `.pkg` (fake PKG, "fPKG") into the game folder: `sce_sys/` with the
+`dgame pkg` (`system-install/bin/dgame.py`) extracts a PS4 `.pkg` (fake PKG, "fPKG") into the game folder: `sce_sys/` with the
 package entries (param.sfo, icons, trophies, license) and the game files of the PFS image (`eboot.bin`, `sce_module`,
 `.pak` files...). It is not a core and the frontend does not call it.
 

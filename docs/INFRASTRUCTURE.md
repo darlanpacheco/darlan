@@ -1,6 +1,6 @@
 ## Goal
 
-The repository holds `frontend/`, `system-install/`, `terminal/`, `docs/` and `tools/`. Paths in the documents of the frontend are relative to `frontend/`, and its commands run from there (`../tools/...`); `docs/`, `tools/` and `tmp/` (clones of the upstream sources, not in git) are at the repository root.
+The repository holds `frontend/`, `system-install/`, `terminal/` and `docs/`. Paths in the documents of the frontend are relative to `frontend/`, and its commands run from there. `dport` (porting tools) and `dgame` (game files) are in `system-install/bin`, on the `PATH`; `tmp/` (clones of the upstream sources, not in git) is at the repository root.
 A Zig frontend that runs cores. The frontend owns the platform, the files, the input and every image effect; each core
 only emulates its machine or reads its kind of file. The frontend reads no file format itself: comics, images and
 video are cores too.
@@ -624,7 +624,6 @@ src/include/     third-party libraries shared by cores, one folder per library, 
 src/libs/        third-party sources and binaries, one folder per library
 src/licenses/    the license of every third-party library
 docs/        these documents
-tools/       command line tools: dgame pkg, dgame tar, dport check, dport clean, dport strip, dport perf
 ```
 
 ## Todo
