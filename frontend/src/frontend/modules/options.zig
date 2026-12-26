@@ -11,7 +11,8 @@ pub const Options = struct {
     upscaling: Upscaling = .off,
     fsr_sharpening: f32 = 0.5,
     antialiasing: Antialiasing = .off,
-    resolution_scale: u32 = 1,
+    resolution_scaled: Stretch = .off,
+    resolution: u32 = 1080,
     anisotropic: u32 = 1,
     stretch: Stretch = .off,
     fullscreen: Fullscreen = .off,
@@ -27,7 +28,9 @@ const Definition = struct {
 
 const off_on = [_][]const u8{ "OFF", "ON" };
 const sharpening_values = [_][]const u8{ "25%", "50%", "75%", "100%" };
-const scale_values = [_][]const u8{ "1x", "2x", "3x", "4x" };
+const resolution_index = 4;
+const resolution_minimum = 120;
+const resolution_maximum = 4320;
 const anisotropic_values = [_][]const u8{ "OFF", "2x", "4x", "8x", "16x" };
 const fps_values = [_][]const u8{ "30", "60", "75", "90", "120", "144", "165", "240", "OFF" };
 const fps_numbers = [_]u32{ 30, 60, 75, 90, 120, 144, 165, 240, 0 };
@@ -36,7 +39,8 @@ const definitions = [_]Definition{
     .{ .key = "UPSCALING", .values = &off_on, .default = 0 },
     .{ .key = "UPSCALING-SHARPENING", .values = &sharpening_values, .default = 1 },
     .{ .key = "ANTIALIASING", .values = &off_on, .default = 0 },
-    .{ .key = "RESOLUTION-SCALE", .values = &scale_values, .default = 0 },
+    .{ .key = "RESOLUTION-SCALED", .values = &off_on, .default = 0 },
+    .{ .key = "RESOLUTION", .values = &.{}, .default = 0 },
     .{ .key = "ANISOTROPIC", .values = &anisotropic_values, .default = 0 },
     .{ .key = "STRETCH", .values = &off_on, .default = 0 },
     .{ .key = "FULLSCREEN", .values = &off_on, .default = 0 },
@@ -48,7 +52,8 @@ const default_contents =
     \\UPSCALING = ON
     \\UPSCALING-SHARPENING = 100%
     \\ANTIALIASING = OFF
-    \\RESOLUTION-SCALE = 1x
+    \\RESOLUTION-SCALED = OFF
+    \\RESOLUTION = 1080
     \\ANISOTROPIC = 16x
     \\STRETCH = OFF
     \\FULLSCREEN = OFF
@@ -132,9 +137,11 @@ pub fn apply_argument(argument: []const u8) void {
 pub fn print_list() void {
     var buffer: [512]u8 = undefined;
 
+    var number_buffer: [16]u8 = undefined;
+
     for (definitions, 0..) |definition, index| {
         var text: []const u8 = "";
-        text = if (std.fmt.bufPrint(&buffer, "{s}\t{s}\t{s}\t", .{ definition.key, definition.values[get_value_index(&current, index)], definition.values[definition.default] })) |line| line else |_| continue;
+        text = if (std.fmt.bufPrint(&buffer, "{s}\t{s}\t{s}\t", .{ definition.key, value_text(&current, index, &number_buffer), default_text(index) })) |line| line else |_| continue;
 
         var length = text.len;
         for (definition.values, 0..) |value, value_index| {
@@ -163,7 +170,18 @@ pub fn save(assignment: []const u8) void {
         print_warning("error: unknown option", key);
         return;
     };
-    const value_index = if (find_value(definitions[index], value)) |found| found else {
+    var number_buffer: [16]u8 = undefined;
+    var written: ?[]const u8 = null;
+
+    if (index == resolution_index) {
+        if (parse_resolution(value)) |number| {
+            written = std.fmt.bufPrint(&number_buffer, "{d}", .{number}) catch unreachable;
+        }
+    } else if (find_value(definitions[index], value)) |found| {
+        written = definitions[index].values[found];
+    }
+
+    const text_value = if (written) |found| found else {
         print_warning("error: invalid value", value);
         return;
     };
@@ -199,7 +217,7 @@ pub fn save(assignment: []const u8) void {
         }
 
         if (matches) {
-            length = append_assignment(output, length, index, value_index);
+            length = append_assignment(output, length, index, text_value);
             replaced = true;
         } else {
             @memcpy(output[length .. length + line.len], line);
@@ -209,19 +227,19 @@ pub fn save(assignment: []const u8) void {
     }
 
     if (!replaced) {
-        length = append_assignment(output, length, index, value_index);
+        length = append_assignment(output, length, index, text_value);
     }
 
     api.file.write(path, output[0..length]);
 
     var buffer: [256]u8 = undefined;
-    if (std.fmt.bufPrint(&buffer, "{s}\t{s}", .{ definitions[index].key, definitions[index].values[value_index] })) |text| {
+    if (std.fmt.bufPrint(&buffer, "{s}\t{s}", .{ definitions[index].key, text_value })) |text| {
         api.global.print(text);
     } else |_| {}
 }
 
-fn append_assignment(output: []u8, offset: usize, index: usize, value_index: usize) usize {
-    const text = if (std.fmt.bufPrint(output[offset..], "{s} = {s}\n", .{ definitions[index].key, definitions[index].values[value_index] })) |written| written else |_| @panic("options buffer error");
+fn append_assignment(output: []u8, offset: usize, index: usize, value: []const u8) usize {
+    const text = if (std.fmt.bufPrint(output[offset..], "{s} = {s}\n", .{ definitions[index].key, value })) |written| written else |_| @panic("options buffer error");
     return offset + text.len;
 }
 
@@ -252,17 +270,43 @@ fn find_fps_index(fps: u32) usize {
     return 1;
 }
 
+fn parse_resolution(value: []const u8) ?u32 {
+    const number = std.fmt.parseInt(u32, value, 10) catch return null;
+
+    if (number < resolution_minimum or number > resolution_maximum) {
+        return null;
+    }
+
+    return number;
+}
+
+fn default_text(index: usize) []const u8 {
+    if (index == resolution_index) {
+        return std.fmt.comptimePrint("{d}", .{(Options{}).resolution});
+    }
+
+    return definitions[index].values[definitions[index].default];
+}
+
+fn value_text(options: *const Options, index: usize, buffer: *[16]u8) []const u8 {
+    if (index == resolution_index) {
+        return std.fmt.bufPrint(buffer, "{d}", .{options.resolution}) catch unreachable;
+    }
+
+    return definitions[index].values[get_value_index(options, index)];
+}
+
 fn set_value_index(options: *Options, index: usize, value_index: usize) void {
     switch (index) {
         0 => options.upscaling = @enumFromInt(value_index),
         1 => options.fsr_sharpening = @as(f32, @floatFromInt(value_index + 1)) / 4,
         2 => options.antialiasing = @enumFromInt(value_index),
-        3 => options.resolution_scale = @intCast(value_index + 1),
-        4 => options.anisotropic = if (value_index == 0) 1 else @as(u32, 1) << @intCast(value_index),
-        5 => options.stretch = @enumFromInt(value_index),
-        6 => options.fullscreen = @enumFromInt(value_index),
-        7 => options.vsync = @enumFromInt(value_index),
-        8 => options.fps = fps_numbers[value_index],
+        3 => options.resolution_scaled = @enumFromInt(value_index),
+        5 => options.anisotropic = if (value_index == 0) 1 else @as(u32, 1) << @intCast(value_index),
+        6 => options.stretch = @enumFromInt(value_index),
+        7 => options.fullscreen = @enumFromInt(value_index),
+        8 => options.vsync = @enumFromInt(value_index),
+        9 => options.fps = fps_numbers[value_index],
         else => {},
     }
 }
@@ -272,12 +316,12 @@ fn get_value_index(options: *const Options, index: usize) usize {
         0 => @intFromEnum(options.upscaling),
         1 => @as(usize, @intFromFloat(@round(options.fsr_sharpening * 4))) - 1,
         2 => @intFromEnum(options.antialiasing),
-        3 => options.resolution_scale - 1,
-        4 => if (options.anisotropic == 1) 0 else @as(usize, @ctz(options.anisotropic)),
-        5 => @intFromEnum(options.stretch),
-        6 => @intFromEnum(options.fullscreen),
-        7 => @intFromEnum(options.vsync),
-        8 => find_fps_index(options.fps),
+        3 => @intFromEnum(options.resolution_scaled),
+        5 => if (options.anisotropic == 1) 0 else @as(usize, @ctz(options.anisotropic)),
+        6 => @intFromEnum(options.stretch),
+        7 => @intFromEnum(options.fullscreen),
+        8 => @intFromEnum(options.vsync),
+        9 => find_fps_index(options.fps),
         else => 0,
     };
 }
@@ -300,8 +344,15 @@ fn apply_line(options: *Options, line: []const u8) void {
         return;
     };
 
-    if (find_value(definitions[index], value)) |value_index| {
-        set_value_index(options, index, value_index);
+    if (index == resolution_index) {
+        if (parse_resolution(value)) |number| {
+            options.resolution = number;
+            return;
+        }
+    }
+
+    if (index != resolution_index and find_value(definitions[index], value) != null) {
+        set_value_index(options, index, find_value(definitions[index], value).?);
     } else {
         var buffer: [512]u8 = undefined;
         if (std.fmt.bufPrint(&buffer, "{s} does not accept", .{definitions[index].key})) |message| {
@@ -326,12 +377,13 @@ pub fn print_current() void {
     var buffer: [512]u8 = undefined;
     var length: usize = 0;
 
+    var number_buffer: [16]u8 = undefined;
     const prefix = "options:";
     @memcpy(buffer[0..prefix.len], prefix);
     length = prefix.len;
 
     for (definitions, 0..) |definition, index| {
-        const text = if (std.fmt.bufPrint(buffer[length..], " {s}={s}", .{ definition.key, definition.values[get_value_index(&current, index)] })) |written| written else |_| break;
+        const text = if (std.fmt.bufPrint(buffer[length..], " {s}={s}", .{ definition.key, value_text(&current, index, &number_buffer) })) |written| written else |_| break;
         length = length + text.len;
     }
 

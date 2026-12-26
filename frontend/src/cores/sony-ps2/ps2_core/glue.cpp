@@ -71,6 +71,13 @@ namespace GSRunner
 	static void StopPlatformMessagePump();
 }
 
+static u32 s_option_height = 0;
+
+static float upscale_of(u32 height)
+{
+	return height == 0 ? 1.0f : static_cast<float>(height) / 448.0f;
+}
+
 static std::string frontend_directory()
 {
 	const char* home = std::getenv("HOME");
@@ -106,6 +113,7 @@ void GSRunner::SettingsOverride()
 {
 	s_settings_interface.SetIntValue("EmuCore/GS", "Renderer", static_cast<int>(GSRendererType::VK));
 	s_settings_interface.SetIntValue("EmuCore/GS", "VsyncEnable", 0);
+	s_settings_interface.SetFloatValue("EmuCore/GS", "upscale_multiplier", upscale_of(s_option_height));
 	s_settings_interface.SetBoolValue("InputSources", "SDL", false);
 	s_settings_interface.SetBoolValue("InputSources", "XInput", false);
 	s_settings_interface.SetStringValue("SPU2/Output", "Backend", "Null");
@@ -634,7 +642,6 @@ namespace
 	std::vector<u32> s_shown;
 	u32 s_frame_width = 0;
 	u32 s_frame_height = 0;
-	u32 s_option_scale = 1;
 	u32 s_option_anisotropy = 1;
 
 	void CPUThreadMain(std::string path)
@@ -690,10 +697,18 @@ void ps2_set_shader(const char* name, const char* data, size_t size)
 	s_shader_sources[name] = std::string(data, size);
 }
 
-void ps2_set_options(uint32_t scale, uint32_t anisotropy)
+void ps2_set_options(uint32_t height, uint32_t anisotropy)
 {
-	s_option_scale = scale;
+	const bool changed = s_option_height != height;
+	s_option_height = height;
 	s_option_anisotropy = anisotropy;
+	if (changed && s_state == 1)
+	{
+		Host::RunOnCPUThread([height]() {
+			s_settings_interface.SetFloatValue("EmuCore/GS", "upscale_multiplier", upscale_of(height));
+			VMManager::ApplySettings();
+		});
+	}
 }
 
 bool ps2_load_path(const char* path)

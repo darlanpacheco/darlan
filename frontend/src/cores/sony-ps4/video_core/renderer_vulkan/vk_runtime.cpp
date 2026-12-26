@@ -173,6 +173,82 @@ bool Runtime::Transit(VideoCore::Image* image, VideoCore::Image::BackingImage* b
     return image_barriers.size() != prev_num_barriers;
 }
 
+static std::array<vk::Offset3D, 2> Corners(const VideoCore::Image* image, u32 scale) {
+    return {vk::Offset3D{0, 0, 0}, vk::Offset3D{static_cast<s32>(image->info.size.width * scale),
+                                                static_cast<s32>(image->info.size.height * scale), 1}};
+}
+
+static void BlitImage(vk::CommandBuffer cmdbuf, vk::Image src, const std::array<vk::Offset3D, 2>& from,
+                      vk::Image dst, const std::array<vk::Offset3D, 2>& to,
+                      vk::ImageAspectFlags aspect) {
+    const vk::ImageBlit region = {
+        .srcSubresource = {aspect, 0, 0, 1},
+        .srcOffsets = from,
+        .dstSubresource = {aspect, 0, 0, 1},
+        .dstOffsets = to,
+    };
+    cmdbuf.blitImage(src, vk::ImageLayout::eTransferSrcOptimal, dst,
+                     vk::ImageLayout::eTransferDstOptimal, region, vk::Filter::eNearest);
+}
+
+static void NativeBarrier(vk::CommandBuffer cmdbuf, vk::Image image, vk::ImageAspectFlags aspect,
+                          vk::ImageLayout from, vk::ImageLayout to) {
+    const vk::ImageMemoryBarrier2 barrier = {
+        .srcStageMask = vk::PipelineStageFlagBits2::eAllCommands,
+        .srcAccessMask = vk::AccessFlagBits2::eMemoryWrite,
+        .dstStageMask = vk::PipelineStageFlagBits2::eAllCommands,
+        .dstAccessMask = vk::AccessFlagBits2::eMemoryRead | vk::AccessFlagBits2::eMemoryWrite,
+        .oldLayout = from,
+        .newLayout = to,
+        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .image = image,
+        .subresourceRange = {aspect, 0, 1, 0, 1},
+    };
+    cmdbuf.pipelineBarrier2(vk::DependencyInfo{
+        .imageMemoryBarrierCount = 1,
+        .pImageMemoryBarriers = &barrier,
+    });
+}
+
+vk::Image Runtime::NativeImage(VideoCore::Image* image) {
+    if (!image->native) {
+        auto create_info = image->backing->image.image_ci;
+        create_info.extent = vk::Extent3D{image->info.size.width, image->info.size.height, 1};
+        image->native = VideoCore::UniqueImage{instance.GetDevice(), instance.GetAllocator()};
+        image->native.Create(create_info);
+    }
+    return image->native.image;
+}
+
+void Runtime::BlitNative(VideoCore::Image* image, bool to_native) {
+    const vk::Image native = NativeImage(image);
+    const auto aspect = image->aspect_mask & ~vk::ImageAspectFlagBits::eStencil;
+    scheduler.EndRendering();
+    if (Transit(image,
+                to_native ? vk::ImageLayout::eTransferSrcOptimal
+                          : vk::ImageLayout::eTransferDstOptimal,
+                vk::PipelineStageFlagBits2::eBlit,
+                to_native ? vk::AccessFlagBits2::eTransferRead
+                          : vk::AccessFlagBits2::eTransferWrite)) {
+        FlushBarriers();
+    }
+    const auto cmdbuf = scheduler.CommandBuffer();
+    if (to_native) {
+        NativeBarrier(cmdbuf, native, image->aspect_mask, vk::ImageLayout::eUndefined,
+                      vk::ImageLayout::eTransferDstOptimal);
+        BlitImage(cmdbuf, image->GetImage(), Corners(image, image->scale), native,
+                  Corners(image, 1), aspect);
+        NativeBarrier(cmdbuf, native, image->aspect_mask, vk::ImageLayout::eTransferDstOptimal,
+                      vk::ImageLayout::eTransferSrcOptimal);
+    } else {
+        NativeBarrier(cmdbuf, native, image->aspect_mask, vk::ImageLayout::eTransferDstOptimal,
+                      vk::ImageLayout::eTransferSrcOptimal);
+        BlitImage(cmdbuf, native, Corners(image, 1), image->GetImage(),
+                  Corners(image, image->scale), aspect);
+    }
+}
+
 void Runtime::UploadImage(VideoCore::Image* dst, const VideoCore::Buffer* src,
                           std::span<const vk::BufferImageCopy> upload_copies) {
     SetBackingSamples(dst, dst->info.num_samples, false);
@@ -189,9 +265,19 @@ void Runtime::UploadImage(VideoCore::Image* dst, const VideoCore::Buffer* src,
         FlushBarriers();
     }
 
-    const auto cmdbuf = scheduler.CommandBuffer();
-    cmdbuf.copyBufferToImage(src->Handle(), dst->GetImage(), vk::ImageLayout::eTransferDstOptimal,
-                             upload_copies);
+    auto cmdbuf = scheduler.CommandBuffer();
+    if (dst->scale == 1) {
+        cmdbuf.copyBufferToImage(src->Handle(), dst->GetImage(),
+                                 vk::ImageLayout::eTransferDstOptimal, upload_copies);
+    } else {
+        const vk::Image native = NativeImage(dst);
+        NativeBarrier(cmdbuf, native, dst->aspect_mask, vk::ImageLayout::eUndefined,
+                      vk::ImageLayout::eTransferDstOptimal);
+        cmdbuf.copyBufferToImage(src->Handle(), native, vk::ImageLayout::eTransferDstOptimal,
+                                 upload_copies);
+        BlitNative(dst, false);
+        cmdbuf = scheduler.CommandBuffer();
+    }
 
     for (const auto& copy : upload_copies) {
         const auto copy_size = BufferImageCopySize(copy, dst->info.pixel_format);
@@ -218,9 +304,12 @@ void Runtime::DownloadImage(VideoCore::Image* src, const VideoCore::Buffer* dst,
         FlushBarriers();
     }
 
+    if (src->scale != 1) {
+        BlitNative(src, true);
+    }
     auto cmdbuf = scheduler.CommandBuffer();
-    cmdbuf.copyImageToBuffer(src->GetImage(), vk::ImageLayout::eTransferSrcOptimal, dst->Handle(),
-                             download_copies);
+    cmdbuf.copyImageToBuffer(src->scale == 1 ? src->GetImage() : NativeImage(src),
+                             vk::ImageLayout::eTransferSrcOptimal, dst->Handle(), download_copies);
 
     for (const auto& copy : download_copies) {
         const auto copy_size = BufferImageCopySize(copy, src->info.pixel_format);
@@ -313,8 +402,25 @@ void Runtime::CopyImage(VideoCore::Image* src, VideoCore::Image* dst) {
     }
 
     auto cmdbuf = scheduler.CommandBuffer();
-    cmdbuf.copyImage(src->GetImage(), vk::ImageLayout::eTransferSrcOptimal, dst->GetImage(),
-                     vk::ImageLayout::eTransferDstOptimal, regions);
+    if (src->scale == dst->scale) {
+        for (auto& region : regions) {
+            region.extent.width *= src->scale;
+            region.extent.height *= src->scale;
+        }
+        cmdbuf.copyImage(src->GetImage(), vk::ImageLayout::eTransferSrcOptimal, dst->GetImage(),
+                         vk::ImageLayout::eTransferDstOptimal, regions);
+    } else {
+        const auto& region = regions.front();
+        const s32 width = static_cast<s32>(region.extent.width);
+        const s32 height = static_cast<s32>(region.extent.height);
+        const auto corners = [&](u32 scale) {
+            return std::array<vk::Offset3D, 2>{
+                vk::Offset3D{0, 0, 0}, vk::Offset3D{width * static_cast<s32>(scale),
+                                                    height * static_cast<s32>(scale), 1}};
+        };
+        BlitImage(cmdbuf, src->GetImage(), corners(src->scale), dst->GetImage(), corners(dst->scale),
+                  src_aspect);
+    }
 
     dst->flags |= (src->flags & VideoCore::ImageFlagBits::GpuModified);
     dst->flags &= ~VideoCore::ImageFlagBits::Dirty;
@@ -325,6 +431,9 @@ void Runtime::CopyImageWithBuffer(VideoCore::Image* src, VideoCore::Image* dst,
     const u32 num_mips = std::min(src->info.resources.levels, dst->info.resources.levels);
     const u32 num_layers = std::min(src->info.resources.layers, dst->info.resources.layers);
 
+    if (src->scale != dst->scale) {
+        return;
+    }
     SetBackingSamples(dst, dst->info.num_samples, false);
     SetBackingSamples(src, src->info.num_samples);
 
@@ -339,7 +448,8 @@ void Runtime::CopyImageWithBuffer(VideoCore::Image* src, VideoCore::Image* dst,
             .layerCount = num_layers,
         },
         .imageOffset = {0, 0, 0},
-        .imageExtent = {src->info.size.width, src->info.size.height, src->info.size.depth},
+        .imageExtent = {src->info.size.width * src->scale, src->info.size.height * src->scale,
+                        src->info.size.depth},
     };
     u64 copy_size = BufferImageCopySize(buffer_copy, src->info.pixel_format);
     SmallVector<vk::BufferImageCopy, 8> buffer_copies;
@@ -447,6 +557,9 @@ void Runtime::CopyMip(VideoCore::Image* src, VideoCore::Image* dst, u32 mip, u32
 }
 
 void Runtime::CopyColorAndDepth(VideoCore::Image* src, VideoCore::Image* dst) {
+    if (src->scale != dst->scale && src->info.props.is_depth != dst->info.props.is_depth) {
+        return;
+    }
     if (src->info.num_samples == 1 && dst->info.num_samples == 1) {
         if ((instance.IsMaintenance8Supported() ||
              src->info.props.is_depth == dst->info.props.is_depth) &&
@@ -525,7 +638,8 @@ void Runtime::RefreshSubrect(VideoCore::Image& image, const VideoCore::ImageInfo
     ASSERT(info.IsSubrectOf(image.info));
     SetBackingSamples(&image, info.num_samples);
 
-    auto& crop = image.FindBacking({info.size.width, info.size.height, 1}, info.num_samples);
+    auto& crop = image.FindBacking({info.size.width * image.scale, info.size.height * image.scale, 1},
+                                   info.num_samples);
     if (!crop.subrect_valid) {
         scheduler.EndRendering();
         Transit(&image, vk::ImageLayout::eTransferSrcOptimal, vk::PipelineStageFlagBits2::eCopy,
@@ -566,7 +680,12 @@ void Runtime::ResolveImage(VideoCore::Image* src, VideoCore::Image* dst,
 
     const auto cmdbuf = scheduler.CommandBuffer();
     const auto [src_layers, dst_layers] = SanitizeCopyLayers(src->info, dst->info, 1);
-    if (!needs_resolve) {
+    if (src->scale != dst->scale) {
+        if (!needs_resolve) {
+            BlitImage(cmdbuf, src->GetImage(), Corners(src, src->scale), dst->GetImage(),
+                      Corners(dst, dst->scale), vk::ImageAspectFlagBits::eColor);
+        }
+    } else if (!needs_resolve) {
         const vk::ImageCopy region = {
             .srcSubresource{
                 .aspectMask = vk::ImageAspectFlagBits::eColor,
@@ -582,7 +701,7 @@ void Runtime::ResolveImage(VideoCore::Image* src, VideoCore::Image* dst,
                 .layerCount = dst_layers,
             },
             .dstOffset = {0, 0, 0},
-            .extent = {src->info.size.width, src->info.size.height, 1},
+            .extent = {src->info.size.width * src->scale, src->info.size.height * src->scale, 1},
         };
         cmdbuf.copyImage(src->GetImage(), vk::ImageLayout::eTransferSrcOptimal, dst->GetImage(),
                          vk::ImageLayout::eTransferDstOptimal, region);
@@ -602,7 +721,7 @@ void Runtime::ResolveImage(VideoCore::Image* src, VideoCore::Image* dst,
                 .layerCount = dst_layers,
             },
             .dstOffset = {0, 0, 0},
-            .extent = {src->info.size.width, src->info.size.height, 1},
+            .extent = {src->info.size.width * src->scale, src->info.size.height * src->scale, 1},
         };
         cmdbuf.resolveImage(src->GetImage(), vk::ImageLayout::eTransferSrcOptimal, dst->GetImage(),
                             vk::ImageLayout::eTransferDstOptimal, region);

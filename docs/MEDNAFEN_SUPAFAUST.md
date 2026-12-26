@@ -101,6 +101,21 @@ Checks made against Supafaust itself, built from the same commit:
 - The joypad buttons: B, Y, Select, Start, Up, Down, Left, Right, A, X, L and R follow the serial order of the pad;
   L and R are the frontend's bits 9 and 8 and may need to be swapped when tested by hand.
 
+## Speed against Supafaust
+Measured on 2026-12-25 on the same machine, both in a window of the same size, `run` milliseconds per frame from `dport perf` (20 s after 5 s of warm-up). The original is the `mednafen_supafaust` core of RetroArch.
+
+| Game | ours ms | original ms | ours |
+|---|---|---|---|
+| donkey-kong-country-ii | 1.36 | 0.87 | +56% |
+| donkey-kong-country-iii | 1.19 | 0.74 | +61% |
+| kirby-iv | 2.72 | 2.22 | +23% |
+| kirby-v | 2.74 | 1.96 | +40% |
+| super-mario-world | 1.71 | 0.97 | +76% |
+| super-mario-world-ii | 1.68 | 1.02 | +65% |
+| **average of 6** | 1.90 | 1.30 | +47% |
+
+- TODO: reach the speed of the original (today +47%). Not done: the cause was not profiled. To close: profile both on the slowest game above, fix, and measure again.
+
 ## Files and input
 - **`.save`** (`~/.config/frontend/saves/nintendo-super/<game>.save`): the battery RAM of the cartridge, raw (up to 1 MB), TODO: check which coprocessor chips keep their own RAM and whether it is in these bytes.
 - **System file** (`~/.config/frontend/system/nintendo-super/`): none.

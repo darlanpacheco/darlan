@@ -28,7 +28,6 @@ Source: `mednafen/src/nes`, see `src/licenses/mednafen.md`. Run without a window
 ## TODO
 - TODO: port the VRC7 sound and the missing bootleg boards (see the review table). Not done: decided on 2026-12-24 and not written yet. To close: port each one and run a game that needs it.
 - TODO: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
-- TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in `tmp/` and run `dport perf -r <its fps>`.
 
 ## Review table
 Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.md`, "Review of a core before it is complete").
@@ -56,13 +55,16 @@ Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.
 | Zapper, paddles, mats, keyboards | - | remove | the frontend cannot feed them |
 | Unported bootleg boards | core | keep | to port; today the core refuses them |
 
-## Performance
-Through Arcadia (`mangohud`, `FRONTEND_PROFILE=1`), 2026-12-22, two runs, 10 s of warm-up ignored. No original emulator is installed to
-compare with.
+## Speed against Mednafen
+Measured on 2026-12-25 on the same machine, milliseconds per frame, against Mednafen built in `tmp/bench/mednafen` with a timer added. The timer covers only the emulation and ours covers the whole `run`, so the two are not a direct comparison.
 
-| Game | Core runs/s | `run` ms | `run` max ms | draws/s |
-|---|---|---|---|---|
-| Super Mario Bros. 3 | 60.1 | 1.15 | 2.7 | 3900-4500 |
+| Game | ours ms | original ms | ours |
+|---|---|---|---|
+| super-mario-bros-iii | 1.32 | 0.32 | +309% |
+| **average of 1** | 1.32 | 0.32 | +309% |
+
+- TODO: reach the speed of the original (today +309%). Not done: the cause was not profiled. To close: profile both on the slowest game above, fix, and measure again.
+- TODO: compare picture and sound with Mednafen on the same game. Not done: only speed was measured. To close: run both and record the differences here.
 
 ## Files and input
 - **`.save`** (`~/.config/frontend/saves/nintendo-nes/<game>.save`): battery RAM of the cartridge, raw (8 KB; 16 or 32 KB for some MMC1 and MMC5 games; 8320 bytes for Namco 163; 128 or 256 bytes for Bandai EEPROM games); size 0 without a battery.

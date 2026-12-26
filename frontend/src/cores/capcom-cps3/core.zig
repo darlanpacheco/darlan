@@ -21,7 +21,7 @@ pub const Info = extern struct {
 };
 
 pub const Options = extern struct {
-    resolution_scale: u32,
+    resolution_height: u32,
     anisotropic: u32,
 };
 

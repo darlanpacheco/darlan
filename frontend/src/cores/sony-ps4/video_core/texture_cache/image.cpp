@@ -169,13 +169,21 @@ Image::Image(const Vulkan::Instance& instance, Vulkan::Runtime& runtime_,
                             ? image_format_properties.value.imageFormatProperties.sampleCounts
                             : vk::SampleCountFlagBits::e1;
 
+    const bool screen_sized = info.size.width == screen_width && info.size.height >= screen_height &&
+                              info.size.height <= screen_height + 8;
+    if (render_height > screen_height && screen_sized && info.num_samples == 1 &&
+        info.resources.levels == 1 && info.resources.layers == 1 && info.size.depth == 1 &&
+        !info.props.is_block) {
+        scale = std::min((render_height + screen_height - 1) / screen_height, 4u);
+    }
+
     const vk::ImageCreateInfo image_ci = {
         .flags = flags,
         .imageType = ConvertImageType(info.type),
         .format = supported_format,
         .extent{
-            .width = info.size.width,
-            .height = info.size.height,
+            .width = info.size.width * scale,
+            .height = info.size.height * scale,
             .depth = info.size.depth,
         },
         .mipLevels = static_cast<u32>(info.resources.levels),

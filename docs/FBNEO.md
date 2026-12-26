@@ -208,7 +208,6 @@ envelope correlation of 0.97. The other 63 sets share the code and are not teste
 - **Skip the hardware intro in every arcade core.** The Neo Geo core already skips the BIOS intro (commit 6b2ac6d).
   CPS2 and CPS3 should go straight to the game too, and the Neo Geo core should keep doing it.
 - TODO: CPS1: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
-- TODO: CPS1: compare speed, picture and sound with FB Neo on the same game and machine. Not done: the original is not installed. To close: build the clone in `tmp/` and run `dport perf -r <its fps>`.
 - TODO: run `capcom-cps2` and `snk-neogeo` through Arcadia after the Z80 fix of 2026-12-22. Not done: only CPS1 was run. To close: one game of each.
 
 ## Review table of CPS1
@@ -233,13 +232,75 @@ Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.
 | CPS1: high score saving (`hiscore.dat`) | - | remove | not ported |
 | CPS1: bootlegs, hacks, homebrew | - | remove | not in the set list |
 
-## Performance of CPS1
-Through Arcadia (`mangohud`, `FRONTEND_PROFILE=1`), 2026-12-22, two runs, 10 s of warm-up ignored. No original emulator is installed to
-compare with.
+## CPS1 against FB Neo
+Measured on 2026-12-25 on the same machine, both in a window of the same size, `run` milliseconds per frame from `dport perf` (20 s after 5 s of warm-up). The original is the `fbneo` core of RetroArch.
 
-| Game | Core runs/s | `run` ms | `run` max ms | draws/s |
-|---|---|---|---|---|
-| Final Fight (CPS1) | 59.65 | 1.0 | 1.6 | 4100-4200 |
+| Game | ours ms | original ms | ours |
+|---|---|---|---|
+| 1941 | 1.01 | 0.78 | +29% |
+| cadillacs-and-dinosaurs | 1.15 | 1.01 | +14% |
+| captain-commando | 1.01 | 0.78 | +29% |
+| forgotten-worlds | 0.90 | 0.83 | +8% |
+| ghouls-n-ghosts | 0.75 | 0.77 | -3% |
+| knights-of-the-round | 0.98 | 0.79 | +24% |
+| punisher | 1.16 | 1.03 | +13% |
+| sf-ii | 1.03 | 0.84 | +23% |
+| sf-ii-champion-edition | 1.06 | 0.94 | +13% |
+| strider | 0.98 | 0.93 | +5% |
+| warriors-of-fate | 1.06 | 1.05 | +1% |
+| **average of 11** | 1.01 | 0.89 | +14% |
+
+- TODO: reach the speed of the original (today +14%). Not done: the cause was not profiled. To close: profile both on the slowest game above, fix, and measure again.
+
+## CPS2 against FB Neo
+Measured on 2026-12-25 on the same machine, both in a window of the same size, `run` milliseconds per frame from `dport perf` (20 s after 5 s of warm-up). The original is the `fbneo` core of RetroArch.
+
+| Game | ours ms | original ms | ours |
+|---|---|---|---|
+| marvel-vs-capcom | 1.40 | 1.12 | +25% |
+| marvel-vs-sf | 1.41 | 1.11 | +27% |
+| sf-alpha | 1.41 | 1.15 | +23% |
+| sf-alpha-ii | 1.34 | 1.13 | +19% |
+| sf-ii | 1.46 | 1.12 | +30% |
+| sf-pocket | 1.40 | 1.14 | +23% |
+| **average of 6** | 1.40 | 1.13 | +24% |
+
+- TODO: reach the speed of the original (today +24%). Not done: the cause was not profiled. To close: profile both on the slowest game above, fix, and measure again.
+
+## CPS3 against FB Neo
+Measured on 2026-12-25 on the same machine, both in a window of the same size, `run` milliseconds per frame from `dport perf` (20 s after 5 s of warm-up). The original is the `fbneo` core of RetroArch.
+
+| Game | ours ms | original ms | ours |
+|---|---|---|---|
+| sfiii3 | 7.26 | 0.84 | +769% |
+| **average of 1** | 7.26 | 0.84 | +769% |
+
+- TODO: reach the speed of the original (today +769%). Not done: the cause was not profiled. To close: profile both on the slowest game above, fix, and measure again.
+
+## Neo Geo against FB Neo
+Measured on 2026-12-25 on the same machine, both in a window of the same size, `run` milliseconds per frame from `dport perf` (20 s after 5 s of warm-up). The original is the `fbneo` core of RetroArch.
+
+| Game | ours ms | original ms | ours |
+|---|---|---|---|
+| fatal-fury | 0.98 | 0.92 | +7% |
+| fatal-fury-ii | 1.24 | 1.08 | +15% |
+| fatal-fury-iii | 1.22 | 1.00 | +22% |
+| fatal-fury-iv | 1.03 | 0.93 | +11% |
+| fatal-fury-v | 0.92 | 1.03 | -11% |
+| kof-ix | 0.97 | 1.02 | -5% |
+| kof-v | 0.88 | 0.99 | -11% |
+| kof-vi | 0.98 | 1.03 | -5% |
+| kof-vii | 1.00 | 1.06 | -6% |
+| kof-viii | 1.02 | 1.07 | -5% |
+| ms | 1.11 | 0.86 | +29% |
+| ms-ii | 1.08 | 0.83 | +30% |
+| ms-iii | 1.33 | 0.90 | +48% |
+| ms-iv | 0.92 | 0.72 | +28% |
+| ms-v | 1.07 | 0.80 | +34% |
+| **average of 15** | 1.05 | 0.95 | +11% |
+
+- TODO: reach the speed of the original (today +11%). Not done: the cause was not profiled. To close: profile both on the slowest game above, fix, and measure again.
+- TODO: compare picture and sound with FB Neo on the same game. Not done: only speed was measured. To close: run both and record the differences here.
 
 ## Files and input
 - **`.save`** (`~/.config/frontend/saves/<core>/<game>.save`, with `<core>` = `capcom-cps1`, `capcom-cps2`, `capcom-cps3` or `snk-neogeo`): the 128 bytes of the EEPROM of the board, raw (`capcom-cps1`, only the QSound games and Pang! 3; `capcom-cps2`); the 0x200 bytes of the EEPROM of the board (`capcom-cps3`); the 64 KB of backup RAM of the cabinet (`snk-neogeo`). The core says it changed when the bytes differ from the last ones it handed over.

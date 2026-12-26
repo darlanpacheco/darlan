@@ -15,7 +15,7 @@ In any language. One rule per line, then an example from my own projects.
 - **Few files and folders.** Related tools become one: seven scripts became `dport` and `dgame`.
 
 ## Simple
-- **The obvious way.** No language trick where plain code does the job (in Zig: no `comptime`, no `anytype`).
+- **The obvious way.** No language trick where plain code does the job (in Zig: no `anytype`; `comptime` and `inline` only where they make it faster).
 - **Small functions, one job.** `module_throw.launch`, `.point` and `.velocity_at` are three functions.
 - **Return early.** `if reach.Magnitude == 0 then return shoulder, velocity end`.
 - **Numbers have names.** `speed = 85`, `height = 2.2` in a `config` table, not loose in the code.

@@ -35,3 +35,9 @@ Next, in this order:
 - System file: none asked.
 - Cache: `~/.config/frontend/cache/microsoft-360` (profile, content, `cache_host`, `xenia.log`).
 - Buttons (`core_get_keybinds`): A B X Y, BACK, START, UP DOWN LEFT RIGHT, LB RB, LT RT (digital), L-STICK R-STICK; left stick analog, right stick by `core_set_stick_right`. Defaults are the ones of `BINDS.md` (A is Z / pad A, B is X / pad B, X is A / pad X, Y is S / pad Y).
+
+## Internal resolution
+Xenia scales by whole numbers only (`draw_resolution_scale_x` and `_y`), so the core draws at the smallest multiple of 720
+lines that reaches `RESOLUTION` and the frontend keeps one pixel of each point of the height asked for: 480 is drawn at
+720, 1080 at 1440. The picture has the size asked for (checked at 480 and 1080 on 2026-12-26 with Street Fighter IV), with
+the cost of the bigger drawing.

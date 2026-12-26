@@ -2,6 +2,7 @@ const events = @import("events.zig");
 const irq = @import("irq.zig");
 const timer = @import("timer.zig");
 const raster = @import("raster.zig");
+const upscale = @import("upscale.zig");
 
 pub const MAX_WIDTH = 700;
 pub const MAX_HEIGHT = 480;
@@ -220,6 +221,7 @@ fn process() void {
                 const pixel = &raster.vram[cursor_y & 511][cursor_x & 1023];
                 if (pixel.* & raster.mask_eval == 0) {
                     pixel.* = @as(u16, @truncate(data)) | raster.mask_set;
+                    upscale.block(cursor_x, cursor_y, pixel.*);
                 }
                 cursor_x = cursor_x + 1;
                 if (cursor_x == transfer_x + transfer_width) {
@@ -547,6 +549,7 @@ fn fill(words: *const [16]u32) void {
         raster.time = raster.time - @as(i32, @intCast((w >> 3) + 9));
         for (0..w) |column| {
             raster.vram[at_y][(column + x) & 1023] = value;
+            upscale.block(@intCast((column + x) & 1023), at_y, value);
         }
     }
 }
@@ -580,6 +583,7 @@ fn copy(words: *const [16]u32) void {
                 const pixel = &raster.vram[dy][(start + i + target_x) & 1023];
                 if (pixel.* & raster.mask_eval == 0) {
                     pixel.* = buffer[i] | raster.mask_set;
+                    upscale.copy(@intCast((start + i + source_x) & 1023), @intCast(sy), @intCast((start + i + target_x) & 1023), @intCast(dy));
                 }
             }
         }
@@ -812,6 +816,9 @@ fn draw_line() void {
         }
     }
     @memset(target[last..line_width], 0);
+    if (upscale.scale > 1) {
+        upscale.scanout(@intCast(row), target, first, last, line_width, @intCast(fb_x), line_readout, display_mode & 0x10 != 0);
+    }
 }
 
 fn advance_line() void {

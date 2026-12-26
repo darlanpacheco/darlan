@@ -2,8 +2,7 @@
 #define SHADING_H_
 
 #ifdef RASTERIZER_SPEC_CONSTANT
-const int SCALING_LOG2 = (STATIC_STATE_FLAGS >> RASTERIZATION_UPSCALING_LOG2_BIT_OFFSET) & 3;
-const int SCALING_FACTOR = 1 << SCALING_LOG2;
+layout(constant_id = 8) const int SCALING_FACTOR = 1;
 #endif
 
 #include "coverage.h"
@@ -24,8 +23,8 @@ bool shade_pixel(int x, int y, uint primitive_index, out ShadedData shaded)
 	{
 		if ((setup_flags & TRIANGLE_SETUP_DISABLE_UPSCALING_BIT) != 0u)
 		{
-			x &= ~(SCALING_FACTOR - 1);
-			y &= ~(SCALING_FACTOR - 1);
+			x = scale_down(x) * SCALING_FACTOR;
+			y = scale_down(y) * SCALING_FACTOR;
 		}
 	}
 

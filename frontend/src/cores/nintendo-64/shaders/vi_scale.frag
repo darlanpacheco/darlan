@@ -24,7 +24,7 @@ layout(push_constant, std430) uniform Registers
     int serrate_mask;
     int serrate_select;
 
-    int info_y_shift;
+    int info_scale;
 } registers;
 
 uvec3 vi_lerp(uvec3 a, uvec3 b, uint l)
@@ -60,7 +60,7 @@ void main()
 
     ivec2 coord = ivec2(gl_FragCoord.xy) + registers.frag_coord_offset;
 
-    int info_index = coord.y >> registers.info_y_shift;
+    int info_index = coord.y / registers.info_scale;
     ivec4 horiz_info0 = texelFetch(uHorizontalInfo, 2 * info_index + 0);
     ivec4 horiz_info1 = texelFetch(uHorizontalInfo, 2 * info_index + 1);
 

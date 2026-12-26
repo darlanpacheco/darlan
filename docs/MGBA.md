@@ -74,7 +74,29 @@ Tested headless: Super Mario Advance 2 (title screen), Pokemon Emerald (menu), K
 - Idle loop detection and the AGB print debug channel are cut: they are an optimization and a developer tool.
 - The ROM is copied into a buffer the core owns. Non power of two ROMs become a 32 MiB buffer and 1 MiB ROMs
   (Classic NES) are mirrored four times, like mGBA.
-- The frontend's `RESOLUTION-SCALE` and `ANISOTROPIC` do not apply: the core renders 240x160 on the CPU.
+- The frontend's `RESOLUTION` and `ANISOTROPIC` do not apply: the core renders 240x160 on the CPU.
+
+## Speed against mGBA
+Measured on 2026-12-25 on the same machine, both in a window of the same size, `run` milliseconds per frame from `dport perf` (20 s after 5 s of warm-up). The original is the `mgba` core of RetroArch.
+
+| Game | ours ms | original ms | ours |
+|---|---|---|---|
+| doom | 0.50 | 0.29 | +72% |
+| doom-ii | 0.58 | 0.33 | +76% |
+| kirby-vi | 1.68 | 1.10 | +53% |
+| kirby-vii | 1.31 | 0.66 | +98% |
+| onepiece-sj | 1.45 | 0.82 | +77% |
+| pokemon-emerald | 2.12 | 0.86 | +147% |
+| pokemon-firered | 1.54 | 1.15 | +34% |
+| super-mario-advance | 1.90 | 1.04 | +83% |
+| super-mario-advance-ii | 1.68 | 0.66 | +155% |
+| super-mario-advance-iii | 1.93 | 0.67 | +188% |
+| super-mario-advance-iv | 1.80 | 0.77 | +134% |
+| zelda-viii | 1.20 | 0.44 | +173% |
+| zelda-xi | 1.66 | 0.75 | +121% |
+| **average of 13** | 1.49 | 0.73 | +103% |
+
+- TODO: reach the speed of the original (today +103%). Not done: the cause was not profiled. To close: profile both on the slowest game above, fix, and measure again.
 
 ## Files and input
 - **`.save`** (`~/.config/frontend/saves/nintendo-gba/<game>.save`): the save memory of the cartridge, raw, with the size of its type: SRAM 32 KB or 64 KB, Flash 64 KB or 128 KB, EEPROM 512 B or 8 KB. A game without save memory gives size 0.

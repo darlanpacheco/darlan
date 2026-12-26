@@ -5,9 +5,9 @@
 #include "debug.h"
 
 layout(local_size_x_id = 0) in;
-layout(constant_id = 1) const int SCALING_LOG2 = 0;
-const int SCALING_FACTOR = 1 << SCALING_LOG2;
+layout(constant_id = 1) const int SCALING_FACTOR = 1;
 #include "data_structures.h"
+#include "scaling.h"
 
 layout(std430, set = 0, binding = 0) readonly buffer TriangleSetupBuffer
 {
@@ -59,9 +59,9 @@ int max4(ivec4 v)
 
 ivec4 interpolate_snapped(ivec4 dvalue, int dy)
 {
-    int dy_shifted = dy >> SCALING_LOG2;
-    int dy_masked = dy & (SCALING_FACTOR - 1);
-    return dy_shifted * dvalue + dy_masked * (dvalue >> SCALING_LOG2);
+    int dy_shifted = scale_down(dy);
+    int dy_masked = dy - dy_shifted * SCALING_FACTOR;
+    return dy_shifted * dvalue + dy_masked * scale_down(dvalue);
 }
 
 void main()
@@ -143,8 +143,8 @@ void main()
     ivec4 xl = setup.xl * SCALING_FACTOR + (y_subs - ym_interpolation_base) * setup.dxldy;
     xl = mix(xl, xm, lessThan(y_subs, ivec4(SCALING_FACTOR * setup.ym)));
 
-    xl = bitfieldExtract(xl, 0, 27 + SCALING_LOG2);
-    xh = bitfieldExtract(xh, 0, 27 + SCALING_LOG2);
+    xl = bitfieldExtract(xl, 0, 27 + findMSB(2 * SCALING_FACTOR - 1));
+    xh = bitfieldExtract(xh, 0, 27 + findMSB(2 * SCALING_FACTOR - 1));
 
     ivec4 xh_shifted = quantize_x(xh);
     ivec4 xl_shifted = quantize_x(xl);
@@ -189,7 +189,7 @@ void main()
     span_setup.valid_line = int(!all(invalid_line) && !all_over && !all_under);
 
     if (interlace_en)
-        if (((y >> SCALING_LOG2) & 1) != int(keep_odd_field))
+        if ((scale_down(y) & 1) != int(keep_odd_field))
             span_setup.valid_line = U16_C(0);
 
     span_setup.lodlength = int(flip ? (end_x - span_setup.interpolation_base_x) : (span_setup.interpolation_base_x - start_x));

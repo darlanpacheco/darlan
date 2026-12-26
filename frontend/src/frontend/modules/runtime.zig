@@ -332,6 +332,7 @@ fn frame() void {
         .fsr_sharpening = frontend.options.current.fsr_sharpening,
         .fxaa = frontend.options.current.antialiasing == .on,
         .stretch = frontend.options.current.stretch == .on,
+        .render_height = if (frontend.options.current.resolution_scaled == .on) frontend.options.current.resolution else 0,
     };
 
     const frame_start = api.global.get_time();

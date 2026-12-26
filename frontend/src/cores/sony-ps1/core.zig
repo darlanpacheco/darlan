@@ -1,6 +1,7 @@
 const bus = @import("bus.zig");
 const card = @import("card.zig");
 const gpu = @import("gpu.zig");
+const upscale = @import("upscale.zig");
 const machine = @import("machine.zig");
 const pad = @import("pad.zig");
 const spu = @import("spu.zig");
@@ -20,7 +21,7 @@ pub const Info = extern struct {
 };
 
 pub const Options = extern struct {
-    resolution_scale: u32,
+    resolution_height: u32,
     anisotropic: u32,
 };
 
@@ -86,7 +87,11 @@ export fn core_load(content: [*]const u8, content_size: usize, save: ?[*]const u
     return loaded;
 }
 
-export fn core_set_options(_: *const Options) void {}
+export fn core_renders_3d() void {}
+
+export fn core_set_options(options: *const Options) void {
+    upscale.set_height(options.resolution_height);
+}
 
 export fn core_set_clock(_: i64) void {}
 
@@ -165,6 +170,14 @@ export fn core_get_video(target: *Video) void {
         .height = gpu.height,
         .pitch = gpu.MAX_WIDTH,
     };
+    if (upscale.scale > 1) {
+        target.* = .{
+            .pixels = upscale.pixels.ptr,
+            .width = gpu.width * upscale.scale,
+            .height = gpu.height * upscale.scale,
+            .pitch = gpu.MAX_WIDTH * upscale.scale,
+        };
+    }
 }
 
 export fn core_get_audio(target: *Audio) void {

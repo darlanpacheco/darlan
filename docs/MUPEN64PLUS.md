@@ -229,3 +229,15 @@ interpreter. Unlike the original, a TLB page that maps outside RDRAM is not put 
 
 - TODO: the frame time is still about 20% above the original.
 
+## Internal resolution
+The RDP draws twice: once at the console's size into RDRAM, which the game reads, and once at a whole factor into its own
+buffers, which the screen reads (the upscaling of parallel-rdp, ported to Zig). The factor is the smallest one whose 240
+lines reach `RESOLUTION`, up to 9x (2160); the frontend keeps one pixel of each point of the exact height asked for.
+
+Seen with Super Mario 64 on an RTX 3050, 6 GB (2026-12-26): 1440 (6x) runs at full speed, 11 to 12 ms per frame; 2160 (9x)
+draws correctly but runs a little under 60 frames per second (54 to 59 in the title screen), with about 2.6 GB of video
+memory. 480, 720, 960, 1080, 1440 and 2160 were looked at in the title screen.
+
+- TODO: full speed at 2160. Not done: only the feature was asked for. To close: find where the time goes at 9x.
+- TODO: the first use of a shader variant stalls (also with the option off). Not done: not part of this feature. To close:
+  build the pipelines ahead or cache them on disk.

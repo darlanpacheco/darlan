@@ -27,7 +27,7 @@ pub const Info = extern struct {
 };
 
 pub const Options = extern struct {
-    resolution_scale: u32,
+    resolution_height: u32,
     anisotropic: u32,
 };
 
@@ -115,7 +115,7 @@ export fn core_load(content: [*]const u8, content_size: usize, save: ?[*]const u
 }
 
 export fn core_set_options(options: *const Options) void {
-    eden_set_options(options.resolution_scale, options.anisotropic);
+    eden_set_options(options.resolution_height, options.anisotropic);
 }
 
 export fn core_get_keybinds() [*:0]const u8 {

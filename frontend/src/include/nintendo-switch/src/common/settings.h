@@ -924,6 +924,7 @@ std::string GetTimeZoneString(TimeZone time_zone);
 void LogSettings();
 
 void TranslateResolutionInfo(ResolutionSetup setup, ResolutionScalingInfo& info);
+extern u32 custom_render_height;
 void UpdateRescalingInfo();
 
 void RestoreGlobalState(bool is_powered_on);

@@ -40,6 +40,8 @@
 DECLARE_path(log_file);
 DECLARE_bool(log_to_stdout);
 DECLARE_int32(log_level);
+DECLARE_int32(draw_resolution_scale_x);
+DECLARE_int32(draw_resolution_scale_y);
 
 namespace {
 
@@ -594,6 +596,12 @@ extern "C" bool xenia_load_memory(const uint8_t* content, size_t size,
   save_time = std::chrono::steady_clock::now();
   fprintf(stderr, "xenia: launch %08X\n", status);
   return !XFAILED(status);
+}
+
+extern "C" void xenia_set_options(uint32_t height) {
+  const uint32_t scale = height == 0 ? 1 : (height + 719) / 720;
+  cvars::draw_resolution_scale_x = static_cast<int32_t>(scale);
+  cvars::draw_resolution_scale_y = static_cast<int32_t>(scale);
 }
 
 extern "C" void xenia_set_input(uint32_t port, uint32_t buttons) {

@@ -72,7 +72,7 @@ struct VulkanFrame {
 constexpr u32 BaseWidth = 1920;
 constexpr u32 BaseHeight = 1080;
 
-u32 option_scale = 1;
+u32 option_height = 0;
 u32 option_anisotropy = 1;
 u32 FrameWidth = BaseWidth;
 u32 FrameHeight = BaseHeight;
@@ -446,17 +446,11 @@ public:
 };
 
 void apply_raw_settings() {
-    static constexpr Settings::ResolutionSetup scales[] = {
-        Settings::ResolutionSetup::Res1X, Settings::ResolutionSetup::Res1X,
-        Settings::ResolutionSetup::Res2X, Settings::ResolutionSetup::Res3X,
-        Settings::ResolutionSetup::Res4X, Settings::ResolutionSetup::Res5X,
-        Settings::ResolutionSetup::Res6X, Settings::ResolutionSetup::Res7X,
-        Settings::ResolutionSetup::Res8X,
-    };
-    const u32 scale = option_scale < 1 ? 1 : (option_scale > 8 ? 8 : option_scale);
-    FrameWidth = BaseWidth * scale;
-    FrameHeight = BaseHeight * scale;
-    Settings::values.resolution_setup = scales[scale];
+    const u32 height = option_height == 0 ? BaseHeight : option_height;
+    FrameHeight = height;
+    FrameWidth = (BaseWidth * height / BaseHeight + 1) & ~1U;
+    Settings::values.resolution_setup = Settings::ResolutionSetup::Res1X;
+    Settings::custom_render_height = height;
     Settings::values.scaling_filter = Settings::ScalingFilter::NearestNeighbor;
     Settings::values.anti_aliasing = Settings::AntiAliasing::None;
     Settings::values.aspect_ratio = Settings::AspectRatio::R16_9;
@@ -537,8 +531,8 @@ bool eden_load_memory(const uint8_t* content, size_t size) {
     return eden_load("memory:game.nsp");
 }
 
-void eden_set_options(uint32_t scale, uint32_t anisotropy) {
-    option_scale = scale;
+void eden_set_options(uint32_t height, uint32_t anisotropy) {
+    option_height = height;
     option_anisotropy = anisotropy;
 }
 

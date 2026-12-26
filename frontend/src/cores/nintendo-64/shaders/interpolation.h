@@ -4,19 +4,20 @@
 #include "data_structures.h"
 #include "clamping.h"
 #include "perspective.h"
+#include "scaling.h"
 
 u8x4 interpolate_rgba(ivec4 rgba, ivec4 drgba_dx, ivec4 drgba_dy, int dx, int coverage)
 {
-	rgba += ((drgba_dx & ~0x1f) >> SCALING_LOG2) * dx;
+	rgba += scale_down(drgba_dx & ~0x1f) * dx;
 
 	i16x4 snapped_rgba = i16x4(rgba >> 14);
 
 	int first_coverage = findLSB(coverage);
 	i16 yoff = i16(first_coverage >> 1);
 	i16 xoff = i16((first_coverage & 1) << 1) + (yoff & I16_C(1));
-	snapped_rgba <<= I16_C(2 + SCALING_LOG2);
+	snapped_rgba *= i16(4 * SCALING_FACTOR);
 	snapped_rgba += xoff * i16x4(drgba_dx >> 14) + yoff * i16x4(drgba_dy >> 14);
-	snapped_rgba >>= I16_C(4 + SCALING_LOG2);
+	snapped_rgba = i16x4(scale_down(ivec4(snapped_rgba >> I16_C(4))));
 	return clamp_9bit(snapped_rgba);
 }
 
@@ -25,7 +26,7 @@ void interpolate_st_copy(SpanSetup span, ivec4 dstzw_dx, int x, bool perspective
 {
 	int dx = flip ? (x - span.start_x) : (span.end_x - x);
 
-	dx >>= SCALING_LOG2;
+	dx = scale_down(dx);
 
 	int snapped_dx = dx & global_constants.fb_info.dx_mask;
 	s_offset = dx - snapped_dx;
@@ -43,7 +44,7 @@ void interpolate_st_copy(SpanSetup span, ivec4 dstzw_dx, int x, bool perspective
 
 ivec2 interpolate_st_single(ivec4 stzw, ivec4 dstzw_dx, int dx, bool perspective)
 {
-	ivec3 stw = stzw.xyw + ((dstzw_dx.xyw & ~0x1f) >> SCALING_LOG2) * dx;
+	ivec3 stw = stzw.xyw + scale_down(dstzw_dx.xyw & ~0x1f) * dx;
 	stw >>= 16;
 	ivec2 st;
 
@@ -61,16 +62,16 @@ ivec2 interpolate_st_single(ivec4 stzw, ivec4 dstzw_dx, int dx, bool perspective
 void interpolate_stz(ivec4 stzw, ivec4 dstzw_dx, ivec4 dstzw_dy, int dx, int coverage, bool perspective, bool uses_lod,
                      int flip_direction, out ivec2 st, out ivec2 st_dx, out ivec2 st_dy, out int z, inout bool st_overflow)
 {
-	ivec3 stw = stzw.xyw + ((dstzw_dx.xyw & ~0x1f) >> SCALING_LOG2) * dx;
+	ivec3 stw = stzw.xyw + scale_down(dstzw_dx.xyw & ~0x1f) * dx;
 	ivec3 stw_dx, stw_dy;
 
 	if (uses_lod)
 	{
-		stw_dx = stw + flip_direction * ((dstzw_dx.xyw & ~0x1f) >> SCALING_LOG2);
+		stw_dx = stw + flip_direction * scale_down(dstzw_dx.xyw & ~0x1f);
 		if (SCALING_FACTOR > 1)
-			stw_dy = stw + abs(flip_direction) * ((dstzw_dy.xyw & ~0x7fff) >> SCALING_LOG2);
+			stw_dy = stw + abs(flip_direction) * scale_down(dstzw_dy.xyw & ~0x7fff);
 		else
-			stw_dy = stw + ((dstzw_dy.xyw & ~0x7fff) >> SCALING_LOG2);
+			stw_dy = stw + scale_down(dstzw_dy.xyw & ~0x7fff);
 	}
 
 	if (perspective)
@@ -92,15 +93,15 @@ void interpolate_stz(ivec4 stzw, ivec4 dstzw_dx, ivec4 dstzw_dy, int dx, int cov
 		}
 	}
 
-	z = stzw.z + dstzw_dx.z * (dx >> SCALING_LOG2) + (dstzw_dx.z >> SCALING_LOG2) * (dx & (SCALING_FACTOR - 1));
+	z = stzw.z + dstzw_dx.z * scale_down(dx) + scale_down(dstzw_dx.z) * (dx - scale_down(dx) * SCALING_FACTOR);
 
 	int snapped_z = z >> 10;
 	int first_coverage = findLSB(coverage);
 	int yoff = first_coverage >> 1;
 	int xoff = ((first_coverage & 1) << 1) + (yoff & I16_C(1));
-	snapped_z <<= 2 + SCALING_LOG2;
+	snapped_z *= 4 * SCALING_FACTOR;
 	snapped_z += xoff * (dstzw_dx.z >> 10) + yoff * (dstzw_dy.z >> 10);
-	snapped_z >>= 5 + SCALING_LOG2;
+	snapped_z = scale_down(snapped_z >> 5);
 
 	z = clamp_z(snapped_z);
 }

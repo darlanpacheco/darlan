@@ -53,6 +53,7 @@ pub const Effects = struct {
     fsr: bool = false,
     fsr_sharpening: f32 = 0.5,
     fxaa: bool = false,
+    render_height: u32 = 0,
     stretch: bool = false,
 };
 
@@ -109,6 +110,7 @@ pub const Frame = struct {
     height: u32,
     aspect: f32,
     external: ?External = null,
+    three_dimensional: bool = false,
 };
 
 pub fn set_vsync(enabled: bool) void {
@@ -1011,6 +1013,7 @@ fn record(image_index: u32, color: [4]f32, frame: ?Frame, effects: Effects) void
             .view = source_view,
             .width = current.width,
             .height = current.height,
+            .height_limit = if (current.three_dimensional) effects.render_height else 0,
         };
 
         api.effects.record(source, output, area, effects);

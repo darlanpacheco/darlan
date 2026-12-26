@@ -14,7 +14,7 @@ const Info = extern struct {
 };
 
 const Options = extern struct {
-    resolution_scale: u32,
+    resolution_height: u32,
     anisotropic: u32,
 };
 
@@ -62,6 +62,7 @@ const Functions = struct {
     take_edge: ?*const fn () callconv(.c) i32,
     load: *const fn ([*]const u8, usize, ?[*]const u8, usize) callconv(.c) bool,
     set_options: *const fn (*const Options) callconv(.c) void,
+    renders_3d: bool,
     set_input: *const fn (u32, u32) callconv(.c) void,
     set_players: ?*const fn (u32) callconv(.c) void,
     set_clock: *const fn (i64) callconv(.c) void,
@@ -170,6 +171,12 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
         }
     }
 
+    const options: Options = .{
+        .resolution_height = if (frontend.options.current.resolution_scaled == .on) frontend.options.current.resolution else 0,
+        .anisotropic = frontend.options.current.anisotropic,
+    };
+    functions.set_options(&options);
+
     if (!load_content(save_pointer, save_data.len)) {
         api.global.print("core load error");
         api.library.close(library);
@@ -179,12 +186,6 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
     }
 
     functions.get_info(&info);
-
-    const options: Options = .{
-        .resolution_scale = frontend.options.current.resolution_scale,
-        .anisotropic = frontend.options.current.anisotropic,
-    };
-    functions.set_options(&options);
 
     var title_buffer: [512]u8 = undefined;
     const title = if (std.fmt.bufPrint(&title_buffer, "{s} - {s}", .{ std.mem.span(info.name), get_file_stem(content_path) })) |unwrapped| unwrapped else |_| "frontend";
@@ -386,6 +387,7 @@ pub fn get_frame() ?api.gpu.Frame {
         .width = video.width,
         .height = video.height,
         .aspect = info.aspect,
+        .three_dimensional = functions.renders_3d,
     };
 }
 
@@ -405,6 +407,7 @@ fn get_vulkan_frame() ?api.gpu.Frame {
         .height = frame.height,
         .aspect = info.aspect,
         .external = .{ .view = @ptrCast(frame.view) },
+        .three_dimensional = true,
     };
 }
 
@@ -449,6 +452,7 @@ fn load_functions() void {
         .get_save = @ptrCast(api.library.get_symbol(library, "core_get_save")),
         .unload = @ptrCast(api.library.get_symbol(library, "core_unload")),
         .set_vulkan = @ptrCast(api.library.find_symbol(library, "core_set_vulkan")),
+        .renders_3d = api.library.find_symbol(library, "core_renders_3d") != null,
         .get_vulkan_frame = @ptrCast(api.library.find_symbol(library, "core_get_vulkan_frame")),
         .load_many = @ptrCast(api.library.find_symbol(library, "core_load_many")),
         .next = @ptrCast(api.library.find_symbol(library, "core_next")),

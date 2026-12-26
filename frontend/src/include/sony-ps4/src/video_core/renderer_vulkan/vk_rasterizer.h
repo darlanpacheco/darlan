@@ -188,6 +188,7 @@ private:
     Pipeline::DescriptorWrites set_writes;
     Shader::PushData push_data;
 
+    u32 render_scale = 1;
     bool attachment_feedback_loop{};
     bool needs_barrier{};
 };

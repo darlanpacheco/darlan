@@ -12,7 +12,7 @@ pub const Info = extern struct {
 };
 
 pub const Options = extern struct {
-    resolution_scale: u32,
+    resolution_height: u32,
     anisotropic: u32,
 };
 
@@ -43,6 +43,7 @@ extern fn ps2_set_input(port: u32, mask: u32) void;
 extern fn ps2_set_stick_right(port: u32, stick: u32) void;
 extern fn ps2_set_players(count: u32) void;
 extern fn ps2_run_frame() bool;
+extern fn ps2_set_options(height: u32, anisotropy: u32) void;
 extern fn ps2_get_pixels(width: *u32, height: *u32) ?[*]const u32;
 extern fn ps2_get_audio(frames: *u32) ?[*]const i16;
 extern fn ps2_unload() void;
@@ -96,7 +97,11 @@ export fn core_set_system(data: [*]const u8, size: usize) void {
     ps2_set_bios(data, size);
 }
 
-export fn core_set_options(_: *const Options) void {}
+export fn core_renders_3d() void {}
+
+export fn core_set_options(options: *const Options) void {
+    ps2_set_options(options.resolution_height, options.anisotropic);
+}
 
 export fn core_set_input(port: u32, mask: u32) void {
     ps2_set_input(port, mask);

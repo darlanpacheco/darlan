@@ -666,8 +666,13 @@ Frame* Presenter::PrepareFrame(const Libraries::VideoOut::BufferAttributeGroup& 
 
     auto& image = texture_cache.GetImage(image_id);
     auto image_view = *image.FindView(view_info).image_view;
-    const vk::Extent2D image_size = {image.info.size.width, image.info.size.height};
+    const vk::Extent2D image_size = {image.info.size.width * image.scale,
+                                     image.info.size.height * image.scale};
     expected_ratio = static_cast<float>(image_size.width) / static_cast<float>(image_size.height);
+    if (image.scale > 1) {
+        expected_frame_height = VideoCore::render_height;
+        expected_frame_width = static_cast<u32>(VideoCore::render_height * expected_ratio);
+    }
 
     const u32 capture_game_only_count = VideoCore::ConsumeGameOnlyScreenshotRequests();
     std::optional<ScreenshotReadback> pending_screenshot;
@@ -678,7 +683,7 @@ Frame* Presenter::PrepareFrame(const Libraries::VideoOut::BufferAttributeGroup& 
         auto& readback = pending_screenshot.emplace(
             instance, ScreenshotKind::GameOnly,
             BuildScreenshotPaths(ScreenshotKind::GameOnly, capture_game_only_count),
-            image_size.width, image_size.height, view_info.format, hdr_encoded);
+            image.info.size.width, image.info.size.height, view_info.format, hdr_encoded);
         const vk::BufferImageCopy copy_region = {
             .bufferOffset = 0,
             .bufferRowLength = 0,

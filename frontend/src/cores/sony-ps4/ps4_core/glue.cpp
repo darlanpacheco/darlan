@@ -8,6 +8,7 @@
 #include <thread>
 #include <vector>
 
+#include "video_core/texture_cache/image_info.h"
 #include "common/key_manager.h"
 #include "common/logging/log.h"
 #include "common/singleton.h"
@@ -117,7 +118,8 @@ bool ps4_load(const uint8_t* content, size_t size, const uint8_t* save, size_t s
     return true;
 }
 
-void ps4_set_options(uint32_t, uint32_t anisotropy) {
+void ps4_set_options(uint32_t height, uint32_t anisotropy) {
+    VideoCore::render_height = height;
     g_anisotropy_option.store(anisotropy, std::memory_order_relaxed);
 }
 namespace {

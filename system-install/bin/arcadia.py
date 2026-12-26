@@ -233,6 +233,9 @@ OPTIONS_HELP = "i k option  j l value  Enter or Esc close"
 PAD_PAUSED_HELP = "Home or Select+Start closes the game"
 
 
+OWN_VALUES = {"RESOLUTION": ["480", "720", "1080"]}  # the frontend takes any height; these are the menu's
+
+
 def load_config():
     return module_cli.load_json(CONFIG_FILE)
 
@@ -257,8 +260,11 @@ def read_frontend_options(root):
     options = []
     for line in (done.stdout + done.stderr).splitlines():
         parts = line.split("\t")
-        if len(parts) == 4 and parts[3]:
-            options.append({"key": parts[0], "current": parts[1], "default": parts[2], "values": parts[3].split("|")})
+        if len(parts) != 4:
+            continue
+        values = OWN_VALUES.get(parts[0]) or (parts[3].split("|") if parts[3] else [])
+        if values:
+            options.append({"key": parts[0], "current": parts[1], "default": parts[2], "values": values})
     return options
 
 
@@ -960,6 +966,8 @@ class App:
         for option in view["defs"]:
             choices = ([None] if view["scope"] == "game" else []) + option["values"]
             value = overrides.get(option["key"]) if view["scope"] == "game" else option["current"]
+            if value and option["key"] in OWN_VALUES and value not in choices:  # typed by hand
+                choices = sorted(choices + [value], key=lambda v: int(v) if v else 0)
             rows.append((option, choices, value if value in choices else None))
         return rows
 

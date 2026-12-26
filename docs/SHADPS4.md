@@ -207,6 +207,19 @@ shadPS4 can load some PlayStation 4 firmware modules. They are not part of the r
 - TODO: the cuts of step 4 that are left: the `sceNet` P2P and socket layer, `http`, `ssl` and `netctl` (decide), the review table, the window title code in `emulator.cpp`.
 - TODO: unify with the shared libraries (`dport clean -s`): `half`, `imgui`, `miniupnp`, `renderdoc`, `sirit`, `stb`, `zarchive`, `zydis`, `boost`. `fmt`, `pugixml`, `xxhash`, `zlib-ng`, `zstd`, `xbyak`, VulkanMemoryAllocator and the Vulkan headers are already the shared ones (`src/include/<lib>`, `src/libs/<lib>`). The headers of the core have flattened folder names (include depth 2): `a/b/c` became `a/b_c`.
 
+## Internal resolution
+Below the size the game draws at, the frontend keeps one pixel of each point of the height asked for. Above it, the core
+draws the render targets and depth of the screen's size at a whole multiple (the smallest that reaches `RESOLUTION`, up to
+4x), with viewports, scissors and fragment coordinates scaled; what goes to the game's memory is scaled back, so the game
+reads the sizes it expects. The original has no such scaling: this is this project's own, and it is experimental.
+
+Checked on 2026-12-26 with South Park: 1080 reaches character creation as before; at 2160 the screen targets are created
+at 2x and the boot reaches "Press X to Begin" with no error in the log.
+
+- TODO: images of other sizes (half-size effects, 960x540) stay at their size, and shaders that address a scaled image by
+  pixel (`texelFetch`, `imageLoad` in compute) are not adjusted. Not done: first version. To close: scale those
+  coordinates in the shader recompiler when a game shows the fault.
+
 ## Files and input
 - **`.save`** (`~/.config/frontend/saves/sony-ps4/<game>.save`): one `.tar` of the game's `<user>/savedata/<title id>` folders (`ps4_core/save_tar.cpp`), repacked every 2 seconds; trophies are not in it.
 - **System file** (`~/.config/frontend/system/sony-ps4/`): none asked. The firmware modules and fonts are read from the cache folder (see "Firmware modules").

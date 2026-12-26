@@ -1,3 +1,5 @@
+const upscale = @import("upscale.zig");
+
 pub var vram: [512][1024]u16 = @splat(@splat(0));
 pub var clut: [256]u16 = @splat(0);
 pub var clut_tag: u32 = 0xffffffff;
@@ -69,6 +71,7 @@ pub fn power() void {
         }
     }
     vram = @splat(@splat(0));
+    upscale.clear();
     clut = @splat(0);
     invalidate();
 }
@@ -129,7 +132,7 @@ fn texel(u: u32, v: u32) u16 {
     return value;
 }
 
-fn modulate(value: u16, r: u32, g: u32, b: u32, dx: u32, dy: u32) u16 {
+pub fn modulate(value: u16, r: u32, g: u32, b: u32, dx: u32, dy: u32) u16 {
     const lut = &dither_lut[dy][dx];
     var result: u16 = value & 0x8000;
     result = result | lut[((value & 0x1f) * r) >> 4];
@@ -138,16 +141,16 @@ fn modulate(value: u16, r: u32, g: u32, b: u32, dx: u32, dy: u32) u16 {
     return result;
 }
 
-fn pack(r: u32, g: u32, b: u32) u16 {
+pub fn pack(r: u32, g: u32, b: u32) u16 {
     return @truncate(0x8000 | (r >> 3) | ((g >> 3) << 5) | ((b >> 3) << 10));
 }
 
-fn dithered(x: i32, y: i32, r: u32, g: u32, b: u32) u16 {
+pub fn dithered(x: i32, y: i32, r: u32, g: u32, b: u32) u16 {
     const lut = &dither_lut[@intCast(y & 3)][@intCast(x & 3)];
     return 0x8000 | @as(u16, lut[r]) | (@as(u16, lut[g]) << 5) | (@as(u16, lut[b]) << 10);
 }
 
-fn blend_pixels(mode: i32, fore_value: u32, back_value: u32) u32 {
+pub fn blend_pixels(mode: i32, fore_value: u32, back_value: u32) u32 {
     var fore = fore_value;
     var back = back_value;
     if (mode == 0) {
@@ -171,6 +174,9 @@ fn blend_pixels(mode: i32, fore_value: u32, back_value: u32) u32 {
 }
 
 fn plot(x: i32, y: i32, color: u16, mode: i32, textured: bool) void {
+    if (upscale.scale > 1 and upscale.mirror) {
+        upscale.plot(x, y, color, mode, textured);
+    }
     const pixel = &vram[@intCast(y & 511)][@intCast(x & 1023)];
     const back = pixel.*;
     if (back & mask_eval != 0) {
@@ -319,6 +325,15 @@ fn swap(vertices: *[3]Vertex, a: usize, b: usize) void {
 }
 
 pub fn triangle(style: Style, source: [3]Vertex) void {
+    if (upscale.scale > 1) {
+        upscale.triangle(style, source);
+        upscale.mirror = false;
+    }
+    native_triangle(style, source);
+    upscale.mirror = true;
+}
+
+fn native_triangle(style: Style, source: [3]Vertex) void {
     var p = source;
     var core: u32 = 0;
     if (p[1].x <= p[0].x) {

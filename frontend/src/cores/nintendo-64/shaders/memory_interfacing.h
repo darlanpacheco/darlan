@@ -12,10 +12,9 @@ layout(constant_id = 0) const uint RDRAM_SIZE = 0;
 
 layout(constant_id = 7) const int RDRAM_INCOHERENT_SCALING = 0;
 const bool RDRAM_INCOHERENT = (RDRAM_INCOHERENT_SCALING & 1) != 0;
-const int SCALING_LOG2 = RDRAM_INCOHERENT_SCALING >> 1;
-const int SCALING_FACTOR = 1 << SCALING_LOG2;
-const bool RDRAM_UNSCALED_WRITE_MASK = RDRAM_INCOHERENT && SCALING_LOG2 == 0;
-const bool RDRAM_SCALED_WRITE_MASK = RDRAM_INCOHERENT && SCALING_LOG2 != 0;
+const int SCALING_FACTOR = (RDRAM_INCOHERENT_SCALING >> 1) + 1;
+const bool RDRAM_UNSCALED_WRITE_MASK = RDRAM_INCOHERENT && SCALING_FACTOR == 1;
+const bool RDRAM_SCALED_WRITE_MASK = RDRAM_INCOHERENT && SCALING_FACTOR != 1;
 
 const uint RDRAM_MASK_8 = RDRAM_SIZE - 1u;
 const uint RDRAM_MASK_16 = RDRAM_MASK_8 >> 1u;
@@ -263,15 +262,15 @@ void init_tile(uvec2 coord, uint fb_width, uint fb_height, uint fb_addr_index, u
 	current_depth_dirty = false;
 	if (all(lessThan(coord, uvec2(fb_width, fb_height))))
 	{
-		uvec2 slice2d = coord & (SCALING_FACTOR - 1);
-		coord >>= SCALING_LOG2;
+		uvec2 slice2d = coord % uint(SCALING_FACTOR);
+		coord /= uint(SCALING_FACTOR);
 		uint slice = slice2d.y * SCALING_FACTOR + slice2d.x;
 
-		uint index = fb_addr_index + (fb_width >> SCALING_LOG2) * coord.y + coord.x;
+		uint index = fb_addr_index + (fb_width / uint(SCALING_FACTOR)) * coord.y + coord.x;
 		color_fb_index = index;
 		load_vram_color(index, slice);
 
-		index = fb_depth_addr_index + (fb_width >> SCALING_LOG2) * coord.y + coord.x;
+		index = fb_depth_addr_index + (fb_width / uint(SCALING_FACTOR)) * coord.y + coord.x;
 		load_vram_depth(index, slice);
 	}
 }
@@ -313,10 +312,10 @@ void finish_tile(uvec2 coord, uint fb_width, uint fb_height, uint fb_addr_index,
 		current_depth_dirty = false;
 	}
 
-	uint unscaled_fb_width = fb_width >> SCALING_LOG2;
+	uint unscaled_fb_width = fb_width / uint(SCALING_FACTOR);
 
-	uvec2 slice2d = coord & (SCALING_FACTOR - 1);
-	coord >>= SCALING_LOG2;
+	uvec2 slice2d = coord % uint(SCALING_FACTOR);
+	coord /= uint(SCALING_FACTOR);
 	uint slice = slice2d.y * SCALING_FACTOR + slice2d.x;
 
 	uint index = fb_addr_index + unscaled_fb_width * coord.y + coord.x;

@@ -45,7 +45,6 @@ not tested.
 - TODO: check saves in Sonic 3 and Wonder Boy. Not done: needs playing to a save point.
 
 - TODO: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
-- TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in `tmp/` and run `dport perf -r <its fps>`.
 
 ## Review table
 Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.md`, "Review of a core before it is complete").
@@ -71,13 +70,16 @@ Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.
 | Sega CD | - | remove | not ported; another file kind and a BIOS |
 | Mega Mouse, 2 button pad | - | remove | the frontend cannot feed the mouse |
 
-## Performance
-Through Arcadia (`mangohud`, `FRONTEND_PROFILE=1`), 2026-12-22, two runs, 10 s of warm-up ignored. No original emulator is installed to
-compare with.
+## Speed against Mednafen
+Measured on 2026-12-25 on the same machine, milliseconds per frame, against Mednafen built in `tmp/bench/mednafen` with a timer added. The timer covers only the emulation and ours covers the whole `run`, so the two are not a direct comparison.
 
-| Game | Core runs/s | `run` ms | `run` max ms | draws/s |
-|---|---|---|---|---|
-| Sonic 2 | 59.9 | 1.2 | 2.4 | 3200-3600 |
+| Game | ours ms | original ms | ours |
+|---|---|---|---|
+| gunstar-heroes | 1.10 | 1.39 | -21% |
+| sonic-ii | 1.20 | 1.43 | -16% |
+| streets-of-rage-ii | 1.05 | 1.33 | -21% |
+| **average of 3** | 1.12 | 1.38 | -19% |
+- TODO: compare picture and sound with Mednafen on the same game. Not done: only speed was measured. To close: run both and record the differences here.
 
 ## Files and input
 - **`.save`** (`~/.config/frontend/saves/sega-mega-drive/<game>.save`): the SRAM or EEPROM, raw; size 0 for games without one.

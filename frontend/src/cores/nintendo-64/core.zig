@@ -44,7 +44,7 @@ pub const Info = extern struct {
 };
 
 pub const Options = extern struct {
-    resolution_scale: u32,
+    resolution_height: u32,
     anisotropic: u32,
 };
 
@@ -142,6 +142,10 @@ export fn core_load(content: [*]const u8, content_size: usize, save: ?[*]const u
         return false;
     }
 
+    renderer.start();
+    scanout.start();
+    commands.start();
+
     device.start();
     device.poweron();
     device.boot();
@@ -162,9 +166,6 @@ pub const VulkanFrame = extern struct {
 
 export fn core_set_vulkan(context: *const vk.Context) void {
     vk.start(context);
-    renderer.start();
-    scanout.start();
-    commands.start();
 }
 
 export fn core_get_vulkan_frame(target: *VulkanFrame) void {
@@ -177,7 +178,10 @@ export fn core_get_vulkan_frame(target: *VulkanFrame) void {
     };
 }
 
-export fn core_set_options(_: *const Options) void {}
+export fn core_set_options(options: *const Options) void {
+    const height = options.resolution_height;
+    renderer.factor = if (height == 0) 1 else @min((height + 239) / 240, 9);
+}
 
 export fn core_get_keybinds() [*:0]const u8 {
     return "A A\nB B\nZ L2\nSTART START\nUP UP\nDOWN DOWN\nLEFT LEFT\nRIGHT RIGHT\nL L\nR R\nC-UP X\nC-DOWN R3\nC-LEFT Y\nC-RIGHT R2\n";

@@ -87,7 +87,6 @@ inside the police station.
 ## TODO
 - TODO: port disc change, European and Japanese discs and LibCrypt subchannel files (see the review table). Not done: decided on 2026-12-24 and not written yet. To close: port each one and run a game that needs it.
 - TODO: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
-- TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in `tmp/` and run `dport perf -r <its fps>`.
 - TODO: try more commercial games. Not done: only Resident Evil II was run. To close: run the other discs of `roms/sony-ps1` and record each one here.
 
 ## Review table
@@ -117,21 +116,36 @@ Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.
 | Mouse, light guns, NeGcon, dance pad, link cable | - | remove | the frontend cannot feed them |
 | Overclock, PGXP, recompiler, CD speed up | - | remove | not ported |
 
-## Performance
-Through Arcadia (`mangohud`, `FRONTEND_PROFILE=1`), 2026-12-22, two runs, 10 s of warm-up ignored. No original emulator is installed to
-compare with.
-
-| Game | Core runs/s | `run` ms | `run` max ms | draws/s |
-|---|---|---|---|---|
-| Resident Evil II, 150 s | 58.6 (one second at 32) | 5.1 | 838 | 2700 |
-| Resident Evil II, 40 s | 58.8 (one second at 31) | 4.5 | 501 | 2400 |
-
-**Stalls.** The long frames come from reading the disc: the game is on a USB hard disk and the frontend maps the file, so each new
+## Stalls
+The long frames (up to 838 ms in 150 s of Resident Evil II on 2026-12-22) come from reading the disc: the game is on a USB hard disk and the frontend maps the file, so each new
 part is read while the emulation waits. Without a window, with the whole file in memory, 9000 frames had none above 16 ms; with the
 file mapped and out of the cache, 10 frames took 66 to 695 ms.
 
 - TODO: read the game ahead of the core (`madvise` with `WILLNEED` on the mapping, in the frontend). Not done: it changes the
   frontend for every core. To close: add it, run Resident Evil II from the USB disk with a cold cache and compare the maximum.
+
+## Speed against Beetle PSX
+Measured on 2026-12-25 on the same machine, both in a window of the same size, `run` milliseconds per frame from `dport perf` (20 s after 5 s of warm-up). The original is the `mednafen_psx_hw` core of RetroArch.
+
+| Game | ours ms | original ms | ours |
+|---|---|---|---|
+| resident-evil | 3.53 | 3.12 | +13% |
+| resident-evil-ii-ii | 4.24 | 3.25 | +30% |
+| resident-evil-iii | 4.42 | 3.21 | +38% |
+| **average of 3** | 4.06 | 3.19 | +27% |
+
+- TODO: reach the speed of the original (today +27%). Not done: the cause was not profiled. To close: profile both on the slowest game above, fix, and measure again.
+- TODO: compare picture and sound with Beetle PSX on the same game. Not done: only speed was measured. To close: run both and record the differences here.
+
+## Internal resolution
+`upscale.zig` keeps a second VRAM at a whole multiple of the console's (the smallest one whose 240 lines reach
+`RESOLUTION`, up to 8x). The real VRAM is drawn exactly as before, so the game reads the same data and the timing does not
+change; only the screen reads the big copy. Triangles are drawn again at the big size; sprites, lines, fills, copies and
+CPU writes are repeated as blocks. Textures and pictures the game brings ready (the backgrounds of Resident Evil II) keep
+their own pixels: only what is drawn with polygons gains detail.
+
+Looked at on 2026-12-26 at 5x (1080): the BIOS screen and the warning screen of Resident Evil II, 60 frames per second,
+6 to 7 ms per frame.
 
 ## Files and input
 - **`.save`** (`~/.config/frontend/saves/sony-ps1/<game>.save`): the memory card of slot 1, raw, 128 KB (the `.mcr` of other emulators).

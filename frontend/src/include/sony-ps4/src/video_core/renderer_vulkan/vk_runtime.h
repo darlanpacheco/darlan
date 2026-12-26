@@ -48,6 +48,9 @@ public:
                  vk::AccessFlags2 dst_access,
                  std::optional<VideoCore::SubresourceRange> subres_range = {});
 
+    vk::Image NativeImage(VideoCore::Image* image);
+    void BlitNative(VideoCore::Image* image, bool to_native);
+
     void UploadImage(VideoCore::Image* dst, const VideoCore::Buffer* src,
                      std::span<const vk::BufferImageCopy> upload_copies);
     void DownloadImage(VideoCore::Image* src, const VideoCore::Buffer* dst,

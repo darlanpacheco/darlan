@@ -24,6 +24,10 @@ struct ImageResource;
 
 namespace VideoCore {
 
+inline u32 render_height = 0;
+inline u32 screen_width = 0;
+inline u32 screen_height = 0;
+
 struct ImageProperties {
     u32 is_volume : 1;
     u32 is_tiled : 1;

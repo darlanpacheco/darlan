@@ -351,10 +351,20 @@ void TranslateResolutionInfo(ResolutionSetup setup, ResolutionScalingInfo& info)
     info.active = info.up_scale != 1 || info.down_shift != 0;
 }
 
+u32 custom_render_height = 0;
+
 void UpdateRescalingInfo() {
     const auto setup = values.resolution_setup.GetValue();
     auto& info = values.resolution_info;
     TranslateResolutionInfo(setup, info);
+    if (custom_render_height != 0 && custom_render_height != 1080) {
+        info.down_shift = 10;
+        info.up_scale = (custom_render_height * 1024 + 1079) / 1080;
+        info.up_factor = static_cast<f32>(info.up_scale) / (1U << info.down_shift);
+        info.down_factor = static_cast<f32>(1U << info.down_shift) / info.up_scale;
+        info.downscale = custom_render_height < 1080;
+        info.active = true;
+    }
 }
 
 u32 FrameGenMultiplier() {

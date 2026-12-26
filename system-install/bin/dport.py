@@ -81,7 +81,7 @@ def list_non_code(core):
     for key, base in core_dirs(core).items():
         if os.path.isdir(base):
             for path in walk(base):
-                if is_non_code(core, path):
+                if os.path.basename(path) != ".gitkeep" and is_non_code(core, path):
                     result.append(path)
         if key == "core" and os.path.isdir(base):
             for path in walk(base):
@@ -413,7 +413,18 @@ def check_core(core, options):
     if shared:
         problems.append("%d libraries also exist elsewhere (dport clean -s): %s" % (len(shared), ", ".join(item[0] for item in shared[:10])))
     check_layout(dirs["core"], problems)
+    check_hosts(dirs["core"], problems)
     return problems
+
+
+def check_hosts(base, problems):
+    for host in ("arm64", "riscv64"):
+        folder = os.path.join(base, "cpu", host)
+        names = os.listdir(folder) if os.path.isdir(folder) else []
+        if not names:
+            problems.append("%s is missing or empty (it keeps a .gitkeep while there is no code)" % rel(folder))
+        elif ".gitkeep" in names and len(names) > 1:
+            problems.append("%s has code and a .gitkeep: delete the .gitkeep" % rel(folder))
 
 
 def check_path(path, options):

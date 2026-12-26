@@ -11,6 +11,7 @@ const rdram = @import("rdram.zig");
 const SCANOUT_WIDTH: i32 = 640;
 const MAX_LINES: usize = 288;
 const MAX_IMAGE: u32 = 1024;
+const MAX_ROWS: u32 = 640;
 const RDRAM_SIZE: u32 = rdram.DRAM_SIZE;
 
 const CONTROL_TYPE_MASK: u32 = 3;
@@ -65,7 +66,7 @@ const ScalePush = extern struct {
     serrate_shift: u32,
     serrate_mask: u32,
     serrate_select: u32,
-    info_y_shift: u32,
+    info_scale: u32,
 };
 
 const SAMPLED: vulkan.VkDescriptorType = vulkan.VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
@@ -104,10 +105,18 @@ var frame_count: u32 = 0;
 var previous_blank = false;
 var started = false;
 
+fn max_image() u32 {
+    return MAX_IMAGE * renderer.factor;
+}
+
+fn max_rows() u32 {
+    return MAX_ROWS * renderer.factor;
+}
+
 pub fn start() void {
-    vram_image = vk.create_image(MAX_IMAGE, MAX_IMAGE, UINT_FORMAT, vulkan.VK_IMAGE_USAGE_STORAGE_BIT | vulkan.VK_IMAGE_USAGE_SAMPLED_BIT, vulkan.VK_IMAGE_VIEW_TYPE_2D);
-    aa_image = vk.create_image(MAX_IMAGE, MAX_IMAGE, UINT_FORMAT, vulkan.VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | vulkan.VK_IMAGE_USAGE_SAMPLED_BIT, vulkan.VK_IMAGE_VIEW_TYPE_2D_ARRAY);
-    divot_image = vk.create_image(MAX_IMAGE, MAX_IMAGE, UINT_FORMAT, vulkan.VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | vulkan.VK_IMAGE_USAGE_SAMPLED_BIT, vulkan.VK_IMAGE_VIEW_TYPE_2D_ARRAY);
+    vram_image = vk.create_image(max_image(), max_rows(), UINT_FORMAT, vulkan.VK_IMAGE_USAGE_STORAGE_BIT | vulkan.VK_IMAGE_USAGE_SAMPLED_BIT, vulkan.VK_IMAGE_VIEW_TYPE_2D);
+    aa_image = vk.create_image(max_image(), max_rows(), UINT_FORMAT, vulkan.VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | vulkan.VK_IMAGE_USAGE_SAMPLED_BIT, vulkan.VK_IMAGE_VIEW_TYPE_2D_ARRAY);
+    divot_image = vk.create_image(max_image(), max_rows(), UINT_FORMAT, vulkan.VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | vulkan.VK_IMAGE_USAGE_SAMPLED_BIT, vulkan.VK_IMAGE_VIEW_TYPE_2D_ARRAY);
 
     const host_usage: u32 = vulkan.VK_BUFFER_USAGE_UNIFORM_TEXEL_BUFFER_BIT;
     lines_buffer = vk.create_buffer(MAX_LINES * 32, host_usage, true);
@@ -135,8 +144,8 @@ pub fn start() void {
     gamma_set = vk.allocate_set(gamma_set_layout);
 
     vk.write_image(extract_set, 0, STORAGE_IMAGE, vram_image.view, GENERAL);
-    vk.write_buffer(extract_set, 1, STORAGE, renderer.rdram_buffer);
-    vk.write_buffer(extract_set, 2, STORAGE, renderer.hidden_buffer);
+    vk.write_buffer(extract_set, 1, STORAGE, if (renderer.factor > 1) renderer.scaled_rdram else renderer.rdram_buffer);
+    vk.write_buffer(extract_set, 2, STORAGE, if (renderer.factor > 1) renderer.scaled_hidden else renderer.hidden_buffer);
     vk.write_image(fetch_set, 0, SAMPLED, vram_image.view, GENERAL);
     vk.write_image(divot_set, 0, SAMPLED, aa_image.view, GENERAL);
     vk.write_image(scale_set_aa, 0, SAMPLED, aa_image.view, GENERAL);
@@ -257,7 +266,7 @@ fn extract_pipeline(status: u32) vulkan.VkPipeline {
         extract_pipelines[index] = vk.create_compute(&shaders.extract_vram_comp, extract_layout, &.{
             .{ .id = 0, .value = RDRAM_SIZE },
             .{ .id = 1, .value = key },
-            .{ .id = 2, .value = 0 },
+            .{ .id = 2, .value = renderer.factor },
         });
     }
 
@@ -379,7 +388,7 @@ pub fn run() void {
     frame_count = frame_count + 1;
 
     if (reg.vi_offset == 0) {
-        clear_output(out_width, out_height);
+        clear_output(out_width * renderer.factor, out_height * renderer.factor);
         return;
     }
 
@@ -392,7 +401,7 @@ pub fn run() void {
     previous_blank = blank;
 
     if (blank or reg.h_res <= 0 or reg.h_start >= SCANOUT_WIDTH or reg.v_res <= 0) {
-        clear_output(out_width, out_height);
+        clear_output(out_width * renderer.factor, out_height * renderer.factor);
         return;
     }
 
@@ -402,15 +411,36 @@ pub fn run() void {
         divot_extra = 2;
     }
 
-    const extract_width: u32 = @intCast(@min(reg.max_x + 2 + 4 + divot_extra, @as(i32, MAX_IMAGE)));
-    const extract_height: u32 = @intCast(@min(reg.max_y + 1 + 4, @as(i32, MAX_IMAGE)));
-    const aa_width: u32 = @intCast(@min(reg.max_x + 3 + divot_extra, @as(i32, MAX_IMAGE)));
-    const aa_height: u32 = @intCast(@min(reg.max_y + 2, @as(i32, MAX_IMAGE)));
-    const divot_width: u32 = @intCast(@min(reg.max_x + 2, @as(i32, MAX_IMAGE)));
-    const divot_height: u32 = @intCast(@min(reg.max_y + 2, @as(i32, MAX_IMAGE)));
+    const pixel_log2: u32 = if ((reg.status & CONTROL_TYPE_MASK) == CONTROL_TYPE_RGBA8888) 2 else 1;
+    const native_pixels = (reg.max_y + 5) * reg.vi_width + reg.max_x + 16;
+    const native_first = reg.vi_offset - ((2 * reg.vi_width + 8) << @intCast(pixel_log2));
 
-    const area_width: u32 = @intCast(@min(reg.h_res, SCANOUT_WIDTH - reg.h_start));
-    const area_height: u32 = @intCast(@min(reg.v_res, @as(i32, @intCast(out_height)) - reg.v_start));
+    const scale: i32 = @intCast(renderer.factor);
+    reg.h_start *= scale;
+    reg.v_start *= scale;
+    reg.h_res *= scale;
+    reg.v_res *= scale;
+    reg.max_x = reg.max_x * scale + (scale - 1);
+    reg.max_y = reg.max_y * scale + (scale - 1);
+    for (&lines) |*line| {
+        for ([_]usize{ 0, 1, 2, 3, 5 }) |field| {
+            line[field] *= scale;
+        }
+    }
+    const image_limit: i32 = @intCast(max_image());
+    const row_limit: i32 = @intCast(max_rows());
+    const screen_width = SCANOUT_WIDTH * scale;
+    const screen_height = @as(i32, @intCast(out_height)) * scale;
+
+    const extract_width: u32 = @intCast(@min(reg.max_x + 2 + 4 + divot_extra, image_limit));
+    const extract_height: u32 = @intCast(@min(reg.max_y + 1 + 4, row_limit));
+    const aa_width: u32 = @intCast(@min(reg.max_x + 3 + divot_extra, image_limit));
+    const aa_height: u32 = @intCast(@min(reg.max_y + 2, row_limit));
+    const divot_width: u32 = @intCast(@min(reg.max_x + 2, image_limit));
+    const divot_height: u32 = @intCast(@min(reg.max_y + 2, row_limit));
+
+    const area_width: u32 = @intCast(@min(reg.h_res, screen_width - reg.h_start));
+    const area_height: u32 = @intCast(@min(reg.v_res, screen_height - reg.v_start));
     output.ensure(area_width, area_height);
 
     const lines_bytes = std.mem.sliceAsBytes(lines[0..]);
@@ -418,6 +448,9 @@ pub fn run() void {
 
     vk.begin();
     renderer.record_upload();
+    if (renderer.factor > 1) {
+        renderer.resolve_scanout(@intCast(@max(native_first, 0)), @intCast(native_pixels), pixel_log2);
+    }
 
     var extract = ExtractPush{
         .fb_offset = @intCast(reg.vi_offset >> 1),
@@ -471,7 +504,7 @@ pub fn run() void {
         .serrate_shift = 0,
         .serrate_mask = 0,
         .serrate_select = 0,
-        .info_y_shift = 0,
+        .info_scale = renderer.factor,
     };
 
     bind_graphics(scale_pipeline(reg.status), scale_layout, &.{ scale_input, gamma_set });

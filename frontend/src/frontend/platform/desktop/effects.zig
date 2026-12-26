@@ -4,12 +4,13 @@ const shaders = @import("shaders");
 const vulkan = api.global.vulkan;
 
 const intermediate_format = vulkan.VK_FORMAT_B8G8R8A8_UNORM;
-const sets_count = 4;
+const sets_count = 5;
 
 pub const Source = struct {
     view: vulkan.VkImageView,
     width: u32,
     height: u32,
+    height_limit: u32 = 0,
 };
 
 pub const Output = struct {
@@ -59,12 +60,14 @@ var rcas_module: vulkan.VkShaderModule = null;
 
 var fxaa_pipeline: vulkan.VkPipeline = null;
 var easu_pipeline: vulkan.VkPipeline = null;
+var resample_pipeline: vulkan.VkPipeline = null;
 var present_pipeline: vulkan.VkPipeline = null;
 var rcas_pipeline: vulkan.VkPipeline = null;
 var output_format: vulkan.VkFormat = vulkan.VK_FORMAT_UNDEFINED;
 
 var fxaa_target: Target = .{};
 var easu_target: Target = .{};
+var resample_target: Target = .{};
 
 pub fn start() void {
     sampler_nearest = create_sampler(vulkan.VK_FILTER_NEAREST);
@@ -80,16 +83,19 @@ pub fn start() void {
 
     fxaa_pipeline = create_pipeline(fxaa_module, intermediate_format);
     easu_pipeline = create_pipeline(easu_module, intermediate_format);
+    resample_pipeline = create_pipeline(present_module, intermediate_format);
 }
 pub fn stop() void {
     const device = api.gpu.device;
 
     destroy_target(&fxaa_target);
     destroy_target(&easu_target);
+    destroy_target(&resample_target);
 
     destroy_output_pipelines();
     vulkan.vkDestroyPipeline(device, fxaa_pipeline, null);
     vulkan.vkDestroyPipeline(device, easu_pipeline, null);
+    vulkan.vkDestroyPipeline(device, resample_pipeline, null);
 
     vulkan.vkDestroyShaderModule(device, vertex_module, null);
     vulkan.vkDestroyShaderModule(device, present_module, null);
@@ -139,8 +145,30 @@ pub fn record_clear(output: Output) void {
 
 pub fn record(source: Source, output: Output, area: [4]i32, effects: api.gpu.Effects) void {
     var current_view = source.view;
-    const current_width = source.width;
-    const current_height = source.height;
+    var current_width = source.width;
+    var current_height = source.height;
+
+    if (source.height_limit != 0 and current_height > source.height_limit) {
+        const width: u32 = @intCast(@max((@as(u64, current_width) * source.height_limit + current_height / 2) / current_height, 1));
+        ensure_target(&resample_target, width, source.height_limit);
+        update_set(sets[4], current_view, sampler_nearest);
+
+        draw_to_target(&resample_target, .{
+            .view = resample_target.view,
+            .width = width,
+            .height = source.height_limit,
+            .clear = false,
+            .color = output.color,
+            .viewport = .{ 0, 0, @floatFromInt(width), @floatFromInt(source.height_limit) },
+            .pipeline = resample_pipeline,
+            .set = sets[4],
+            .constants = .{},
+        });
+
+        current_view = resample_target.view;
+        current_width = width;
+        current_height = source.height_limit;
+    }
 
     if (effects.fxaa) {
         ensure_target(&fxaa_target, current_width, current_height);

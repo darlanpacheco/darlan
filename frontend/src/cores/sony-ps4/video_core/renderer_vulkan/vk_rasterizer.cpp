@@ -28,6 +28,7 @@ static Shader::PushData MakeUserData(const AmdGpu::Regs& regs) {
     push_data.xscale = regs.viewport_control.xscale_enable ? regs.viewports[0].xscale : 1.f;
     push_data.yoffset = regs.viewport_control.yoffset_enable ? regs.viewports[0].yoffset : 0.f;
     push_data.yscale = regs.viewport_control.yscale_enable ? regs.viewports[0].yscale : 1.f;
+    push_data.render_scale = 1.f;
     return push_data;
 }
 
@@ -196,6 +197,7 @@ void Rasterizer::Draw(bool is_indexed, u32 index_offset) {
         return;
     }
     const auto state = BeginRendering(pipeline);
+    push_data.render_scale = static_cast<float>(render_scale);
 
     BindVertexBuffers(pipeline);
     if (is_indexed) {
@@ -256,6 +258,7 @@ void Rasterizer::DrawIndirect(bool is_indexed, VAddr arg_address, u32 offset, u3
         return;
     }
     const auto state = BeginRendering(pipeline);
+    push_data.render_scale = static_cast<float>(render_scale);
 
     BindVertexBuffers(pipeline);
     if (is_indexed) {
@@ -995,7 +998,8 @@ void Rasterizer::BindTextures(u32 num_images) {
             DEBUG_ASSERT(image.IsRegistered());
 
             if (desc.IsSubrectTexture(image.info)) {
-                auto& backing = image.FindBacking({desc.info.size.width, desc.info.size.height, 1},
+                auto& backing = image.FindBacking({desc.info.size.width * image.scale,
+                                                   desc.info.size.height * image.scale, 1},
                                                   desc.info.num_samples);
                 ASSERT(backing.subrect_valid);
                 auto& view = image.FindView(desc.view_info, backing);
@@ -1056,6 +1060,7 @@ void Rasterizer::BindTextures(u32 num_images) {
 
 RenderState Rasterizer::BeginRendering(const GraphicsPipeline* pipeline) {
     attachment_feedback_loop = false;
+    render_scale = 1;
     const auto& regs = liverpool->regs;
     const auto& key = pipeline->GetGraphicsKey();
     RenderState state;
@@ -1107,8 +1112,11 @@ RenderState Rasterizer::BeginRendering(const GraphicsPipeline* pipeline) {
                                              desc.view_info.range);
         }
 
-        state.width = std::min<u32>(state.width, std::max(image->info.size.width >> mip, 1u));
-        state.height = std::min<u32>(state.height, std::max(image->info.size.height >> mip, 1u));
+        render_scale = std::max(render_scale, image->scale);
+        state.width = std::min<u32>(state.width,
+                                    std::max(image->info.size.width * image->scale >> mip, 1u));
+        state.height = std::min<u32>(state.height,
+                                     std::max(image->info.size.height * image->scale >> mip, 1u));
         state.num_layers = std::min<u32>(state.num_layers, image_view.info.range.extent.layers);
 
         const auto clear_value =
@@ -1158,8 +1166,9 @@ RenderState Rasterizer::BeginRendering(const GraphicsPipeline* pipeline) {
                                              vk::AccessFlagBits2::eDepthStencilAttachmentRead,
                                          desc.view_info.range);
 
-        state.width = std::min<u32>(state.width, image.info.size.width);
-        state.height = std::min<u32>(state.height, image.info.size.height);
+        render_scale = std::max(render_scale, image.scale);
+        state.width = std::min<u32>(state.width, image.info.size.width * image.scale);
+        state.height = std::min<u32>(state.height, image.info.size.height * image.scale);
         state.num_layers = std::min<u32>(state.num_layers, image_view.info.range.extent.layers);
 
         auto& attachment = state.depth_stencil_attachment;
@@ -1429,6 +1438,12 @@ void Rasterizer::UpdateViewportScissorState() const {
             viewport.height = yscale * 2.0f;
         }
 
+        if (!regs.IsClipDisabled()) {
+            viewport.x *= render_scale;
+            viewport.y *= render_scale;
+            viewport.width *= render_scale;
+            viewport.height *= render_scale;
+        }
         viewports.push_back(viewport);
 
         auto vp_scsr = scsr;
@@ -1443,8 +1458,9 @@ void Rasterizer::UpdateViewportScissorState() const {
                 std::min(vp_scsr.bottom_right_y, s16(regs.viewport_scissors[i].bottom_right_y));
         }
         scissors.push_back({
-            .offset = {vp_scsr.top_left_x, vp_scsr.top_left_y},
-            .extent = {vp_scsr.GetWidth(), vp_scsr.GetHeight()},
+            .offset = {static_cast<s32>(vp_scsr.top_left_x * render_scale),
+                       static_cast<s32>(vp_scsr.top_left_y * render_scale)},
+            .extent = {vp_scsr.GetWidth() * render_scale, vp_scsr.GetHeight() * render_scale},
         });
     }
 

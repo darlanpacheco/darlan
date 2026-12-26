@@ -178,6 +178,9 @@ public:
         }
     }
 
+    u32 scale = 1;
+    UniqueImage native;
+
     SmallVector<BackingImage, 2> backing_images;
     BackingImage* backing{};
     u64* memory_usage_counter{};
