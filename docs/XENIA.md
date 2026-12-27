@@ -64,3 +64,6 @@ no fiber was running, every one listed was parked in a wait (events, semaphores,
 objects) with the guest return address in `lr`, and the six `XAM Task Worker` threads are host ones with no guest
 code. So a load can start each game thread by running its wait call again. The report lists at most 8 parked
 fibers per CPU, two CPUs reached that limit.
+
+Dark Souls at that screen holds 1327 mutants, 62 events, 36 threads, 22 semaphores, 4 files, 3 modules, 2 notify
+listeners, 2 sockets and 1 session: the objects step 3 has to cover for this title.

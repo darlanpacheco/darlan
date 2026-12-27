@@ -28,6 +28,7 @@
 #include "xenia/emulator.h"
 #include "xenia/kernel/guest_scheduler.h"
 #include "xenia/kernel/kernel_state.h"
+#include "xenia/kernel/util/object_table.h"
 #include "xenia/kernel/xam/profile_manager.h"
 #include "xenia/kernel/xam/xam_state.h"
 #include "xenia/xbox.h"
@@ -719,9 +720,26 @@ extern "C" const uint8_t* xenia_get_save(size_t* size, bool* changed) {
   return save_bytes.data();
 }
 
+// What the save state has to cover for the running title: its kernel objects by type.
+static void ReportObjects() {
+  static const char* names[] = {"undefined", "enumerator", "event",  "file",          "io completion",
+                                "module",    "mutant",     "notify listener", "semaphore", "session",
+                                "socket",    "symbolic link", "thread", "timer",       "device"};
+  uint32_t counts[std::size(names)] = {};
+  for (const auto& object : emulator->kernel_state()->object_table()->GetAllObjects()) {
+    counts[static_cast<uint32_t>(object->type())]++;
+  }
+  for (size_t type = 0; type < std::size(names); type++) {
+    if (counts[type]) {
+      XELOGI("State report: {} objects of type {}", counts[type], names[type]);
+    }
+  }
+}
+
 extern "C" void xenia_unload() {
   if (getenv("XENIA_STATE_REPORT") && emulator && emulator->kernel_state()) {
     emulator->kernel_state()->guest_scheduler()->ReportStateOnStop();
+    ReportObjects();
   }
   emulator.reset();
   if (content_fd >= 0) {
