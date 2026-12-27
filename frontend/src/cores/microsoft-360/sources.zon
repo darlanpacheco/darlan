@@ -1140,6 +1140,7 @@
             .files = .{
                 "src/cores/microsoft-360/xenia_core/glue.cc",
                 "src/cores/microsoft-360/xenia_core/save.cc",
+                "src/cores/microsoft-360/xenia_core/state_memory.cc",
             },
         },
     },

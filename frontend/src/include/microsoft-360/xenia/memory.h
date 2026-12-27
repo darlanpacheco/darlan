@@ -25,6 +25,9 @@
 #include "xenia/base/mutex.h"
 #include "xenia/cpu/mmio_handler.h"
 #include "xenia/guest_pointers.h"
+class StateReader;
+class StateWriter;
+
 namespace xe {
 
 class Memory;
@@ -127,6 +130,10 @@ union PageEntry {
 // Heap abstraction for page-based allocation.
 class BaseHeap {
  public:
+  // The save state: xenia_core/state_memory.cc.
+  void SaveState(StateWriter& state, bool contents);
+  bool LoadState(StateReader& state, bool contents);
+
   virtual ~BaseHeap();
 
   // Offset of the heap in relative to membase, without host_address_offset
@@ -519,6 +526,9 @@ class PhysicalHeap : public BaseHeap {
 // and can handle reservation and committing of requested pages.
 class Memory {
  public:
+  void SaveState(StateWriter& state);
+  bool LoadState(StateReader& state);
+
   Memory();
   ~Memory();
 
