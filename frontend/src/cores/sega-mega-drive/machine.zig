@@ -677,3 +677,33 @@ fn io_read(offset: u32) u32 {
         else => return 0,
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &pads,
+        &players,
+        &main_cpu,
+        &sound_cpu,
+        &work_ram,
+        &sound_ram,
+        &bus_request,
+        &sound_released,
+        &bus_acknowledge,
+        &bank,
+        &open_bus,
+        &now,
+        &sound_last,
+        &sound_budget,
+        &total_time,
+        &port_data,
+        &port_bus,
+        &port_control,
+        &port_transmit,
+        &port_serial,
+        &pad_state,
+        &team_players,
+        &four_way,
+    });
+}

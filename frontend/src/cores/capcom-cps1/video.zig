@@ -421,3 +421,16 @@ pub fn draw() void {
         draw_layer(layer, false);
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &pixels,
+        &palette,
+        &palette_source,
+        &frames,
+        &sprite_frames,
+        &sprite_next,
+    });
+}

@@ -461,3 +461,24 @@ pub fn write16(address: u32, value: u32) void {
         else => {},
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &mapper,
+        &save,
+        &save_size,
+        &region,
+        &six_buttons,
+        &sram_start,
+        &sram_end,
+        &sram_enabled,
+        &banks,
+        &chip,
+        &boot_mode,
+        &bank_select,
+        &bank_size,
+        &latch,
+    });
+}

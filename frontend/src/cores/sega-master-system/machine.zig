@@ -157,3 +157,18 @@ fn write_port(port: u32, value: u32) void {
         else => {},
     }
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &pads,
+        &pause,
+        &processor,
+        &work_ram,
+        &port_control,
+        &memory_control,
+        &budget,
+        &frame_start,
+    });
+}

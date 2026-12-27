@@ -380,3 +380,26 @@ pub fn boot() void {
     cpu.regs[29] = sign_extend(0xA4001FF0);
     cpu.regs[31] = sign_extend(0xA4001550);
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{ &ram, &dummy_reset_buffers, &cic_seed, &cic_rom_type });
+    // each channel points at its command, in the RAM or in the reset buffers
+    for (&channels) |*channel| {
+        var found = channel.* != null;
+        var length: u32 = 0;
+        var first_byte: ?[*]u8 = null;
+        if (channel.*) |command| {
+            length = @intCast(command.len);
+            first_byte = command.ptr;
+        }
+        stream.fields(.{ &found, &length });
+        stream.pointer(&first_byte, &.{ &ram, std.mem.asBytes(&dummy_reset_buffers) });
+        if (stream.mode == .load) {
+            channel.* = if (found) first_byte.?[0..length] else null;
+        }
+    }
+}
+
+const std = @import("std");

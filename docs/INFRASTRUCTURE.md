@@ -272,6 +272,15 @@ sections of bytes, and the frontend reads, checks and writes the file.
 
 **Keybinds.** `~/.config/frontend/keybinds/<core>.ini`, one file per core, created the first time the core runs. The core names its actions with the optional `core_get_keybinds`; with the optional `core_get_keybinds_file` (a name, no extension) several cores share one file (the image and video cores use `media`, from `src/libs/controls`); the format, the names and the defaults are in `BINDS.md`.
 
+**Save states.** With `AUTO-SAVE-STATE` the whole machine is written to `~/.config/frontend/autosaves/<core>/<game>.autosave`
+when the game is closed, and `AUTO-LOAD-STATE` loads it when the game is opened. The file is not loaded, with a message,
+when it is broken, of another game file, of a layout the core does not have (another version or resolution; the sizes
+are compared, not the meaning of the bytes), or older than the `.save` (the
+`.save` differs from the one of the moment of the state), so it never takes back what was saved inside the game.
+`nintendo-64` writes the machine plus the two memories that exist only on the GPU (coverage bits and TMEM), and
+translates its code again after a load. `sony-ps2` uses the save state of PCSX2, which warns that it may not be
+stable with the MTVU speed hack on.
+
 **Layout** (little-endian):
 ```
 header       128 bytes
@@ -409,6 +418,8 @@ STRETCH = OFF
 FULLSCREEN = OFF
 VSYNC = ON
 FPS = 60
+AUTO-SAVE-STATE = OFF
+AUTO-LOAD-STATE = OFF
 ```
 
 ```
@@ -425,6 +436,8 @@ VSYNC              OFF, ON                   default ON, the swapchain waits for
                                              (IMMEDIATE, or MAILBOX when the GPU has no IMMEDIATE)
 FPS                30, 60, 75, 90, 120,      default 60, the most pictures drawn per second, used when VSYNC = OFF (with
                    144, 165, 240, OFF        VSYNC = ON the display sets the rate), OFF is no limit; the core still runs at its own rate
+AUTO-SAVE-STATE    OFF, ON                   default OFF, save the state when the game is closed (see "Save states")
+AUTO-LOAD-STATE    OFF, ON                   default OFF, load that state when the game is opened (see "Save states")
 ```
 
 The frontend has total control: OFF forces the feature off even if the game asks for it, and a core never changes
@@ -521,9 +534,10 @@ before the size count, because it removes code and dependencies.
    point. A core that hands over a CPU picture also exports `core_renders_3d`, or the frontend leaves its picture as it is.
    2D cores ignore the option. Check: the size of the picture at 480, 720, 1080 and one odd height (900), and the picture
    looked at; what the core cannot do goes in its document.
-8. **Save states (planned, not implemented in any core yet).** Every core writes and reads its whole state, so the
-   frontend saves it when a game is closed and loads it when the game is opened again. Where the original has save states,
-   port them; where it has none (`nintendo-switch`, `sony-ps4`) or they are not reliable (`microsoft-360`), it is new work.
+8. **Save states.** The core imports `state` (`src/libs/state`), gives each module a `serialize` that lists its
+   variables and declares the walk (`Snapshot.declare`). ROMs and computed tables are left out; a data pointer is
+   refused by the compiler and is stored as a place in a known memory (`Stream.pointer`) or rebuilt after loading. Check:
+   save in one process, load in another and compare picture and sound of the next frames, bit for bit, on every game.
 
 **5. Faithfulness.** Port the upstream's real design and keep game compatibility at 100%: no invented simplifications, no
 per-game patches (see "Cores"), no tests against another emulator while porting. Every deviation is listed in the core's
@@ -675,11 +689,13 @@ Run the grep when you finish a core and when you start a session.
 - TODO: unused libraries. Done for `sony-ps2`, `sony-ps4` and `nintendo-switch` (2026-12-22). Still to check: `microsoft-360`
   and the frontend's own libraries (`glfw`, `miniaudio`, `plutovg`, `plutosvg`, `vulkan`, `libretro`) with `dport clean -u`;
   the Zig cores have no `sources.zon`, so their `src/libs` use is checked by hand.
-- TODO: bring back the optimizations cut before the rule of "Goal" (owner, 2026-12-25): idle loop skipping (`FBNEO.md` CPS3, `MGBA.md`) and the threaded renderer (`MEDNAFEN_SUPAFAUST.md`), and review the cut lists of the other cores for more. Not done: only the rule was changed. To close: port one at a time and measure each against the original; per game tables (`cps3_speedup_*`) stay forbidden until the owner decides.
+- TODO: bring back the optimizations cut before the rule of "Goal" (owner, 2026-12-25): idle loop skipping (CPS3 and GBA done on 2026-12-26, `FBNEO.md`, `MGBA.md`) and the threaded renderer (`MEDNAFEN_SUPAFAUST.md`), and review the cut lists of the other cores for more. Not done: only the rule was changed. To close: port one at a time and measure each against the original; per game tables (`cps3_speedup_*`) stay forbidden until the owner decides.
 - TODO: `dport check` still fails a core deeper than 3 folders and the `Code` rules call that an aim. Not done: only the documents were changed. To close: make the depth a warning in `dport.py`, and check `docs/CODE.md` and the core documents for the old `comptime` and empty `cpu/` folder rules.
 - TODO: `RESOLUTION` above the size the game draws at in `sony-ps4` is experimental (up to 4x, `SHADPS4.md`; every other 3D core has any height). Not done: images of other sizes and shaders that address pixels are not scaled. To close: scale them.
 - TODO: every core at least as fast as its original ("Goal"). Not done: some are slower; each core document has the numbers and its own TODO. To close: the N64 frame time first, then the others.
-- TODO: save states with auto save and auto load, in every emulator core (owner, 2026-12-26; step 8 of "How to port an emulator"). Not done: planned only, after the internal resolution. To close: add the calls to the Core API, the two options and the files in the frontend, then each core.
+- TODO: save states in `microsoft-360`, `nintendo-switch` and `sony-ps4`. Their originals have none to port: the
+  guest runs on host threads, stopped inside the C++ of the kernel and of the GPU, and those stacks cannot be written
+  to a file and read in another run. `nintendo-switch-2` has no core yet.
 - TODO: antialiasing and texture filters in the emulator cores (owner, 2026-12-26): some may still smooth the picture or filter textures on their own. Not done: not surveyed yet. To close: go core by core, find every antialiasing, smoothing and texture filter the core adds by itself (not what the console's game asks of its hardware) and remove it, then look at each core in game.
 - TODO: decide whether the draw rate is decoupled from the core's rate (a core at 60 on a 75 Hz display shows the same picture in 15 of every 75 draws) and whether the core run is paced by the display when VSYNC = ON. Not done because it needs a measurement on a second display; `FRONTEND_PROFILE=1` prints the numbers.
 - TODO: apply the platform rule to the cores that exist. Today the code that talks to the operating system is mixed in the shared folders of the Switch, PS2, 360 and PS4 cores (and no arm64 or riscv64 code is written). Not done now because only the rule was asked for. To close: list the OS calls of each core (`grep -rn "mmap\|pthread\|__linux__\|_WIN32\|sigaction\|futex"`), move them into `platforms/linux`, and update the "Layout" of each core document. The PS4 core has the most: the memory manager, the signal handlers and the guest threads.

@@ -163,3 +163,23 @@ pub fn end_frame() void {
     update(cpum.timestamp);
     last_master_timestamp = 0;
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &ram,
+        &io_from_spc,
+        &io_to_spc,
+        &control,
+        &wizard_ram,
+        &dsp_addr,
+        &t01_pre_div,
+        &target,
+        &count,
+        &out,
+        &last_master_timestamp,
+        &run_count_mod,
+        &clock_multiplier,
+    });
+}

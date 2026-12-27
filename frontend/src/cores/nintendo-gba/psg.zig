@@ -722,3 +722,21 @@ pub fn sample_output() [2]i32 {
 
     return .{ output_left, output_right };
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &channel_1,
+        &channel_2,
+        &channel_3,
+        &channel_4,
+        &volume_right,
+        &volume_left,
+        &routing,
+        &playing,
+        &frame,
+        &skip_frame,
+        &enabled,
+    });
+}

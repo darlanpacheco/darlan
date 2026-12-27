@@ -417,3 +417,19 @@ pub fn clock(cycles: u32) void {
         else => prescale(cycles * 3, 341),
     }
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &chr_banks,
+        &prg_banks,
+        &mode,
+        &counter,
+        &latch,
+        &enabled,
+        &enabled_after,
+        &accumulator,
+        &selection,
+    });
+}

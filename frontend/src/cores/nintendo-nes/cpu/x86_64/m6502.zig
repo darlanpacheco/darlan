@@ -655,3 +655,27 @@ fn execute(opcode: u8) void {
         0x1a, 0x3a, 0x5a, 0x7a, 0xda, 0xea, 0xfa => {},
     }
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &pc,
+        &a,
+        &x,
+        &y,
+        &s,
+        &p,
+        &data_bus,
+        &count,
+        &cycles,
+        &stall,
+        &irq_lines,
+        &polled_i,
+        &reset_pending,
+        &nmi_pending,
+        &nmi_delayed,
+        &jammed,
+        &extra,
+    });
+}

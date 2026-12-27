@@ -1,3 +1,4 @@
+const Snapshot = @import("state");
 const std = @import("std");
 const rom = @import("rom.zig");
 const machine = @import("machine.zig");
@@ -49,6 +50,25 @@ var loaded = false;
 var game_buffer: [64]u8 = undefined;
 var game_length: usize = 0;
 var save_shadow: [SAVE_SIZE]u8 = @splat(0);
+
+comptime {
+    Snapshot.declare(walk);
+}
+
+fn walk(stream: *Snapshot.Stream) void {
+    machine.serialize(stream);
+    // the fetch page is a pointer and the loop skip starts over
+    stream.fields_except(&machine.cpu, &.{ "code_words", "code_page" });
+    if (stream.mode == .load) {
+        machine.cpu.code_page = 0xFFFFFFFF;
+        machine.cpu.busy = true;
+    }
+    // the region patch of the BIOS
+    stream.slice(std.mem.asBytes(&rom.bios));
+    sound.serialize(stream);
+    state.serialize(stream);
+    video.serialize(stream);
+}
 
 export fn core_get_info(info: *Info) void {
     info.* = .{

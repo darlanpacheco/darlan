@@ -122,3 +122,9 @@ pub fn clear_interrupt(source: u32) void {
     regs[INTR_REG] = regs[INTR_REG] & ~source;
     cpu.interrupt.check_interrupt(cpu.CP0_CAUSE_IP2, pending());
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{ &regs });
+}

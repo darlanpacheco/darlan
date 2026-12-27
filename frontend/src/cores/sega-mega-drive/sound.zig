@@ -125,3 +125,22 @@ pub fn set_fm_reset(now: i64, held: bool) void {
     }
     fm_held = held;
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &output_frames,
+        &clock,
+        &time,
+        &fm_next,
+        &fm_values,
+        &fm_held,
+        &latch,
+        &sample_fraction,
+        &sample_left,
+        &sample_span,
+        &accumulator,
+        &dc,
+    });
+}

@@ -159,3 +159,16 @@ pub fn hblank_late() void {
 pub fn run_frame() void {
     ppu.run_frame();
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &ram,
+        &pal,
+        &pads,
+        &four_score,
+        &pad_position,
+        &strobe,
+    });
+}

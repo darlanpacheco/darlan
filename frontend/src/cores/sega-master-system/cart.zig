@@ -147,3 +147,19 @@ pub fn write(address: u32, value: u8) void {
         .none => {},
     }
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &ram,
+        &ram_used,
+        &pal,
+        &mapper,
+        &page_mask,
+        &rom_mask,
+        &frame,
+        &bank_add,
+        &banks,
+    });
+}

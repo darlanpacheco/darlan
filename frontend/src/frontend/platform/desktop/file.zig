@@ -99,6 +99,21 @@ pub fn write(path: []const u8, data: []const u8) void {
     }
 }
 
+pub fn rename(from: []const u8, to: []const u8) void {
+    var from_buffer: [1024]u8 = undefined;
+    var to_buffer: [1024]u8 = undefined;
+    const c_from = api.global.c_string(&from_buffer, from);
+    const c_to = api.global.c_string(&to_buffer, to);
+
+    if (builtin.os.tag == .windows) {
+        _ = stdio.remove(c_to.ptr);
+    }
+    if (stdio.rename(c_from.ptr, c_to.ptr) != 0) {
+        api.global.print(to);
+        @panic("file write error");
+    }
+}
+
 pub fn make_directory(path: []const u8) void {
     var path_buffer: [1024]u8 = undefined;
     const c_path = api.global.c_string(&path_buffer, path);

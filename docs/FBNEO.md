@@ -182,10 +182,16 @@ Files ported: `src/burn/drv/cps3/` (`cps3run.cpp`, `cps3snd.cpp`, `d_cps3.cpp`) 
 ### Cut
 - Every option: DIP switches (the region of the set is used), reset button, SOCD cleaning, layer toggles and the
   "less sprite lag" mode.
-- The SH-2 idle loop detection, `Sh2BurnUntilInt` and the per game speed up hacks (`cps3_speedup_*`): they only skip
-  cycles.
+- The per game speed up hacks (`cps3_speedup_*`, `Sh2BurnUntilInt`): a generic loop skip replaces them ("Loop skip").
 - The "all attacks" button of JoJo, cheats, save states, hiscore, OST packs, logging and the serial link and external
   DMA requests of the SH-2 (only used by the 32X).
+
+### Loop skip
+The game waits for the next interrupt in its task scheduler, counting the passes in RAM. `skip_idle_loop` in `sh2.zig`
+takes a snapshot (registers and every RAM word written since) at a backward branch and, when the registers come back the
+same and the only words that changed are up to two counters that grow by the same amount in the same number of cycles,
+it advances whole passes at once and adds what the counters would have gained. Interrupts, DMA, the chip's registers and
+any I/O stop it. There is no table per game.
 
 ### Progress
 ```
@@ -275,7 +281,12 @@ Measured on 2026-12-25 on the same machine, both in a window of the same size, `
 | sfiii3 | 7.26 | 0.84 | +769% |
 | **average of 1** | 7.26 | 0.84 | +769% |
 
-- TODO: reach the speed of the original (today +769%). Not done: the cause was not profiled. To close: profile both on the slowest game above, fix, and measure again.
+On 2026-12-26, with the loop skip and the code page cache of the fetch, `sfiii3` takes 1.70 ms (+103%) in the same
+measurement. In a test without a window, 12000 frames into a fight give the same picture and sound, bit for bit, as
+before the change, and the time per frame goes from 7.3 to 2.3 ms.
+
+- TODO: reach the speed of the original (today +103%). Not done: what is left is the interpreter and the video, not
+  profiled (no `perf` on the machine). To close: time the parts and compare with `sh2.cpp` and the video of FB Neo.
 
 ## Neo Geo against FB Neo
 Measured on 2026-12-25 on the same machine, both in a window of the same size, `run` milliseconds per frame from `dport perf` (20 s after 5 s of warm-up). The original is the `fbneo` core of RetroArch.

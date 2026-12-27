@@ -1,3 +1,5 @@
+const State = @import("state");
+const vdp = @import("vdp.zig");
 const std = @import("std");
 const cart = @import("cart.zig");
 const machine = @import("machine.zig");
@@ -42,6 +44,16 @@ pub const Save = extern struct {
 
 var loaded = false;
 var save_shadow: [cart.RAM_SIZE]u8 = @splat(0);
+
+comptime {
+    State.declare(walk);
+}
+
+fn walk(stream: *State.Stream) void {
+    for (&[_]*const fn (*State.Stream) void{ cart.serialize, machine.serialize, psg.serialize, render.serialize, vdp.serialize }) |module| {
+        module(stream);
+    }
+}
 
 export fn core_get_info(info: *Info) void {
     info.* = .{

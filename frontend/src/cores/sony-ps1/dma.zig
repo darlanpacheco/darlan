@@ -355,3 +355,18 @@ pub fn read(address: u32) u32 {
     }
     return value >> @intCast((address & 3) * 8);
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &channels,
+        &cycle_counter,
+        &enables,
+        &interrupt_control,
+        &interrupt_status,
+        &irq_out,
+        &last,
+        &cycle_steal,
+    });
+}

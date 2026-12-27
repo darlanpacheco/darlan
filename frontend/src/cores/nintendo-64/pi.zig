@@ -166,3 +166,9 @@ pub fn end_of_dma_event() void {
     regs[STATUS_REG] = regs[STATUS_REG] | STATUS_INTERRUPT;
     mi.raise_interrupt(mi.INTR_PI);
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{ &regs });
+}

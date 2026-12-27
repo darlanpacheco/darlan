@@ -391,3 +391,9 @@ pub fn gen_interrupt() void {
         },
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{ &node_type, &node_count, &node_next, &free_stack, &free_index, &first });
+}

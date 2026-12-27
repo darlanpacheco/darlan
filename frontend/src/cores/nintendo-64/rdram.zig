@@ -174,3 +174,9 @@ pub fn write_dram(address: u32, value: u32, mask: u32) void {
         memory.masked_write(&dram[dram_index(address)], value, mask);
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{ &dram, &regs, &corrupted });
+}

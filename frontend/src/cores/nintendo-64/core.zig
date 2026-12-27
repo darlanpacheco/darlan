@@ -10,6 +10,14 @@ const rdram = @import("rdram.zig");
 const controller = @import("controller.zig");
 const vk = @import("vk.zig");
 const output = @import("output.zig");
+const state_pif = @import("pif.zig");
+const state_mi = @import("mi.zig");
+const state_pi = @import("pi.zig");
+const state_ri = @import("ri.zig");
+const state_rsp = @import("rsp.zig");
+const state_rdp = @import("rdp.zig");
+const state_si = @import("si.zig");
+const Snapshot = @import("state");
 
 pub const VIDEO_MODE_CPU: u32 = 0;
 pub const VIDEO_MODE_VULKAN: u32 = 1;
@@ -116,6 +124,29 @@ fn resample_audio() void {
     if (resample_phase < 0) {
         resample_phase = 0;
     }
+}
+
+fn walk(stream: *Snapshot.Stream) void {
+    cpu.r4300.serialize(stream);
+    ai.serialize(stream);
+    cart.serialize(stream);
+    commands.serialize(stream);
+    rdram.serialize(stream);
+    vi.serialize(stream);
+    state_pif.serialize(stream);
+    state_mi.serialize(stream);
+    state_pi.serialize(stream);
+    state_ri.serialize(stream);
+    state_rsp.serialize(stream);
+    state_rdp.serialize(stream);
+    state_si.serialize(stream);
+    renderer.serialize(stream);
+    scanout.serialize(stream);
+    stream.fields(.{ &audio_frames, &resample_phase, &last_left, &last_right });
+}
+
+comptime {
+    Snapshot.declare(walk);
 }
 
 export fn core_get_info(info: *Info) void {

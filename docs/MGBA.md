@@ -71,12 +71,28 @@ Tested headless: Super Mario Advance 2 (title screen), Pokemon Emerald (menu), K
 - The mixer output is fixed at 32768 Hz: when a game raises the sound resolution (SOUNDBIAS), the extra samples of
   each 1/16384 s step are averaged down to two, so the frontend always receives one rate.
 - The MP2K high quality mixer (an mGBA option that replaces the game's sound driver) is cut.
-- Idle loop detection and the AGB print debug channel are cut: they are an optimization and a developer tool.
+- The AGB print debug channel is cut: it is a developer tool.
+- Idle loops: not mGBA's analysis or its table per game. A short Thumb loop that stores nothing, reads only work RAM or
+  ROM and comes back to the same registers has its whole passes skipped up to the next event (`arm7.skip_idle_loop`).
 - The ROM is copied into a buffer the core owns. Non power of two ROMs become a 32 MiB buffer and 1 MiB ROMs
   (Classic NES) are mirrored four times, like mGBA.
 - The frontend's `RESOLUTION` and `ANISOTROPIC` do not apply: the core renders 240x160 on the CPU.
 
 ## Speed against mGBA
+On 2026-12-26, after drawing text backgrounds a tile at a time, not drawing unchanged lines again and the idle loop
+skip, measured the same way with `UPSCALING = OFF`, with another heavy program open:
+
+| Game | ours ms | original ms | ours |
+|---|---|---|---|
+| pokemon-emerald | 1.21 | 0.90 | +34% |
+| super-mario-advance-iii | 1.08 | 0.68 | +59% |
+| zelda-viii | 0.48 | 0.48 | 0% |
+
+Without a window, the 14 games give the same picture and sound, bit for bit, over 6000 frames of scripted input, and
+their average goes from 1.48 to 0.96 ms per frame.
+
+The table below is the one before these changes.
+
 Measured on 2026-12-25 on the same machine, both in a window of the same size, `run` milliseconds per frame from `dport perf` (20 s after 5 s of warm-up). The original is the `mgba` core of RetroArch.
 
 | Game | ours ms | original ms | ours |

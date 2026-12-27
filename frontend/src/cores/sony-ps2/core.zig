@@ -46,6 +46,8 @@ extern fn ps2_run_frame() bool;
 extern fn ps2_set_options(height: u32, anisotropy: u32) void;
 extern fn ps2_get_pixels(width: *u32, height: *u32) ?[*]const u32;
 extern fn ps2_get_audio(frames: *u32) ?[*]const i16;
+extern fn ps2_get_state(size: *usize) ?[*]const u8;
+extern fn ps2_set_state(data: [*]const u8, size: usize) bool;
 extern fn ps2_unload() void;
 
 const shader_names = [_][*:0]const u8{ "tfx.glsl", "convert.glsl", "present.glsl", "interlace.glsl", "merge.glsl", "imgui.glsl" };
@@ -148,6 +150,24 @@ export fn core_get_save(target: *Save) void {
     } else {
         target.* = .{ .data = &empty_save, .size = 0, .changed = false };
     }
+}
+
+pub const State = extern struct {
+    data: [*]const u8,
+    size: usize,
+};
+
+export fn core_get_state(target: *State) void {
+    var size: usize = 0;
+    const data = ps2_get_state(&size);
+    target.* = .{
+        .data = data orelse &empty_save,
+        .size = if (data == null) 0 else size,
+    };
+}
+
+export fn core_set_state(data: [*]const u8, size: usize) bool {
+    return ps2_set_state(data, size);
 }
 
 export fn core_unload() void {

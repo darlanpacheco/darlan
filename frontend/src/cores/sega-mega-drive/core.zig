@@ -1,3 +1,7 @@
+const Snapshot = @import("state");
+const state_eeprom = @import("eeprom.zig");
+const state_psg = @import("psg.zig");
+const state_ym2612 = @import("ym2612.zig");
 const std = @import("std");
 const cart = @import("cart.zig");
 const machine = @import("machine.zig");
@@ -43,6 +47,21 @@ pub const Save = extern struct {
 
 var loaded = false;
 var save_shadow: [cart.SAVE_CAPACITY]u8 = @splat(0);
+
+comptime {
+    Snapshot.declare(walk);
+}
+
+fn walk(stream: *Snapshot.Stream) void {
+    cart.serialize(stream);
+    state_eeprom.serialize(stream);
+    machine.serialize(stream);
+    state_psg.serialize(stream);
+    render.serialize(stream);
+    sound.serialize(stream);
+    vdp.serialize(stream);
+    state_ym2612.serialize(stream);
+}
 
 export fn core_get_info(info: *Info) void {
     info.* = .{

@@ -40,3 +40,14 @@ pub fn write(address: u32, value: u32) void {
         else => {},
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &data,
+        &mode,
+        &control,
+        &baud,
+    });
+}

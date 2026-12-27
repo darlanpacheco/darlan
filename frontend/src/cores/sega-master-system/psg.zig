@@ -156,3 +156,27 @@ pub fn write(target: i64, value: u8) void {
         noise_shifter = 0x8000;
     }
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &output_frames,
+        &clock,
+        &time,
+        &latch,
+        &square_period,
+        &square_counter,
+        &square_phase,
+        &volume,
+        &noise_select,
+        &noise_white,
+        &noise_shifter,
+        &noise_counter,
+        &sample_fraction,
+        &sample_left,
+        &sample_span,
+        &accumulator,
+        &dc,
+    });
+}

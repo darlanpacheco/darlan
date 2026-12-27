@@ -151,3 +151,15 @@ pub fn write_cnt_hi(index: u32, control: u32) void {
         update_register(index, 0);
     }
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &timers,
+    });
+}
+
+pub fn scheduled() [4]*timing.Event {
+    return .{ &events[0], &events[1], &events[2], &events[3] };
+}

@@ -1,3 +1,11 @@
+const Snapshot = @import("state");
+const state_apu = @import("apu.zig");
+const state_bus = @import("bus.zig");
+const state_dma = @import("dma.zig");
+const state_ppu = @import("ppu.zig");
+const state_sa1 = @import("sa1.zig");
+const state_sdd1 = @import("sdd1.zig");
+const state_superfx = @import("superfx.zig");
 const std = @import("std");
 const cart = @import("cart.zig");
 const dsp = @import("dsp.zig");
@@ -47,6 +55,31 @@ const HEIGHT: usize = 224;
 
 var loaded = false;
 var save_shadow: [0x100000]u8 = @splat(0);
+
+comptime {
+    Snapshot.declare(walk);
+}
+
+fn walk(stream: *Snapshot.Stream) void {
+    state_apu.serialize(stream);
+    state_bus.serialize(stream);
+    cart.serialize(stream);
+    state_dma.serialize(stream);
+    dsp.serialize(stream);
+    input.serialize(stream);
+    machine.serialize(stream);
+    state_ppu.serialize(stream);
+    render.serialize(stream);
+    state_sa1.serialize(stream);
+    state_sdd1.serialize(stream);
+    state_superfx.serialize(stream);
+    // the processors point at their buses
+    stream.fields_except(&state_apu.spc, &.{"bus"});
+    stream.fields_except(&state_bus.cpum, &.{"rw_index"});
+    stream.fields_except(&machine.core_cpu, &.{"bus"});
+    stream.fields_except(&state_sa1.sa1, &.{"rw_index"});
+    stream.fields_except(&state_sa1.core, &.{"bus"});
+}
 
 export fn core_get_info(info: *Info) void {
     info.* = .{

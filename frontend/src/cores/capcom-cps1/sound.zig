@@ -144,3 +144,19 @@ pub fn take_samples() []const i16 {
     count = 0;
     return buffer[0..length];
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &cpu,
+        &work_ram,
+        &bank,
+        &register,
+        &samples_done,
+        &latch,
+        &fade,
+        &buffer,
+        &count,
+    });
+}

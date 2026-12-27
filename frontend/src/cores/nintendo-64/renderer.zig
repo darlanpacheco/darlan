@@ -1834,3 +1834,41 @@ pub fn set_primitive_depth(depth: u32, dz: u32) void {
     constants.prim_depth = @bitCast((depth & 0x7fff) << 16);
     constants.prim_dz = @truncate(dz);
 }
+
+const Snapshot = @import("state");
+
+const TMEM_SIZE = 0x1000;
+
+fn copy_part(source: vk.Buffer, source_offset: u64, target: vk.Buffer, target_offset: u64, size: u64) void {
+    const region = vulkan.VkBufferCopy{ .srcOffset = source_offset, .dstOffset = target_offset, .size = size };
+    vk.f.cmd_copy_buffer.?(vk.cmd, source.handle, target.handle, 1, &region);
+}
+
+// Coverage bits and texture memory live only on the GPU; they cross through the staging buffer.
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{ &fb_addr, &fb_depth_addr, &fb_width, &fb_deduced_height, &fb_fmt, &fb_depth_write_pending, &fb_color_write_pending, &scissor_state, &static_state, &depth_blend, &tiles, &constants });
+
+    if (stream.mode == .save) {
+        vk.begin();
+        copy_part(hidden_buffer, 0, staging, 0, HIDDEN_SIZE);
+        copy_part(tmem, 0, staging, HIDDEN_SIZE, TMEM_SIZE);
+        var barrier = std.mem.zeroes(vulkan.VkMemoryBarrier);
+        barrier.sType = vulkan.VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+        barrier.srcAccessMask = vulkan.VK_ACCESS_TRANSFER_WRITE_BIT;
+        barrier.dstAccessMask = vulkan.VK_ACCESS_HOST_READ_BIT;
+        vk.f.cmd_pipeline_barrier.?(vk.cmd, vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT, vulkan.VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &barrier, 0, null, 0, null);
+        vk.submit();
+    }
+
+    stream.slice(staging.mapped[0 .. HIDDEN_SIZE + TMEM_SIZE]);
+
+    if (stream.mode == .load) {
+        vk.begin();
+        copy_part(staging, 0, hidden_buffer, 0, HIDDEN_SIZE);
+        copy_part(staging, HIDDEN_SIZE, tmem, 0, TMEM_SIZE);
+        vk.compute_barrier();
+        vk.submit();
+        dirty_count = 0;
+        rdram_on_gpu = false;
+    }
+}

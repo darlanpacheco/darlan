@@ -1,3 +1,5 @@
+const Snapshot = @import("state");
+const state_sound = @import("sound.zig");
 const std = @import("std");
 const rom = @import("rom.zig");
 const machine = @import("machine.zig");
@@ -50,6 +52,18 @@ pub const Save = extern struct {
 var loaded = false;
 var game_buffer: [64]u8 = undefined;
 var game_length: usize = 0;
+
+comptime {
+    Snapshot.declare(walk);
+}
+
+fn walk(stream: *Snapshot.Stream) void {
+    eeprom.serialize(stream);
+    machine.serialize(stream);
+    qsound.serialize(stream);
+    state_sound.serialize(stream);
+    video.serialize(stream);
+}
 
 export fn core_get_info(info: *Info) void {
     info.* = .{

@@ -176,3 +176,12 @@ fn device_write(timestamp: i32, address: u32, value: u32, size: u32) void {
         timer.write(timestamp, address, value);
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &ram,
+        &system_control,
+    });
+}

@@ -509,3 +509,26 @@ pub fn draw() void {
         draw_sprites(previous + 1, 7);
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &palette,
+        &palette_source,
+        &save_registers,
+        &save_four,
+        &raster_line,
+        &pixels,
+        &z_buffer,
+        &z_value,
+        &max_z_value,
+        &max_z_mask,
+        &z_offset,
+        &sprite_frames,
+        &sprite_next,
+        &start_line,
+        &end_line,
+        &cached_mask,
+    });
+}

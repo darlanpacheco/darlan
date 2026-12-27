@@ -230,3 +230,19 @@ pub fn ppu_fetch(addr: u32) void {
         cart.chr4(@intCast(side * 0x1000), banks[side * 2 + 1]);
     }
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &registers,
+        &shift,
+        &shift_count,
+        &last_reset,
+        &tournament_count,
+        &tournament_control,
+        &latches,
+        &banks,
+        &work_ram,
+    });
+}

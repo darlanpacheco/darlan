@@ -188,3 +188,28 @@ pub fn read(ticks: i64) u32 {
     }
     return (out << 1) | tp;
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &seconds,
+        &minutes,
+        &hours,
+        &day,
+        &month,
+        &year,
+        &weekday,
+        &mode,
+        &tp_mode,
+        &registers,
+        &command,
+        &count,
+        &tp_count,
+        &interval,
+        &tp,
+        &previous_clock,
+        &previous_strobe,
+        &last_ticks,
+    });
+}

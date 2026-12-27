@@ -8,7 +8,7 @@ const main = &bus.cpum;
 const NO_RAM: usize = @import("std").math.maxInt(usize);
 
 pub var sa1: w65816.Misc = .{ .rw_index = &bus.rw_index_storage };
-var core: w65816.Core = .{ .bus = &sa1 };
+pub var core: w65816.Core = .{ .bus = &sa1 };
 
 var read_funcs: [768]w65816.ReadFn = @splat(&empty_read);
 var write_funcs: [768]w65816.WriteFn = @splat(&empty_write);
@@ -796,4 +796,53 @@ pub fn init() void {
     cart.chip_reset = &reset;
     cart.chip_event = &event_handler;
     cart.chip_adjust_ts = &adjust_ts;
+}
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &read_funcs,
+        &write_funcs,
+        &rw_index,
+        &vector_space,
+        &vector_mask,
+        &main_vectors,
+        &sa1_cpu_control,
+        &sa1_cpu_irq_enable,
+        &sa1_cpu_irq_pending,
+        &main_cpu_control,
+        &main_cpu_irq_enable,
+        &main_cpu_irq_pending,
+        &dma_control,
+        &dma_char_conv_param,
+        &dma_source_addr,
+        &dma_dest_addr,
+        &dma_length,
+        &dma_finish_ts,
+        &dma_char_conv_source_x_tile,
+        &dma_char_conv_source_y_tile,
+        &dma_char_conv_ccv_counter,
+        &char_conv_tile_y,
+        &char_conv_bm_regs,
+        &dma_char_conv_auto_active,
+        &rom_bank,
+        &rom_base,
+        &main_bwram_bank,
+        &sa1_bwram_bank,
+        &bwram_write_enable,
+        &bwram_write_protect_size,
+        &iwram_write_enable,
+        &bwram_bitmap_format,
+        &math_control,
+        &var_len_control,
+        &math_param,
+        &math_result,
+        &var_len_addr,
+        &var_len_cur_addr,
+        &var_len_cur_bit_offs,
+        &var_len_buffer,
+        &sa1_cpu_bound_ts,
+        &iram,
+    });
 }

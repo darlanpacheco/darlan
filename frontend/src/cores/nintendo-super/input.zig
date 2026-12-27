@@ -174,3 +174,16 @@ pub fn reset(powering_up: bool) void {
         }
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &pads,
+        &pending,
+        &taps,
+        &wrio,
+        &joy_ls,
+        &joy_auto_read,
+    });
+}

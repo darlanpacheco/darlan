@@ -225,3 +225,16 @@ pub fn frames_per_second() f64 {
     }
     return 21477272.7 / (1364.0 * 262.0);
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &wram,
+        &multiplicand,
+        &mult_product,
+        &dividend,
+        &div_quotient,
+        &wram_address,
+    });
+}

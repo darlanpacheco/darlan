@@ -66,3 +66,9 @@ pub fn set_rounding() void {
 
     load_mxcsr(mxcsr);
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{ &fpr });
+}

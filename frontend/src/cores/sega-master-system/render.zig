@@ -395,3 +395,15 @@ pub fn render_line(line: u32, lines: u32) void {
         output_line(row);
     }
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &video,
+        &text_counter,
+        &line_buffer,
+        &sprites,
+        &sprite_count,
+    });
+}

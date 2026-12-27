@@ -562,6 +562,11 @@ fn conditional_branch(cpu: *Cpu, opcode: u32) void {
         const offset = arm7.sign_extend_8(opcode) << 1;
         cpu.registers[arm7.REGISTER_PC] = cpu.registers[arm7.REGISTER_PC] +% offset;
         cycles = cycles + arm7.write_pc_thumb(cpu);
+        finish(cpu, cycles);
+        if (offset >= 0xFFFFFFC0) {
+            arm7.skip_idle_loop(cpu);
+        }
+        return;
     }
 
     finish(cpu, cycles);
@@ -570,6 +575,7 @@ fn conditional_branch(cpu: *Cpu, opcode: u32) void {
 fn software_interrupt(cpu: *Cpu, opcode: u32) void {
     const cycles = arm7.get_prefetch_cycles_thumb(cpu);
 
+    cpu.idle_busy = true;
     cpu.handlers.software_interrupt_16(cpu, opcode & 0xFF);
 
     finish(cpu, cycles);
@@ -583,6 +589,9 @@ fn branch(cpu: *Cpu, opcode: u32) void {
     cycles = cycles + arm7.write_pc_thumb(cpu);
 
     finish(cpu, cycles);
+    if (offset >= 0xFFFFFFC0) {
+        arm7.skip_idle_loop(cpu);
+    }
 }
 
 fn branch_link_high(cpu: *Cpu, opcode: u32) void {

@@ -598,3 +598,13 @@ pub fn read_data(which: u32) u32 {
         else => data[which],
     };
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &control,
+        &data,
+        &flags,
+    });
+}

@@ -375,3 +375,28 @@ pub fn init() void {
     }
     cart.chip_reset = &reset;
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &rom_bank,
+        &rom_base,
+        &dma_enable,
+        &dma_regs,
+        &dma_trigger_addr,
+        &dma_count,
+        &depth,
+        &depth_planes,
+        &input_addr,
+        &input_bits,
+        &input_bits_count,
+        &prev_bits_mask,
+        &prev_bits,
+        &output_buf_pos,
+        &output_buf_pos_mask,
+        &output_buf,
+        &bitgen,
+        &contexts,
+    });
+}

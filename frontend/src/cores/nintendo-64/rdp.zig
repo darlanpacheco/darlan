@@ -185,3 +185,9 @@ pub fn process_list() void {
 pub fn interrupt_event() void {
     mi.raise_interrupt(mi.INTR_DP);
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{ &dpc, &dps });
+}

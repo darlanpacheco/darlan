@@ -282,3 +282,23 @@ pub fn run_frame() void {
         sound.run_to(frame_index * sound.CYCLES_PER_FRAME);
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &cpu,
+        &work_ram,
+        &video_ram,
+        &registers,
+        &inputs,
+        &dials,
+        &extra_inputs,
+        &total_cycles,
+        &base_cycles,
+        &slice_budget,
+        &cycles_per_frame,
+        &frame_index,
+        &factors,
+    });
+}

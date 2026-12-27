@@ -6,6 +6,7 @@ pub const Antialiasing = enum { off, on };
 pub const Stretch = enum { off, on };
 pub const Fullscreen = enum { off, on };
 pub const Vsync = enum { off, on };
+pub const AutoState = enum { off, on };
 
 pub const Options = struct {
     upscaling: Upscaling = .off,
@@ -18,6 +19,8 @@ pub const Options = struct {
     fullscreen: Fullscreen = .off,
     vsync: Vsync = .on,
     fps: u32 = 60,
+    auto_save_state: AutoState = .off,
+    auto_load_state: AutoState = .off,
 };
 
 const Definition = struct {
@@ -46,6 +49,8 @@ const definitions = [_]Definition{
     .{ .key = "FULLSCREEN", .values = &off_on, .default = 0 },
     .{ .key = "VSYNC", .values = &off_on, .default = 1 },
     .{ .key = "FPS", .values = &fps_values, .default = 1 },
+    .{ .key = "AUTO-SAVE-STATE", .values = &off_on, .default = 0 },
+    .{ .key = "AUTO-LOAD-STATE", .values = &off_on, .default = 0 },
 };
 
 const default_contents =
@@ -59,6 +64,8 @@ const default_contents =
     \\FULLSCREEN = OFF
     \\VSYNC = ON
     \\FPS = 60
+    \\AUTO-SAVE-STATE = OFF
+    \\AUTO-LOAD-STATE = OFF
     \\
 ;
 
@@ -307,6 +314,8 @@ fn set_value_index(options: *Options, index: usize, value_index: usize) void {
         7 => options.fullscreen = @enumFromInt(value_index),
         8 => options.vsync = @enumFromInt(value_index),
         9 => options.fps = fps_numbers[value_index],
+        10 => options.auto_save_state = @enumFromInt(value_index),
+        11 => options.auto_load_state = @enumFromInt(value_index),
         else => {},
     }
 }
@@ -322,6 +331,8 @@ fn get_value_index(options: *const Options, index: usize) usize {
         7 => @intFromEnum(options.fullscreen),
         8 => @intFromEnum(options.vsync),
         9 => find_fps_index(options.fps),
+        10 => @intFromEnum(options.auto_save_state),
+        11 => @intFromEnum(options.auto_load_state),
         else => 0,
     };
 }

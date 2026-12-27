@@ -1040,3 +1040,26 @@ pub fn init() void {
         .fetch_sprite_data = &fetch_sprite_data,
     };
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &linebuf,
+        &objbuf,
+        &window_pieces,
+        &sprite_list,
+        &tile_list,
+        &sprite_tile_count,
+        &frame,
+        &line_widths,
+        &line_target,
+        &interlace_on,
+        &interlace_field,
+        &display_y,
+        &display_h,
+        &video,
+        &video_width,
+        &video_height,
+    });
+}

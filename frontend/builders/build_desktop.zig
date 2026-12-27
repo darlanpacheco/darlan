@@ -114,6 +114,11 @@ pub fn build(builder: *std.Build) void {
             .optimize = optimize,
             .strip = optimize == .fast,
         });
+        core_module.addImport("state", builder.createModule(.{
+            .root_source_file = .{ .cwd_relative = "src/libs/state/state.zig" },
+            .target = target,
+            .optimize = optimize,
+        }));
 
         if (std.mem.startsWith(u8, core_name, "file-")) {
             const viewer_module = builder.createModule(.{

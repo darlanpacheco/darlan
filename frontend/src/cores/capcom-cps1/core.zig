@@ -1,3 +1,7 @@
+const Snapshot = @import("state");
+const state_oki = @import("oki.zig");
+const state_qsound_board = @import("qsound_board.zig");
+const state_ym2151 = @import("ym2151.zig");
 const rom = @import("rom.zig");
 const boards = @import("boards.zig");
 const machine = @import("machine.zig");
@@ -59,6 +63,21 @@ fn vertical() bool {
 
 fn has_qsound() bool {
     return loaded and rom.qsound_length != 0;
+}
+
+comptime {
+    Snapshot.declare(walk);
+}
+
+fn walk(stream: *Snapshot.Stream) void {
+    eeprom.serialize(stream);
+    machine.serialize(stream);
+    state_oki.serialize(stream);
+    qsound.serialize(stream);
+    state_qsound_board.serialize(stream);
+    sound.serialize(stream);
+    video.serialize(stream);
+    state_ym2151.serialize(stream);
 }
 
 export fn core_get_info(info: *Info) void {

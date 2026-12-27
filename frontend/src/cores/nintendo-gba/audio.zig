@@ -507,3 +507,32 @@ fn sample_fifo(channel: *Fifo, cycles_late: u32) void {
         channel.internal_remaining = channel.internal_remaining - 1;
     }
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &enabled,
+        &channel_a,
+        &channel_b,
+        &channel_a_left,
+        &channel_a_right,
+        &channel_a_timer,
+        &channel_b_left,
+        &channel_b_right,
+        &channel_b_timer,
+        &volume,
+        &volume_a,
+        &volume_b,
+        &soundbias,
+        &sample_interval,
+        &last_sample,
+        &sample_index,
+        &current,
+        &output_count,
+    });
+}
+
+pub fn events() [2]*timing.Event {
+    return .{ &sample_event, &frame_event };
+}

@@ -22,6 +22,7 @@ Source: `mednafen/src/nes`, see `src/licenses/mednafen.md`. Run without a window
 - VRC7 (mapper 85): the FM sound is silent.
 - Some boards of single bootleg games are not ported, among them 176, 224 and 268, and the special interrupt fixes of KickMaster and Star Wars in the MMC3.
 - Video always runs the whole PPU; Mednafen's choice of renderers does not exist.
+- The sound unit counts the cycles and catches up when observed; with an expansion chip it runs at every instruction.
 - Sound is resampled to 48000 Hz by averaging, not with Mednafen's FIR filters.
 - The region comes from the file name, as Mednafen does: `(E)`, `(G)`, `(F)`, `(Europe)`, `(Germany)` and `(France)` run in PAL; `(U)`, `(USA)`, `(J)`, `(Japan)` and unmarked names run in NTSC.
 
@@ -63,7 +64,12 @@ Measured on 2026-12-25 on the same machine, milliseconds per frame, against Medn
 | super-mario-bros-iii | 1.32 | 0.32 | +309% |
 | **average of 1** | 1.32 | 0.32 | +309% |
 
-- TODO: reach the speed of the original (today +309%). Not done: the cause was not profiled. To close: profile both on the slowest game above, fix, and measure again.
+On 2026-12-26 the same game takes 0.73 ms (+129%): the background is drawn a tile at a time and the sound unit only
+runs when something can see it (a register access, its interrupt, a DMC byte, the end of the frame). In a test without
+a window, 8000 frames into level 1-1 give the same picture and sound, bit for bit, as before. PAL was not run.
+
+- TODO: reach the speed of the original (today +129%). Not done: what is left is the CPU loop, the clock hooks of the
+  boards and the picture, not profiled. To close: time the parts and measure again.
 - TODO: compare picture and sound with Mednafen on the same game. Not done: only speed was measured. To close: run both and record the differences here.
 
 ## Files and input

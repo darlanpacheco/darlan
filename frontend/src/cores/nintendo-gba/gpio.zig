@@ -261,3 +261,25 @@ fn rtc_update_clock() void {
     rtc_time[5] = to_bcd(day_seconds.getMinutesIntoHour());
     rtc_time[6] = to_bcd(day_seconds.getSecondsIntoMinute());
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &devices,
+        &clock_seconds,
+        &read_write,
+        &write_latch,
+        &pin_state,
+        &direction,
+        &rtc_bytes_remaining,
+        &rtc_bits_read,
+        &rtc_bits,
+        &rtc_command_active,
+        &rtc_sck_edge,
+        &rtc_sio_output,
+        &rtc_command,
+        &rtc_control,
+        &rtc_time,
+    });
+}

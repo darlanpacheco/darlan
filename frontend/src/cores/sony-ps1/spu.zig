@@ -740,3 +740,40 @@ pub fn read(address: u32) u16 {
     }
     return regs[(a & 0x1ff) >> 1];
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &output_frames,
+        &voices,
+        &noise_divider,
+        &noise_counter,
+        &noise,
+        &modulation_mask,
+        &noise_mask,
+        &reverb_mask,
+        &reverb_base,
+        &global_sweep,
+        &reverb_volume,
+        &cd_volume,
+        &irq_address,
+        &transfer_address,
+        &control,
+        &key_on,
+        &key_off,
+        &block_end,
+        &capture,
+        &regs,
+        &aux,
+        &reverb_input,
+        &reverb_output,
+        &input_zeros,
+        &output_zeros,
+        &reverb_position,
+        &reverb_current,
+        &irq_asserted,
+        &divider,
+        &memory,
+    });
+}

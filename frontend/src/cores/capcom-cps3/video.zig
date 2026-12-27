@@ -419,3 +419,14 @@ pub fn render() void {
         }
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &pixels,
+        &width,
+        &gfx_max_x,
+        &gfx_max_y,
+    });
+}

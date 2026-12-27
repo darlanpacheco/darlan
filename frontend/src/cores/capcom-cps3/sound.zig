@@ -115,3 +115,17 @@ pub fn samples_for_frame(frame_cycles: u32, cpu_clock: u32) usize {
     remainder = remainder - @as(u64, count) * cpu_clock;
     return count;
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &voice_regs,
+        &voice_pos,
+        &voice_frac,
+        &key,
+        &remainder,
+        &buffer,
+        &frames,
+    });
+}

@@ -382,3 +382,15 @@ pub fn init() void {
         }
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &channels,
+        &dma_enable,
+        &hdma_enable,
+        &hdma_enable_mask,
+        &in_bus_access,
+    });
+}

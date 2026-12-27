@@ -325,3 +325,36 @@ pub fn read(timestamp: i32, address: u32) u32 {
     }
     return value >> @intCast((address & 1) * 8);
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &controllers,
+        &tap_enabled,
+        &mode,
+        &control,
+        &baud,
+        &clock_divider,
+        &receive_pending,
+        &transmit_pending,
+        &receiving,
+        &transmitting,
+        &receive_available,
+        &receive_buffer,
+        &transmit_buffer,
+        &receive_bit,
+        &transmit_bit,
+        &interrupt,
+        &delays,
+        &active_until,
+        &last_timestamp,
+    });
+}
+
+// the multitaps point at their four controllers, which does not change
+pub fn serialize_taps(stream: *Snapshot.Stream) void {
+    for (&taps) |*tap| {
+        stream.fields_except(tap, &.{"pads"});
+    }
+}

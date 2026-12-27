@@ -427,3 +427,26 @@ pub fn run(out: *[2]i32) void {
     }
     lfo_count = lfo_count +% lfo_step;
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &channels,
+        &registers,
+        &status,
+        &timer_a,
+        &timer_a_load,
+        &timer_a_count,
+        &timer_b,
+        &timer_b_load,
+        &timer_b_count,
+        &mode,
+        &dac_enabled,
+        &dac_data,
+        &envelope_counter,
+        &envelope_divider,
+        &lfo_count,
+        &lfo_step,
+    });
+}

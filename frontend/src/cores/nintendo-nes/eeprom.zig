@@ -125,3 +125,19 @@ pub fn bus(scl: bool, sda: bool) void {
     previous_sda = sda;
     previous_scl = scl;
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &phase,
+        &model,
+        &previous_sda,
+        &previous_scl,
+        &buffer,
+        &bit,
+        &output,
+        &read_write,
+        &location,
+    });
+}

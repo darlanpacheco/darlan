@@ -395,3 +395,18 @@ pub fn load(content: []const u8, save: ?[*]const u8, save_size: usize) bool {
 pub fn save_bytes() []const u8 {
     return ram[0..ram_size];
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &ram,
+        &ram_size,
+        &rom_size,
+        &ram_mask,
+        &is_pal,
+        &chip_reset,
+        &chip_adjust_ts,
+        &chip_event,
+    });
+}

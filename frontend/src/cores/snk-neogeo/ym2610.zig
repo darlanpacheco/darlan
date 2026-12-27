@@ -1856,3 +1856,52 @@ pub fn generate() [2]i32 {
     const mixed_right = limit(@as(i32, @intFromFloat(@as(f64, @floatFromInt(psg)) * 0.20)) + right, 32767, -32768);
     return .{ mixed_left, mixed_right };
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &channels,
+        &adpcm,
+        &delta_t,
+        &adpcm_end_flags,
+        &adpcm_total_level,
+        &adpcm_registers,
+        &address,
+        &address_line,
+        &irq_line,
+        &irq_mask,
+        &status,
+        &mode,
+        &timer_a,
+        &timer_a_count,
+        &timer_b,
+        &timer_b_count,
+        &fn_high,
+        &slot3_fn_high,
+        &slot3_fc,
+        &slot3_kcode,
+        &slot3_block_fnum,
+        &pan,
+        &eg_cnt,
+        &eg_timer,
+        &eg_timer_add,
+        &fn_table,
+        &fn_max,
+        &lfo_cnt,
+        &lfo_inc,
+        &lfo_freq,
+        &detune,
+        &freqbase,
+        &wires,
+        &out_fm,
+        &out_adpcm,
+        &out_delta,
+        &lfo_am,
+        &lfo_pm,
+        &timer_due,
+        &irq_handler,
+        &now_time,
+        &ssg,
+    });
+}

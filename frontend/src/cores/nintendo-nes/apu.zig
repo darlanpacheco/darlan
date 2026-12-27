@@ -9,6 +9,9 @@ const CAPACITY: usize = 8192;
 pub var output: [CAPACITY * 2]i16 = @splat(0);
 pub var output_frames: usize = 0;
 
+var pending: u32 = 0;
+var deadline: u32 = 0;
+
 var square_table: [32]i32 = @splat(0);
 var mix_table: [256]i32 = @splat(0);
 var sample_phase: u64 = 0;
@@ -121,6 +124,8 @@ fn build_tables() void {
 }
 
 pub fn reset() void {
+    flush();
+    deadline = 0;
     frame_mode = 0;
     frame_count = frame_increment();
     frame_step = 0;
@@ -153,6 +158,7 @@ pub fn reset() void {
 
 pub fn power() void {
     build_tables();
+    pending = 0;
     registers = @splat(0);
     envelopes = @splat(.{});
     output_frames = 0;
@@ -249,6 +255,8 @@ fn square_write(channel: usize, register: u32, value: u8) void {
 }
 
 pub fn write(addr: u16, value: u8) void {
+    flush();
+    deadline = 0;
     const register: u32 = addr - 0x4000;
     if (register < 20) {
         registers[register] = value;
@@ -314,6 +322,7 @@ pub fn write(addr: u16, value: u8) void {
 }
 
 pub fn read_status() u8 {
+    flush();
     var value = irq_flags;
     for (0..4) |i| {
         if (length[i] != 0) {
@@ -371,24 +380,29 @@ fn dmc_tick() void {
     }
 }
 
-fn square(channel: usize) u32 {
+fn square_muted(channel: usize) bool {
     const frequency = period[channel];
     const sweep = registers[channel * 4 + 1];
-    var muted = frequency < 8 or length[channel] == 0;
-    if (sweep & 8 == 0 and (frequency + (frequency >> @intCast(sweep & 7))) & 0x800 != 0) {
-        muted = true;
+    if (frequency < 8 or length[channel] == 0) {
+        return true;
     }
+    return sweep & 8 == 0 and (frequency + (frequency >> @intCast(sweep & 7))) & 0x800 != 0;
+}
+
+fn square(channel: usize) u32 {
+    const muted = square_muted(channel);
     if (square_count[channel] > 1) {
         square_count[channel] = square_count[channel] - 1;
     } else {
-        square_count[channel] = (frequency + 1) * 2;
+        square_count[channel] = (period[channel] + 1) * 2;
         if (!muted) {
             square_duty[channel] = (square_duty[channel] + 1) & 7;
         }
     }
-    if (muted) {
-        return 0;
-    }
+    return if (muted) 0 else square_level(channel);
+}
+
+fn square_level(channel: usize) u32 {
     const duty = registers[channel * 4] >> 6;
     var position = square_duty[channel];
     if (duty == 3) {
@@ -397,8 +411,12 @@ fn square(channel: usize) u32 {
     return if (position < duties[duty]) envelopes[channel].level() else 0;
 }
 
+fn triangle_running() bool {
+    return length[2] != 0 and linear_count != 0;
+}
+
 fn triangle() u32 {
-    if (length[2] != 0 and linear_count != 0) {
+    if (triangle_running()) {
         if (triangle_count > 1) {
             triangle_count = triangle_count - 1;
         } else {
@@ -406,6 +424,10 @@ fn triangle() u32 {
             triangle_step = (triangle_step + 1) & 31;
         }
     }
+    return triangle_level();
+}
+
+fn triangle_level() u32 {
     var level = triangle_step & 15;
     if (triangle_step & 16 == 0) {
         level = level ^ 15;
@@ -423,6 +445,10 @@ fn noise() u32 {
         const feedback = ((noise_register >> first) ^ (noise_register >> 14)) & 1;
         noise_register = ((noise_register << 1) | feedback) & 0x7fff;
     }
+    return noise_level();
+}
+
+fn noise_level() u32 {
     if (length[3] == 0 or (noise_register >> 14) & 1 != 0) {
         return 0;
     }
@@ -444,9 +470,103 @@ fn emit() void {
     output_frames = output_frames + 1;
 }
 
+fn mix(squares: u32, rest: u32) i32 {
+    return square_table[squares & 31] + mix_table[rest & 255];
+}
+
+fn square_silent(channel: usize) bool {
+    return square_muted(channel) or envelopes[channel].level() == 0;
+}
+
+fn noise_silent() bool {
+    return length[3] == 0 or envelopes[2].level() == 0;
+}
+
+fn noise_reload() u32 {
+    const index = registers[14] & 15;
+    return if (machine.pal) noise_pal[index] else noise_ntsc[index];
+}
+
+fn advance(counter: *u32, reload: u32, count: u32) u32 {
+    const first = @max(counter.*, 1);
+    if (count < first) {
+        counter.* -= count;
+        return 0;
+    }
+    const past = count - first;
+    counter.* = reload - past % reload;
+    return 1 + past / reload;
+}
+
+fn quiet_cycles(left: u32, rate: u64) u32 {
+    var count = @min(left, @as(u32, @intCast(@max(dmc_timer, 1))), @as(u32, @intCast(@max(@divTrunc(frame_count + 47, 48), 1))));
+    for (0..2) |channel| {
+        if (!square_silent(channel)) {
+            count = @min(count, @max(square_count[channel], 1));
+        }
+    }
+    if (!noise_silent()) {
+        count = @min(count, @max(noise_count, 1));
+    }
+    if (triangle_running()) {
+        count = @min(count, @max(triangle_count, 1));
+    }
+    count = @min(count, @as(u32, @intCast((rate - sample_phase + SAMPLE_RATE - 1) / SAMPLE_RATE)));
+    return count - 1;
+}
+
+fn skip(count: u32) void {
+    var squares: u32 = 0;
+    for (0..2) |channel| {
+        const events = advance(&square_count[channel], (period[channel] + 1) * 2, count);
+        if (!square_muted(channel)) {
+            square_duty[channel] = (square_duty[channel] + events) & 7;
+            squares += square_level(channel);
+        }
+    }
+    const first: u5 = if (registers[14] & 0x80 != 0) 8 else 13;
+    for (0..advance(&noise_count, noise_reload(), count)) |_| {
+        const feedback = ((noise_register >> first) ^ (noise_register >> 14)) & 1;
+        noise_register = ((noise_register << 1) | feedback) & 0x7fff;
+    }
+    if (triangle_running()) {
+        triangle_count -= count;
+    }
+    dmc_timer -= @intCast(count);
+    frame_count -= 48 * @as(i64, count);
+    sample_sum += @as(i64, mix(squares, triangle_level() + noise_level() + dmc_level)) * count;
+    sample_count += count;
+    sample_phase += SAMPLE_RATE * @as(u64, count);
+}
+
 pub fn clock(cycles: u32) void {
+    pending += cycles;
+    if (pending >= deadline) {
+        flush();
+    }
+}
+
+pub fn flush() void {
+    run(pending);
+    pending = 0;
+    deadline = if (expansion.chip != .none or dmc_size != 0) 0 else @intCast(@max(@divTrunc(frame_count + 47, 48), 0));
+}
+
+fn run(cycles: u32) void {
     const rate = machine.clock_rate();
+    var left = cycles;
     for (0..cycles) |_| {
+        if (left == 0) {
+            break;
+        }
+        dmc_fetch();
+        if (expansion.chip == .none) {
+            const count = quiet_cycles(left, rate);
+            if (count > 0) {
+                skip(count);
+                left -= count;
+            }
+        }
         dmc_tick();
         frame_count = frame_count - 48;
         if (frame_count <= 0) {
@@ -455,7 +575,7 @@ pub fn clock(cycles: u32) void {
         }
         const squares = square(0) + square(1);
         const rest = triangle() + noise() + dmc_level;
-        const mixed = square_table[squares & 31] + mix_table[rest & 255] + expansion.clock();
+        const mixed = mix(squares, rest) + expansion.clock();
         sample_sum = sample_sum + mixed;
         sample_count = sample_count + 1;
         sample_phase = sample_phase + SAMPLE_RATE;
@@ -463,5 +583,56 @@ pub fn clock(cycles: u32) void {
             sample_phase = sample_phase - rate;
             emit();
         }
+        left -= 1;
     }
+}
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &output_frames,
+        &pending,
+        &deadline,
+        &sample_phase,
+        &sample_sum,
+        &sample_count,
+        &last_input,
+        &last_output,
+        &registers,
+        &enabled,
+        &length,
+        &frame_count,
+        &frame_step,
+        &frame_mode,
+        &irq_flags,
+        &envelopes,
+        &period,
+        &square_count,
+        &square_duty,
+        &sweep_on,
+        &sweep_period,
+        &sweep_shift,
+        &sweep_count,
+        &sweep_reload,
+        &triangle_count,
+        &triangle_step,
+        &linear_count,
+        &linear_reload,
+        &noise_count,
+        &noise_register,
+        &dmc_timer,
+        &dmc_period,
+        &dmc_bits,
+        &dmc_shift,
+        &dmc_buffer,
+        &dmc_full,
+        &dmc_active,
+        &dmc_level,
+        &dmc_format,
+        &dmc_address_latch,
+        &dmc_size_latch,
+        &dmc_address,
+        &dmc_size,
+    });
 }

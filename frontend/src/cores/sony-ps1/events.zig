@@ -101,3 +101,13 @@ pub fn rebase(timestamp: i32) void {
     }
     publish();
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &times,
+        &running,
+        &busy,
+    });
+}

@@ -207,3 +207,13 @@ fn finish(_: *timing.Timing, _: ?*anyopaque, cycles_late: u32) void {
         }
     }
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &siocnt,
+        &rcnt,
+        &mode,
+    });
+}

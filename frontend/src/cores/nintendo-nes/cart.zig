@@ -181,3 +181,23 @@ pub fn mirror_two_bits(value: u32) void {
         else => .high,
     });
 }
+
+const State = @import("state");
+
+// `more` are memories of the boards that a page can point into.
+pub fn serialize(stream: *State.Stream, more: [3][]const u8) void {
+    const regions = [_][]const u8{ &prg, &chr, &wram, &chr_extra, &ciram, &extra_ciram, more[0], more[1], more[2] };
+    stream.fields(.{ &wram, &chr_extra, &ciram, &extra_ciram, &mirroring, &prg_writable, &chr_writable, &nt_writable, &hard_nametables });
+    if (chr_is_ram) {
+        stream.slice(chr[0..chr_size]);
+    }
+    for (&prg_pages) |*page| {
+        stream.pointer(page, &regions);
+    }
+    for (&chr_pages) |*page| {
+        stream.pointer(page, &regions);
+    }
+    for (&nt_pages) |*page| {
+        stream.pointer(page, &regions);
+    }
+}

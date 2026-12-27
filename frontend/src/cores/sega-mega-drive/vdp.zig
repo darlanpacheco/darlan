@@ -523,3 +523,54 @@ pub fn run(now: i64) void {
     }
     last_time = now;
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &vram,
+        &cram,
+        &vsram,
+        &sat,
+        &reg,
+        &status,
+        &suspended,
+        &frame_done,
+        &interlace,
+        &field,
+        &pal,
+        &lines,
+        &address,
+        &address_latch,
+        &code,
+        &pending,
+        &name_a,
+        &name_b,
+        &name_window,
+        &sprite_base,
+        &hscroll_base,
+        &sprite_base_mask,
+        &sprite_address_mask,
+        &border,
+        &playfield_shift,
+        &column_mask,
+        &row_mask,
+        &y_mask,
+        &visible_end,
+        &im2,
+        &hint_pending,
+        &vint_pending,
+        &line_counter,
+        &v_counter,
+        &fifo_count,
+        &fill_latch,
+        &fill_waiting,
+        &dma_source,
+        &dma_length,
+        &last_time,
+        &cycle_counter,
+        &phase,
+        &line_start,
+        &scanline,
+    });
+}

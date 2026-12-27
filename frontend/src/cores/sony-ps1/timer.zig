@@ -258,3 +258,14 @@ pub fn read(timestamp: i32, address: u32) u32 {
     }
     return (value & 0xffff) >> @intCast((address & 3) * 8);
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &timers,
+        &vblank,
+        &hretrace,
+        &last,
+    });
+}

@@ -713,3 +713,18 @@ pub fn divide_dword_unsigned(signed_a: i64, signed_b: i64) void {
         hi.* = signed_a;
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{ regs, hi, lo, cp0_regs, cp0_latch, cycle_count, pc, &delay_slot, &next_interrupt, &count_per_op });
+    stream.fields(.{ &state.hot.cp1_fcr0, &state.hot.cp1_fcr31, &state.hot.cp2_latch, &state.count_per_op, &state.count_per_op_denom_pot });
+    interrupt.serialize(stream);
+    tlb.serialize(stream);
+    cp1.serialize(stream);
+    if (stream.mode == .load) {
+        cp1.set_fr(cp0_regs[CP0_STATUS_REG]);
+        state.hot.stop = 0;
+        runtime.rebuild();
+    }
+}

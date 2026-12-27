@@ -1933,3 +1933,30 @@ pub fn ppu_fetch(addr: u32) void {
         else => {},
     }
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &r,
+        &chr_banks,
+        &command,
+        &command_pending,
+        &mirror_value,
+        &counter,
+        &latch,
+        &enabled,
+        &accumulator,
+        &mode,
+        &toggle,
+        &reload_mode,
+        &bus_slot,
+        &last_bus,
+        &rises,
+        &mirror_table,
+        &names,
+        &factors,
+        &spare,
+        &jumper,
+    });
+}

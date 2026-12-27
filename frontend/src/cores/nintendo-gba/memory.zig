@@ -435,7 +435,17 @@ fn finish_access(cpu: *arm7.Cpu, address: u32, wait: i32, counter: ?*i32) void {
     target.* = target.* + total;
 }
 
+// Only work RAM and the cartridge ROM read the same until an event: the rest keeps the idle loop skip off.
+fn watch_load(cpu: *arm7.Cpu, address: u32) void {
+    const region = address >> 24;
+    const gpio_port = (address & 0x01FFFFFF) -% 0xC4 < 6;
+    if (!(region == 2 or region == 3 or (region >= 8 and region <= 12 and !gpio_port))) {
+        cpu.idle_busy = true;
+    }
+}
+
 fn load32(cpu: *arm7.Cpu, address: u32, counter: *i32) u32 {
+    watch_load(cpu, address);
     return load32_counted(cpu, address, counter);
 }
 
@@ -449,6 +459,7 @@ pub fn load32_counted(cpu: *arm7.Cpu, address: u32, counter: ?*i32) u32 {
 }
 
 fn load16(cpu: *arm7.Cpu, address: u32, counter: *i32) u32 {
+    watch_load(cpu, address);
     return load16_counted(cpu, address, counter);
 }
 
@@ -521,6 +532,7 @@ pub fn load16_counted(cpu: *arm7.Cpu, address: u32, counter: ?*i32) u32 {
 }
 
 fn load8(cpu: *arm7.Cpu, address: u32, counter: *i32) u32 {
+    watch_load(cpu, address);
     return load8_counted(cpu, address, counter);
 }
 
@@ -672,6 +684,7 @@ fn store_word(cpu: *arm7.Cpu, address: u32, value: u32, waitstates: *const [256]
 }
 
 fn store32(cpu: *arm7.Cpu, address: u32, value: u32, counter: *i32) void {
+    cpu.idle_busy = true;
     store32_counted(cpu, address, value, counter);
 }
 
@@ -684,6 +697,7 @@ pub fn store32_counted(cpu: *arm7.Cpu, address: u32, value: u32, counter: ?*i32)
 }
 
 fn store16(cpu: *arm7.Cpu, address: u32, value: u32, counter: *i32) void {
+    cpu.idle_busy = true;
     store16_counted(cpu, address, value & 0xFFFF, counter);
 }
 
@@ -762,6 +776,7 @@ pub fn store16_counted(cpu: *arm7.Cpu, address: u32, value: u32, counter: ?*i32)
 }
 
 fn store8(cpu: *arm7.Cpu, address: u32, value: u32, counter: *i32) void {
+    cpu.idle_busy = true;
     store8_counted(cpu, address, value & 0xFF, counter);
 }
 
@@ -853,6 +868,7 @@ fn get_multiple_end(address: u32, mask: u32, direction: arm7.Direction) u32 {
 }
 
 fn load_multiple(cpu: *arm7.Cpu, base: u32, mask: u32, direction: arm7.Direction, counter: *i32) u32 {
+    cpu.idle_busy = true;
     var address = get_multiple_start(base, mask, direction);
     const misalign = address & 3;
     const region = get_region(address);
@@ -883,6 +899,7 @@ fn load_multiple(cpu: *arm7.Cpu, base: u32, mask: u32, direction: arm7.Direction
 }
 
 pub fn store_multiple(cpu: *arm7.Cpu, base: u32, mask: u32, direction: arm7.Direction, counter: *i32) u32 {
+    cpu.idle_busy = true;
     var address = get_multiple_start(base, mask, direction);
     const misalign = address & 3;
     const region = get_region(address);
@@ -1038,4 +1055,27 @@ fn stall_vram(wait: i32, extra_start: i32) i32 {
     }
 
     return result;
+}
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &wram,
+        &iwram,
+        &rom_size,
+        &rom_mask,
+        &waitstates_sequential_32,
+        &waitstates_sequential_16,
+        &waitstates_nonsequential_32,
+        &waitstates_nonsequential_16,
+        &active_region,
+        &prefetch,
+        &last_prefetched_pc,
+        &bios_prefetch,
+    });
+}
+
+pub fn dead_region() []const u8 {
+    return std.mem.asBytes(&deadbeef);
 }

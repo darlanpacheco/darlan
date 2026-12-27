@@ -195,3 +195,24 @@ fn store() void {
     }
     finish('G');
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &data,
+        &changed,
+        &fresh,
+        &selected,
+        &phase,
+        &bit,
+        &received,
+        &command,
+        &address,
+        &checksum,
+        &written_checksum,
+        &reply,
+        &pending,
+        &buffer,
+    });
+}

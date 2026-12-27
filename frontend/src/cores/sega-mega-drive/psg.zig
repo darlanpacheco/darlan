@@ -108,3 +108,20 @@ pub fn write(value: u8) void {
         noise_shifter = 0x8000;
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &latch,
+        &square_period,
+        &square_counter,
+        &square_phase,
+        &volume,
+        &noise_select,
+        &noise_white,
+        &noise_shifter,
+        &noise_counter,
+        &accumulator,
+    });
+}

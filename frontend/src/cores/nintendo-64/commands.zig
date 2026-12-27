@@ -441,3 +441,9 @@ pub fn execute(op: u32, words: []const u32) void {
         else => {},
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{ &texture_addr, &texture_width, &texture_size, &texture_fmt });
+}

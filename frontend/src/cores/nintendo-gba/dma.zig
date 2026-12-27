@@ -361,3 +361,16 @@ pub fn recalculate_cycles() void {
         }
     }
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &channels,
+        &active,
+    });
+}
+
+pub fn scheduled_event() *timing.Event {
+    return &event;
+}

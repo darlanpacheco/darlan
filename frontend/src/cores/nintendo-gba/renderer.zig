@@ -1,3 +1,4 @@
+const std = @import("std");
 const video = @import("video.zig");
 const io = @import("io.zig");
 const memory = @import("memory.zig");
@@ -140,6 +141,17 @@ var oam_maximum: usize = 0;
 var sprites: [128]Sprite = @splat(.{});
 
 var next_y: i32 = 0;
+
+// A line is drawn again only if something it reads changed since it was last drawn.
+const LineState = struct {
+    changes: u64 = 0,
+    reference: [4]i32 = @splat(0),
+    windows: [2]bool = @splat(false),
+};
+
+var changes: u64 = 1;
+var lines: [160]LineState = @splat(.{});
+var registers: [0x30]u32 = @splat(0xFFFFFFFF);
 var span_start: i32 = 0;
 var span_end: i32 = 0;
 
@@ -148,7 +160,13 @@ pub fn start() void {
     @memset(&output, COLOR_WHITE);
 }
 
+pub fn invalidate() void {
+    changes += 1;
+}
+
 pub fn reset() void {
+    invalidate();
+    registers = @splat(0xFFFFFFFF);
     dispcnt = 0x0080;
 
     target1_obj = false;
@@ -185,9 +203,12 @@ pub fn reset() void {
     }
 }
 
-pub fn write_vram() void {}
+pub fn write_vram() void {
+    invalidate();
+}
 
 pub fn write_oam() void {
+    invalidate();
     oam_dirty = true;
 }
 
@@ -397,6 +418,73 @@ fn read_vram_32(offset: u32) u32 {
     return memory.read_32(&video.vram, offset);
 }
 
+fn draw_tiles(background: *const Background, palettes: Palettes, y_base: u32, in_y: u32) void {
+    var x: u32 = @intCast(span_start);
+    const end: u32 = @intCast(span_end);
+    for (0..31) |_| {
+        if (x >= end) {
+            break;
+        }
+
+        const local_x = (x +% background.x) & 0x1FF;
+        var x_base = local_x & 0xF8;
+        if (background.size & 1 != 0) {
+            x_base = x_base + ((local_x & 0x100) << 5);
+        }
+        const map_data = read_vram_16((y_base + (x_base >> 3)) << 1);
+
+        var local_y = in_y & 7;
+        if (map_data & 0x0800 != 0) {
+            local_y = 7 - local_y;
+        }
+
+        const first = local_x & 7;
+        const count = @min(8 - first, end - x);
+        const flip = map_data & 0x0400 != 0;
+        const pixels = row[x..][0..count];
+        x = x + count;
+
+        if (!background.multipalette) {
+            const char_base = background.char_base + ((map_data & 0x03FF) << 5) + (local_y << 2);
+            if (count == 8 and char_base >= 0x10000) {
+                continue;
+            }
+
+            var data = read_vram_32(char_base);
+            if (data == 0) {
+                continue;
+            }
+            if (flip) {
+                data = @byteSwap(data);
+                data = ((data & 0x0F0F0F0F) << 4) | ((data >> 4) & 0x0F0F0F0F);
+            }
+            data = data >> @intCast(first * 4);
+            const palette_data = ((map_data & 0xF000) >> 12) << 4;
+
+            for (pixels) |*pixel| {
+                const pixel_data = data & 0xF;
+                data = data >> 4;
+                if (pixel_data != 0 and is_writable(pixel.*)) {
+                    composite_indexed(background, palettes, pixel, palette_data | pixel_data);
+                }
+            }
+        } else {
+            const char_base = background.char_base + ((map_data & 0x03FF) << 6) + (local_y << 3);
+            if (char_base >= 0x10000) {
+                continue;
+            }
+
+            for (pixels, first..) |*pixel, position| {
+                const column = if (flip) 7 - position else position;
+                const pixel_data: u32 = video.vram[char_base + column];
+                if (pixel_data != 0 and is_writable(pixel.*)) {
+                    composite_indexed(background, palettes, pixel, pixel_data);
+                }
+            }
+        }
+    }
+}
+
 fn draw_mode_0(background: *const Background, line: i32) void {
     var y = line;
     if (background.mosaic) {
@@ -415,6 +503,10 @@ fn draw_mode_0(background: *const Background, line: i32) void {
     y_base = (background.screen_base >> 1) + (y_base << 2);
 
     const palettes = prepare_palettes(background);
+    if (!background.mosaic or mosaic & 0xF == 0) {
+        draw_tiles(background, palettes, y_base, in_y);
+        return;
+    }
     const start_x: u32 = (@as(u32, @bitCast(span_start)) +% background.x) & 0x1FF;
     const length = span_end - span_start;
     const offset: i32 = @intCast(start_x & 7);
@@ -734,6 +826,7 @@ fn draw_mode_4(background: *const Background, in_y: i32) void {
 }
 
 pub fn write_palette(address: u32, value: u32) void {
+    invalidate();
     const color = color_from_555(value);
     const index = (address >> 1) & 0x1FF;
 
@@ -895,6 +988,13 @@ fn to_signed_16(value: u32) i32 {
 
 pub fn write_register(address: u32, input: u32) u32 {
     var value = input & 0xFFFF;
+
+    if (address >> 1 >= registers.len) {
+        invalidate();
+    } else if (registers[address >> 1] != value) {
+        registers[address >> 1] = value;
+        invalidate();
+    }
 
     switch (address) {
         0x000 => {
@@ -1753,6 +1853,40 @@ fn test_layer(index: usize, priority: u32) bool {
     return current_window.value & bit != 0 or (dispcnt & 0x8000 != 0 and objwin.value & bit != 0);
 }
 
+// Also records the state of the line, so call it once per line, before drawing.
+fn unchanged(line: u32) bool {
+    var state: LineState = .{
+        .changes = changes,
+        .reference = .{ backgrounds[2].sx, backgrounds[2].sy, backgrounds[3].sx, backgrounds[3].sy },
+        .windows = .{ window_n[0].on, window_n[1].on },
+    };
+    for (backgrounds) |background| {
+        if (background.enabled != 0 and background.enabled < ENABLED_MAX) {
+            state.changes = 0;
+        }
+    }
+    const same = state.changes != 0 and std.meta.eql(state, lines[line]);
+    lines[line] = state;
+    return same;
+}
+
+fn advance_line() void {
+    if (dispcnt & 7 != 0) {
+        for (2..4) |index| {
+            if (backgrounds[index].enabled == ENABLED_MAX) {
+                backgrounds[index].sx = backgrounds[index].sx +% backgrounds[index].dmx;
+                backgrounds[index].sy = backgrounds[index].sy +% backgrounds[index].dmy;
+            }
+        }
+    }
+
+    for (0..4) |index| {
+        if (backgrounds[index].enabled != 0 and backgrounds[index].enabled < ENABLED_MAX) {
+            backgrounds[index].enabled = backgrounds[index].enabled + 1;
+        }
+    }
+}
+
 pub fn draw_scanline(line: u32) void {
     const y: i32 = @intCast(line);
 
@@ -1764,10 +1898,16 @@ pub fn draw_scanline(line: u32) void {
 
     step_window(line);
 
+    if (unchanged(line)) {
+        advance_line();
+        return;
+    }
+
     const output_row = output[line * 240 .. line * 240 + 240];
 
     if (dispcnt & 0x80 != 0) {
         @memset(output_row, COLOR_WHITE);
+        lines[line].changes = 0;
         return;
     }
 
@@ -1821,21 +1961,7 @@ pub fn draw_scanline(line: u32) void {
     }
 
     postprocess_buffer();
-
-    if (mode != 0) {
-        for (2..4) |index| {
-            if (backgrounds[index].enabled == ENABLED_MAX) {
-                backgrounds[index].sx = backgrounds[index].sx +% backgrounds[index].dmx;
-                backgrounds[index].sy = backgrounds[index].sy +% backgrounds[index].dmy;
-            }
-        }
-    }
-
-    for (0..4) |index| {
-        if (backgrounds[index].enabled != 0 and backgrounds[index].enabled < ENABLED_MAX) {
-            backgrounds[index].enabled = backgrounds[index].enabled + 1;
-        }
-    }
+    advance_line();
 
     if (stereo) {
         const red_blue: u32 = 0x00FF00FF;
@@ -1878,4 +2004,48 @@ pub fn finish_frame() void {
             window.on = true;
         }
     }
+}
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &output,
+        &dispcnt,
+        &row,
+        &sprite_layer,
+        &sprite_cycles_remaining,
+        &target1_obj,
+        &target1_backdrop,
+        &target2_obj,
+        &target2_backdrop,
+        &blend_dirty,
+        &blend_effect,
+        &normal_palette,
+        &variant_palette,
+        &blda,
+        &bldb,
+        &bldy,
+        &mosaic,
+        &stereo,
+        &window_n,
+        &winout,
+        &objwin,
+        &current_window,
+        &window_count,
+        &windows,
+        &backgrounds,
+        &force_target1,
+        &oam_dirty,
+        &oam_maximum,
+        &sprites,
+        &next_y,
+        &span_start,
+        &span_end,
+    });
+}
+
+pub fn invalidate_all() void {
+    invalidate();
+    registers = @splat(0xFFFFFFFF);
 }

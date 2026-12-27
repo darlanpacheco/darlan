@@ -1,4 +1,15 @@
 const std = @import("std");
+const State = @import("state");
+const boards = @import("boards.zig");
+const counters = @import("counters.zig");
+const cpu = @import("cpu/x86_64/m6502.zig");
+const discrete = @import("discrete.zig");
+const eeprom = @import("eeprom.zig");
+const expansion = @import("expansion.zig");
+const konami = @import("konami.zig");
+const mmc1 = @import("mmc1.zig");
+const mmc3 = @import("mmc3.zig");
+const mmc5 = @import("mmc5.zig");
 const apu = @import("apu.zig");
 const cart = @import("cart.zig");
 const machine = @import("machine.zig");
@@ -43,6 +54,23 @@ pub const Save = extern struct {
 
 var loaded = false;
 var save_shadow: [cart.WRAM_SIZE]u8 = @splat(0);
+
+comptime {
+    State.declare(walk);
+}
+
+fn walk(stream: *State.Stream) void {
+    cart.serialize(stream, .{ &mmc5.exram, mmc5.fill_memory(), discrete.open_memory() });
+    for (&[_]*const fn (*State.Stream) void{
+        machine.serialize, cpu.serialize, ppu.serialize, apu.serialize, expansion.serialize, boards.serialize,   mmc1.serialize,
+        mmc3.serialize,    mmc5.serialize, konami.serialize, counters.serialize, discrete.serialize, eeprom.serialize,
+    }) |module| {
+        module(stream);
+    }
+    var namco: [*]u8 = expansion.namco_ram;
+    stream.pointer(&namco, &.{&cart.wram});
+    expansion.namco_ram = namco[0..128];
+}
 
 export fn core_get_info(info: *Info) void {
     info.* = .{
@@ -121,6 +149,7 @@ export fn core_get_video(target: *Video) void {
 }
 
 export fn core_get_audio(target: *Audio) void {
+    apu.flush();
     const frames = apu.output_frames;
     apu.output_frames = 0;
     target.* = .{

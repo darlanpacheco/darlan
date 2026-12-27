@@ -893,3 +893,34 @@ pub fn run(timestamp_in: i32) i32 {
     }
     return timestamp;
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &gpr,
+        &lo,
+        &hi,
+        &pc,
+        &new_pc,
+        &delay_slot,
+        &ld_which,
+        &ld_value,
+        &ld_absorb,
+        &read_absorb,
+        &absorb_which,
+        &read_fudge,
+        &next_event_ts,
+        &timestamp,
+        &gte_done,
+        &muldiv_done,
+        &ip_cache,
+        &halted,
+        &biu,
+        &cp0,
+        &icache_tag,
+        &icache_data,
+        &scratch,
+        &last_check_ts,
+    });
+}

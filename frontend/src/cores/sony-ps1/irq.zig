@@ -54,3 +54,13 @@ pub fn read(address: u32) u32 {
     const value = if (address & 4 != 0) mask else status;
     return (value | 0x1f800000) >> @intCast((address & 3) * 8);
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &asserted,
+        &mask,
+        &status,
+    });
+}

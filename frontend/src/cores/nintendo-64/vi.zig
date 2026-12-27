@@ -140,3 +140,9 @@ pub fn vertical_interrupt_event() void {
 
     mi.raise_interrupt(mi.INTR_VI);
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{ &regs, &clock, &expected_refresh_rate, &delay, &frame_ready, &field, &count_per_scanline });
+}

@@ -758,3 +758,38 @@ pub fn write(address: u8, value: u8) void {
     }
     regs[address] = stored;
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &regs,
+        &voices,
+        &k_poll_cycle,
+        &rate_counter,
+        &noise_val,
+        &accum,
+        &echo_accum,
+        &ikon,
+        &pending_endx,
+        &latch_ikon,
+        &latch_koff,
+        &latch_pmon,
+        &latch_non,
+        &latch_eon,
+        &latch_dir,
+        &echo_write_disable,
+        &latch_edl,
+        &latch_esa,
+        &latch_fir,
+        &echo_fir_out,
+        &echo_fir_buf,
+        &echo_fir_buf_pos,
+        &echo_base,
+        &echo_offset,
+        &echo_bound,
+        &output_left,
+        &cycle_phase,
+        &output_pos,
+    });
+}

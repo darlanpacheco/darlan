@@ -515,3 +515,9 @@ pub fn joybus_process(buf: []u8) void {
         else => {},
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{ &eeprom, &sram, &flash, &eeprom_type, &eeprom_size, &dom2, &flash_mode, &flash_status, &flash_erase_page, &flash_page_buffer, &last_write });
+}

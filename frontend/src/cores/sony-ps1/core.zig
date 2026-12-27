@@ -1,3 +1,16 @@
+const std = @import("std");
+const Snapshot = @import("state");
+const state_cdaudio = @import("cdaudio.zig");
+const state_cdc = @import("cdc.zig");
+const state_dma = @import("dma.zig");
+const state_events = @import("events.zig");
+const state_irq = @import("irq.zig");
+const state_mdec = @import("mdec.zig");
+const state_raster = @import("raster.zig");
+const state_sio = @import("sio.zig");
+const state_timer = @import("timer.zig");
+const state_gte = @import("cpu/x86_64/gte.zig");
+const state_r3000 = @import("cpu/x86_64/r3000.zig");
 const bus = @import("bus.zig");
 const card = @import("card.zig");
 const gpu = @import("gpu.zig");
@@ -47,6 +60,35 @@ var loaded = false;
 var system_loaded = false;
 var toggle_held: [pad.PLAYERS]bool = @splat(false);
 var right_stick: [pad.PLAYERS]u32 = @splat(0);
+
+comptime {
+    Snapshot.declare(walk);
+}
+
+fn walk(stream: *Snapshot.Stream) void {
+    bus.serialize(stream);
+    card.serialize(stream);
+    state_cdaudio.serialize(stream);
+    state_cdc.serialize(stream);
+    state_dma.serialize(stream);
+    state_events.serialize(stream);
+    gpu.serialize(stream);
+    state_irq.serialize(stream);
+    state_mdec.serialize(stream);
+    pad.serialize(stream);
+    pad.serialize_taps(stream);
+    state_raster.serialize(stream);
+    state_sio.serialize(stream);
+    spu.serialize(stream);
+    state_timer.serialize(stream);
+    state_gte.serialize(stream);
+    state_r3000.serialize(stream);
+    // the larger copy of the video memory exists only when drawing above 1x
+    if (upscale.scale > 1) {
+        stream.slice(std.mem.sliceAsBytes(upscale.vram));
+        stream.slice(std.mem.sliceAsBytes(upscale.pixels));
+    }
+}
 
 export fn core_get_info(info: *Info) void {
     info.* = .{

@@ -88,6 +88,12 @@ pub const Cpu = struct {
     prefetch: [2]u32 = .{ 0, 0 },
     execution_mode: ExecutionMode = .arm,
     privilege_mode: u32 = MODE_SYSTEM,
+    idle_busy: bool = true,
+    idle_pc: u32 = 0,
+    idle_cpsr: u32 = 0,
+    idle_cycles: i32 = 0,
+    idle_period: i32 = 0,
+    idle_registers: [16]u32 = @splat(0),
     memory: Memory,
     handlers: Handlers,
 };
@@ -123,6 +129,7 @@ pub fn reset(cpu: *Cpu) void {
     cpu.cycles = 0;
     cpu.next_event = 0;
     cpu.halted = false;
+    cpu.idle_busy = true;
 
     cpu.handlers.reset(cpu);
 }
@@ -140,7 +147,31 @@ pub fn run_loop(cpu: *Cpu) void {
         }
     }
 
+    cpu.idle_busy = true;
     cpu.handlers.process_events(cpu);
+}
+
+// A loop that stores nothing and comes back to the same registers only changes when an event does,
+// so whole passes are skipped up to the next one.
+pub fn skip_idle_loop(cpu: *Cpu) void {
+    if (cpu.idle_busy or cpu.registers[REGISTER_PC] != cpu.idle_pc or cpu.cpsr != cpu.idle_cpsr or !std.mem.eql(u32, &cpu.registers, &cpu.idle_registers)) {
+        cpu.idle_busy = false;
+        cpu.idle_pc = cpu.registers[REGISTER_PC];
+        cpu.idle_cpsr = cpu.cpsr;
+        cpu.idle_registers = cpu.registers;
+        cpu.idle_cycles = cpu.cycles;
+        cpu.idle_period = 0;
+        return;
+    }
+    const period = cpu.cycles - cpu.idle_cycles;
+    if (period > 0 and period == cpu.idle_period) {
+        const left = cpu.next_event - cpu.cycles;
+        if (left > period) {
+            cpu.cycles += @divTrunc(left - 1, period) * period;
+        }
+    }
+    cpu.idle_period = period;
+    cpu.idle_cycles = cpu.cycles;
 }
 
 pub fn run(cpu: *Cpu) void {

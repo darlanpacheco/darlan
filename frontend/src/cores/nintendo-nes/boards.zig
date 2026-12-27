@@ -99,3 +99,11 @@ pub fn choose(mapper: u16) bool {
     }
     return false;
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &family,
+    });
+}

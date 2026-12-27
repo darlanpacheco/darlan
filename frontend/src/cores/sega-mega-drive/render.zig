@@ -497,3 +497,17 @@ pub fn line(line_number: u32) void {
         }
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &video,
+        &view_width,
+        &colors,
+        &clip_a,
+        &clip_window,
+        &sprites,
+        &sprite_count,
+    });
+}

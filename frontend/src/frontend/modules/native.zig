@@ -1,5 +1,6 @@
 const std = @import("std");
 const api = @import("platform");
+const states = @import("states.zig");
 const frontend = @import("frontend");
 
 const Info = extern struct {
@@ -78,6 +79,8 @@ const Functions = struct {
     get_keybinds: ?*const fn () callconv(.c) [*:0]const u8,
     set_system: ?*const fn ([*]const u8, usize) callconv(.c) void,
     set_stick_right: ?*const fn (u32, u32) callconv(.c) void,
+    get_state: ?*const fn (*states.Blob) callconv(.c) void,
+    set_state: ?*const fn ([*]const u8, usize) callconv(.c) bool,
 };
 
 const video_mode_vulkan: u32 = 1;
@@ -187,6 +190,13 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
 
     functions.get_info(&info);
 
+    states.start(get_core_name(core_path), get_file_stem(content_path), content_data);
+    if (frontend.options.current.auto_load_state == .on) {
+        if (functions.set_state) |set_state| {
+            states.load(save_data, set_state);
+        }
+    }
+
     var title_buffer: [512]u8 = undefined;
     const title = if (std.fmt.bufPrint(&title_buffer, "{s} - {s}", .{ std.mem.span(info.name), get_file_stem(content_path) })) |unwrapped| unwrapped else |_| "frontend";
     api.global.window_title(window, title);
@@ -281,6 +291,7 @@ pub fn stop() void {
 
     api.audio.stop();
     write_save(true);
+    write_state();
 
     functions.unload();
     free_items();
@@ -437,6 +448,26 @@ fn write_save(force: bool) void {
     api.file.write(save_file, save.data[0..save.size]);
 }
 
+fn write_state() void {
+    if (frontend.options.current.auto_save_state != .on) {
+        return;
+    }
+    const get_state = functions.get_state orelse return;
+
+    var state: states.Blob = undefined;
+    get_state(&state);
+    if (state.size == 0) {
+        return;
+    }
+    // the state goes with the save as it is on the disk, which is what the next run reads
+    var save_data: []u8 = &.{};
+    if (api.file.exists(save_file)) {
+        save_data = api.file.read(save_file);
+    }
+    defer if (save_data.len > 0) api.file.free(save_data);
+    states.write(save_data, state.data[0..state.size]);
+}
+
 fn load_functions() void {
     functions = .{
         .get_info = @ptrCast(api.library.get_symbol(library, "core_get_info")),
@@ -463,6 +494,8 @@ fn load_functions() void {
         .get_keybinds = @ptrCast(api.library.find_symbol(library, "core_get_keybinds")),
         .set_system = @ptrCast(api.library.find_symbol(library, "core_set_system")),
         .set_stick_right = @ptrCast(api.library.find_symbol(library, "core_set_stick_right")),
+        .get_state = @ptrCast(api.library.find_symbol(library, "core_get_state")),
+        .set_state = @ptrCast(api.library.find_symbol(library, "core_set_state")),
     };
 }
 

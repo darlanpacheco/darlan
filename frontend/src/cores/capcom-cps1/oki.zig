@@ -140,3 +140,17 @@ pub fn render() i32 {
     fraction = fraction + step_size;
     return sample;
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &channels,
+        &command_pending,
+        &sample_info,
+        &fraction,
+        &step_size,
+        &previous,
+        &current,
+    });
+}

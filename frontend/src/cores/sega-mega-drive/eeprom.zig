@@ -252,3 +252,20 @@ pub fn read(word: bool) u32 {
     }
     return out << kind.sda_out_bit;
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &kind,
+        &sda,
+        &scl,
+        &old_sda,
+        &old_scl,
+        &cycles,
+        &read_write,
+        &slave_mask,
+        &word_address,
+        &state,
+    });
+}

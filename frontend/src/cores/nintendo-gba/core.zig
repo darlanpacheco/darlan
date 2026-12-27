@@ -1,3 +1,5 @@
+const State = @import("state");
+const save_state = @import("save.zig");
 const std = @import("std");
 const arm7 = @import("cpu.zig").arm7;
 const gba = @import("gba.zig");
@@ -106,6 +108,10 @@ export fn core_set_input(port: u32, buttons: u32) void {
 
 export fn core_set_clock(seconds: i64) void {
     gpio.clock_seconds = seconds;
+}
+
+comptime {
+    State.declare(save_state.walk);
 }
 
 export fn core_run_frame() void {

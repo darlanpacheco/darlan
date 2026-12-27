@@ -542,3 +542,24 @@ pub fn ppu_fetch(addr: u32) void {
     bus_slot = (addr & 0x1fff) >> 10;
     single(mirror_table[bus_slot]);
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &command,
+        &mirror_register,
+        &protect,
+        &banks,
+        &extra,
+        &extra_index,
+        &command_pending,
+        &counter,
+        &latch_value,
+        &irq_enabled,
+        &reload,
+        &bus_slot,
+        &mirror_table,
+        &work_ram,
+    });
+}

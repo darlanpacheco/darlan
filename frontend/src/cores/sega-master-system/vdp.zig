@@ -212,3 +212,28 @@ pub fn run_frame() void {
         }
     }
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &ram,
+        &palette,
+        &registers,
+        &status,
+        &height,
+        &extended,
+        &mode,
+        &name_table,
+        &line,
+        &latch,
+        &pending,
+        &buffer,
+        &code,
+        &address,
+        &line_counter,
+        &vblank_pending,
+        &line_pending,
+        &lines_per_frame,
+    });
+}

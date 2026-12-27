@@ -517,3 +517,9 @@ pub fn run() void {
     vk.submit();
     renderer.rdram_on_gpu = false;
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{ &frame_count, &previous_blank });
+}

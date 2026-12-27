@@ -137,3 +137,16 @@ pub fn end_frame(target: u64) void {
     run_to(target);
     qsound.update(chip_target());
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &cpu,
+        &shared_ram,
+        &work_ram,
+        &bank,
+        &command,
+        &irq_count,
+    });
+}

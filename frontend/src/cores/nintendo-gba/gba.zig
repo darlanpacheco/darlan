@@ -241,3 +241,22 @@ pub fn frame_started() void {
 pub fn frame_ended() void {
     savedata.clean(video.frame_counter);
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &bus,
+        &performing_dma,
+        &dma_pc,
+        &cpu_blocked,
+        &early_exit,
+        &keys_active,
+        &keys_last,
+        &bios_stall,
+    });
+}
+
+pub fn scheduled_event() *timing.Event {
+    return &irq_event;
+}

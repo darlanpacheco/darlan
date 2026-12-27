@@ -392,3 +392,11 @@ pub fn read(input: u32) u32 {
 
     return registers[address >> 1];
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &registers,
+    });
+}

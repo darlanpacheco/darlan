@@ -126,3 +126,9 @@ pub fn lookup(address: u32, write: bool) u32 {
 
     return (entry & 0xFFFFF000) | (address & 0xFFF);
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{ &entries, &lut_read, &lut_write });
+}

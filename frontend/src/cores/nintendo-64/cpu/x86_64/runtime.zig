@@ -478,3 +478,14 @@ pub fn run() void {
     dynarec_start();
     r4300.cp1.restore_host();
 }
+
+const Snapshot = @import("state");
+
+// Nothing compiled from the other memory survives: every block is translated again from the loaded one.
+pub fn rebuild() void {
+    @memset(&state.invalid_code, 1);
+    recompiler.init(recompiler.cache_address());
+    blocks.recompile = &recompile;
+    blocks.refill_exception = &refill;
+    blocks.invalidate_all();
+}

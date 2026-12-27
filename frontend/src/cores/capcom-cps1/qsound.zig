@@ -503,3 +503,28 @@ pub fn take_samples() []const i16 {
     buffer_frames = 0;
     return buffer[0..count];
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &out,
+        &voice,
+        &adpcm,
+        &voice_pan,
+        &voice_output,
+        &echo_line,
+        &filter,
+        &alt_filter,
+        &wet,
+        &dry,
+        &state,
+        &next_state,
+        &delay_update_flag,
+        &state_counter,
+        &ready_flag,
+        &produced,
+        &buffer,
+        &buffer_frames,
+    });
+}

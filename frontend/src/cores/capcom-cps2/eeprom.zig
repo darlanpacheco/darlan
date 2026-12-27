@@ -118,3 +118,20 @@ pub fn write(clock: bool, chip_select: bool, bit: bool) void {
     }
     clock_line = clock;
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &data,
+        &dirty,
+        &serial,
+        &serial_count,
+        &data_bits,
+        &clock_count,
+        &latch,
+        &selected,
+        &clock_line,
+        &sending,
+    });
+}

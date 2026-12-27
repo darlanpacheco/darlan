@@ -1,3 +1,4 @@
+const std = @import("std");
 const cart = @import("cart.zig");
 const cpu = @import("cpu/x86_64/m6502.zig");
 const machine = @import("machine.zig");
@@ -306,6 +307,52 @@ fn render_dot(x: u32, pixel_mask: u8) void {
     }
 }
 
+fn render_tile(x: u32, pixel_mask: u8) void {
+    const clear: u8 = palette_ram[0] | 64;
+    var values: [8]u8 = @splat(clear);
+    if (mask & 0x08 != 0 and (mask & 2 != 0 or x >= 8)) {
+        const Lanes = @Vector(8, u32);
+        const positions = @as(Lanes, @splat(fine_x)) + std.simd.iota(u32, 8);
+        const bits: @Vector(8, u5) = @intCast(@as(Lanes, @splat(23)) - positions);
+        const one: Lanes = @splat(1);
+        const low = (@as(Lanes, @splat(shift_low)) >> bits) & one;
+        const high = (@as(Lanes, @splat(shift_high)) >> bits) & one;
+        const near: Lanes = @splat((attribute_latch & 3) << 2);
+        const far: Lanes = @splat(((attribute_latch >> 2) & 3) << 2);
+        const indexes: [8]u32 = low | (high << @splat(1)) | @select(u32, positions >= @as(Lanes, @splat(8)), far, near);
+        inline for (0..8) |i| {
+            values[i] = if (indexes[i] & 3 == 0) clear else palette_ram[indexes[i]];
+        }
+    }
+    if (mask & 0x10 != 0 and (mask & 4 != 0 or x >= 8)) {
+        if (hit_x != 0x100 and hit_x < x + 8 and hit_x + 8 > x) {
+            for (@max(x, hit_x)..@min(x + 8, hit_x + 8, 255)) |dot| {
+                if (hit_data & (@as(u8, 0x80) >> @intCast(dot - hit_x)) != 0 and values[dot - x] & 64 == 0) {
+                    status = status | 0x40;
+                    hit_x = 0x100;
+                    break;
+                }
+            }
+        }
+        const front: @Vector(8, u8) = sprite_line[x..][0..8].*;
+        const back: @Vector(8, u8) = values;
+        const none: @Vector(8, u8) = @splat(0);
+        const solid = (front & @as(@Vector(8, u8), @splat(0x80))) == none;
+        const over = ((front & @as(@Vector(8, u8), @splat(0x40))) != none) | ((back & @as(@Vector(8, u8), @splat(0x40))) != none);
+        values = @select(u8, solid & over, front, back);
+    }
+    const kept: @Vector(8, u8) = values;
+    line[x..][0..8].* = kept & @as(@Vector(8, u8), @splat(pixel_mask));
+    emphasis[x..][0..8].* = @splat(mask >> 5);
+    fetch_name();
+    fetch_attribute();
+    if (x == 248) {
+        increment_y();
+    }
+    fetch_low();
+    fetch_high();
+}
+
 fn refresh(last: u32) void {
     if (busy or !drawing) {
         return;
@@ -315,8 +362,18 @@ fn refresh(last: u32) void {
     if (end > first_pixel) {
         if (rendering()) {
             const pixel_mask: u8 = if (mask & 1 != 0) 0x30 else 0x3f;
-            for (first_pixel..end) |x| {
-                render_dot(@intCast(x), pixel_mask);
+            var x = first_pixel;
+            for (first_pixel..end) |_| {
+                if (x >= end) {
+                    break;
+                }
+                if (x & 7 == 0 and x + 8 <= @min(end, 256) and scanline >= 0) {
+                    render_tile(x, pixel_mask);
+                    x += 8;
+                } else {
+                    render_dot(x, pixel_mask);
+                    x += 1;
+                }
             }
         } else {
             const stop = @min(end, 256);
@@ -653,4 +710,48 @@ pub fn write(register: u32, value: u8) void {
             hook(address & 0x3fff);
         },
     }
+}
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &video,
+        &control,
+        &mask,
+        &status,
+        &oam_address,
+        &oam_start,
+        &latch,
+        &buffer,
+        &toggle,
+        &fine_x,
+        &temp,
+        &address,
+        &palette_ram,
+        &oam,
+        &scanline,
+        &line_origin,
+        &drawing,
+        &first_pixel,
+        &busy,
+        &dead,
+        &odd,
+        &sprites,
+        &sprite_count,
+        &sprite_zero_loaded,
+        &sprite_line,
+        &hit_x,
+        &hit_data,
+        &line,
+        &emphasis,
+        &name_byte,
+        &extended_byte,
+        &shift_low,
+        &shift_high,
+        &attribute_latch,
+        &split_x,
+        &split_y,
+        &split_change,
+    });
 }

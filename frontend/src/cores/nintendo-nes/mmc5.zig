@@ -341,3 +341,41 @@ pub fn line(current: i32) void {
         irq_status = 0;
     }
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &active,
+        &chr_mode,
+        &exram,
+        &split_mode,
+        &split_scroll,
+        &split_page,
+        &work_ram,
+        &fill,
+        &prg_banks,
+        &chr_a,
+        &chr_b,
+        &ram_page,
+        &protect,
+        &sprite_set,
+        &irq_line,
+        &irq_enabled,
+        &irq_status,
+        &line_counter,
+        &prg_size_mode,
+        &chr_size_mode,
+        &nametables,
+        &fill_tile,
+        &fill_attribute,
+        &big_chr,
+        &factors,
+        &sprite_pages,
+        &background_pages,
+    });
+}
+
+pub fn fill_memory() []const u8 {
+    return &fill;
+}

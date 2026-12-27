@@ -1016,3 +1016,22 @@ pub fn ppu_fetch(addr: u32) void {
         else => {},
     }
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &r,
+        &latch,
+        &command,
+        &first_write,
+        &bus_slot,
+        &mirror_table,
+        &nametable_latch,
+        &bogus,
+    });
+}
+
+pub fn open_memory() []const u8 {
+    return &bogus;
+}

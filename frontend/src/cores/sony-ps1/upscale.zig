@@ -10,7 +10,7 @@ const OUTPUT_HEIGHT = 480;
 pub var scale: u32 = 1;
 pub var mirror = true;
 pub var pixels: []u32 = &.{};
-var vram: []u16 = &.{};
+pub var vram: []u16 = &.{};
 
 pub fn set_height(height: u32) void {
     const wanted = std.math.clamp((height + 239) / 240, 1, MAXIMUM);

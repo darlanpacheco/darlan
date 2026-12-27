@@ -1604,3 +1604,9 @@ pub fn interrupt_event() void {
 pub fn end_of_dma_event() void {
     fifo_pop();
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{ &mem, &regs, &program_counter_reg, &dma_fifo, &task_locked, &sr, &pc, &stage, &temp_pc, &status_timeout, &status_reads, &vr, &acc_low, &acc_middle, &acc_high, &flag_carry, &flag_not_equal, &flag_clip, &flag_compare, &flag_extension, &div_in, &div_out, &div_double });
+}

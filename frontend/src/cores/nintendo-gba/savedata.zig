@@ -399,3 +399,24 @@ pub fn read_eeprom() u32 {
 
     return 0;
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &kind,
+        &data,
+        &command,
+        &flash_state,
+        &read_bits_remaining,
+        &read_address,
+        &write_address,
+        &current_bank,
+        &settling,
+        &dirty,
+    });
+}
+
+pub fn scheduled_event() *timing.Event {
+    return &dust;
+}

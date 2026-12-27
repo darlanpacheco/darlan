@@ -480,6 +480,16 @@ fn bus_read32(address: u32) u32 {
     }
 }
 
+fn bus_code(address: u32) ?[*]const u32 {
+    const m = address & ADDRESS_MASK;
+    switch (region_of(m)) {
+        .bios => return rom.bios[(m >> 2) & 0x10000 ..].ptr,
+        .main => return state.ram_main[(m - 0x02000000) >> 2 ..].ptr,
+        .rom => return rom.game_decrypted[(m & 0x00FF0000) >> 2 ..].ptr,
+        else => return null,
+    }
+}
+
 fn bus_fetch16(address: u32) u32 {
     const m = address & ADDRESS_MASK;
     switch (region_of(m)) {
@@ -654,6 +664,7 @@ pub fn reset() void {
         .write16 = bus_write16,
         .write32 = bus_write32,
         .fetch16 = bus_fetch16,
+        .code = bus_code,
     });
     if (rom.special) {
         sh2.reset(&cpu, rom.game[0], rom.game[1]);
@@ -725,4 +736,35 @@ pub fn run_frame() void {
     @memcpy(audio[0 .. sound.frames * 2], sound.buffer[0 .. sound.frames * 2]);
     audio_frames = sound.frames;
     video.render();
+}
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &inputs,
+        &dip,
+        &flash_status,
+        &flash_mode,
+        &cram_bank,
+        &current_eeprom_read,
+        &gfxflash_bank,
+        &paldma_source,
+        &paldma_dest,
+        &paldma_fade,
+        &paldma_length,
+        &chardma_source,
+        &chardma_table_address,
+        &dma_timer,
+        &dma_status,
+        &spritelist_dma,
+        &spritelist_dma_previous,
+        &interrupt10_count,
+        &extra_cycles,
+        &last_normal_byte,
+        &last_byte,
+        &last_byte2,
+        &audio,
+        &audio_frames,
+    });
 }

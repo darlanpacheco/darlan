@@ -223,3 +223,15 @@ pub fn handle_events() void {
         current = event_next[previous];
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &event_time,
+        &event_previous,
+        &event_next,
+        &event_handlers,
+        &handler_used,
+    });
+}

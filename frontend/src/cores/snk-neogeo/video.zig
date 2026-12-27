@@ -353,3 +353,23 @@ fn render_bank(bank: usize, x: i32, y: i32, y_zoom: u32, x_zoom: u32, size: u32)
         }
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &pixels,
+        &palette_ram,
+        &palette_bank,
+        &bios_text,
+        &sprite_frame,
+        &modulo,
+        &vram,
+        &vram_pointer,
+        &vram_bank,
+        &colors,
+        &dark,
+        &slice_start,
+        &slice_end,
+    });
+}

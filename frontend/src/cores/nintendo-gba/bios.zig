@@ -294,6 +294,9 @@ fn register_ram_reset() void {
     if (flags & 0x02 != 0) {
         @memset(memory.iwram[0 .. memory.SIZE_IWRAM - 0x200], 0);
     }
+    if (flags & 0x1C != 0) {
+        video.invalidate_picture();
+    }
     if (flags & 0x04 != 0) {
         @memset(&video.palette, 0);
     }

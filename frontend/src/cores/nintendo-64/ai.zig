@@ -207,3 +207,9 @@ pub fn end_of_dma_event() void {
     fifo_pop();
     mi.raise_interrupt(mi.INTR_AI);
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{ &regs, &sample_rate, &fifo, &last_read, &delayed_carry, &output, &output_frames });
+}

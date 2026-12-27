@@ -450,3 +450,35 @@ pub fn read(address: u32) u32 {
     value = value | (((command >> 25) & 0xf) << 23);
     return value | remaining;
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &clock,
+        &phase,
+        &input,
+        &output,
+        &block_y,
+        &block_cb,
+        &block_cr,
+        &control,
+        &command,
+        &in_command,
+        &quant,
+        &quant_index,
+        &matrix,
+        &matrix_index,
+        &scale,
+        &coefficients,
+        &coefficient,
+        &block,
+        &pixels,
+        &pixel_read,
+        &pixel_count,
+        &remaining,
+        &row,
+        &row_counter,
+        &row_width,
+    });
+}

@@ -6,6 +6,7 @@
 #include <csignal>
 #include <cstdlib>
 #include <condition_variable>
+#include <future>
 #include <mutex>
 #include <thread>
 
@@ -44,6 +45,7 @@
 #include "pcsx2/SIO/Pad/Pad.h"
 #include "pcsx2/PerformanceMetrics.h"
 #include "pcsx2/VMManager.h"
+#include "pcsx2/SaveState.h"
 
 #include "svnrev.h"
 
@@ -897,6 +899,78 @@ const uint32_t* ps2_get_pixels(uint32_t* width, uint32_t* height)
 	*width = s_frame_width;
 	*height = s_frame_height;
 	return s_shown.empty() ? nullptr : s_shown.data();
+}
+
+namespace
+{
+	std::vector<u8> s_state_blob;
+
+	std::string state_path()
+	{
+		return Path::Combine(EmuFolders::DataRoot, "autosave.tmp");
+	}
+
+	// The machine is only touched on its own thread, between two frames of the game.
+	bool run_between_frames(std::function<bool()> function)
+	{
+		auto done = std::make_shared<std::promise<bool>>();
+		std::future<bool> result = done->get_future();
+		Host::RunOnCPUThread([done, function = std::move(function)]() { done->set_value(function()); });
+		for (int step = 0; step < 30000; step++)
+		{
+			if (result.wait_for(std::chrono::milliseconds(1)) == std::future_status::ready)
+				return result.get();
+			GSRunner::PumpPlatformMessages();
+		}
+		return false;
+	}
+}
+
+const uint8_t* ps2_get_state(size_t* size)
+{
+	*size = 0;
+	if (s_state != 1)
+		return nullptr;
+	const std::string path = state_path();
+	const bool saved = run_between_frames([path]() {
+		Error error;
+		std::unique_ptr<ArchiveEntryList> entries = SaveState_DownloadState(&error);
+		if (!entries || !SaveState_ZipToDisk(std::move(entries), nullptr, path.c_str(), &error))
+		{
+			Console.Error("save state: %s", error.GetDescription().c_str());
+			return false;
+		}
+		return true;
+	});
+	if (!saved)
+		return nullptr;
+	std::optional<std::vector<u8>> data = FileSystem::ReadBinaryFile(path.c_str());
+	FileSystem::DeleteFilePath(path.c_str());
+	if (!data.has_value())
+		return nullptr;
+	s_state_blob = std::move(data.value());
+	*size = s_state_blob.size();
+	return s_state_blob.data();
+}
+
+bool ps2_set_state(const uint8_t* data, size_t size)
+{
+	if (s_state != 1)
+		return false;
+	const std::string path = state_path();
+	if (!FileSystem::WriteBinaryFile(path.c_str(), data, size))
+		return false;
+	const bool loaded = run_between_frames([path]() {
+		Error error;
+		if (!VMManager::LoadState(path.c_str(), &error))
+		{
+			Console.Error("save state: %s", error.GetDescription().c_str());
+			return false;
+		}
+		return true;
+	});
+	FileSystem::DeleteFilePath(path.c_str());
+	return loaded;
 }
 
 void ps2_unload()

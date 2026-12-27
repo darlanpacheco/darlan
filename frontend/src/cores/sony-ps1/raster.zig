@@ -604,3 +604,34 @@ pub fn line(style: Style, from: Point, to: Point) void {
         b_at = b_at + b_step;
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &vram,
+        &clut,
+        &clut_tag,
+        &clip_x0,
+        &clip_y0,
+        &clip_x1,
+        &clip_y1,
+        &offset_x,
+        &offset_y,
+        &mask_set,
+        &mask_eval,
+        &dithering,
+        &draw_to_display,
+        &page_x,
+        &page_y,
+        &sprite_flip,
+        &texture_mode,
+        &window_and_x,
+        &window_add_x,
+        &window_and_y,
+        &window_add_y,
+        &time,
+        &skip_line,
+        &cache,
+    });
+}

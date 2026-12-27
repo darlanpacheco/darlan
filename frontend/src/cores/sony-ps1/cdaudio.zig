@@ -164,3 +164,20 @@ pub fn xa(sector: *const [2352]u8) void {
         }
     }
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &samples,
+        &size,
+        &frequency,
+        &position,
+        &volume,
+        &muted,
+        &previous,
+        &ring,
+        &ring_position,
+        &phase,
+    });
+}

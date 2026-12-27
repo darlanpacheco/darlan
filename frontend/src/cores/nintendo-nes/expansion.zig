@@ -220,3 +220,32 @@ pub fn clock() i32 {
         .sunsoft => sunsoft_clock(),
     };
 }
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &chip,
+        &vrc6_registers,
+        &vrc6_count,
+        &vrc6_duty,
+        &saw_accumulator,
+        &saw_step,
+        &mmc5_period,
+        &mmc5_envelope,
+        &mmc5_enable,
+        &mmc5_raw,
+        &mmc5_raw_control,
+        &mmc5_duty,
+        &mmc5_count,
+        &namco_frequency,
+        &namco_volume,
+        &namco_length,
+        &namco_position,
+        &namco_count,
+        &sunsoft_registers,
+        &sunsoft_select,
+        &sunsoft_count,
+        &sunsoft_duty,
+    });
+}

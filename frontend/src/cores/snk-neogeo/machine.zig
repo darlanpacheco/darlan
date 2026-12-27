@@ -819,3 +819,48 @@ pub var clock_seconds: i64 = 0;
 fn frame_start_aligned() i64 {
     return frame_index * CYCLES_PER_FRAME;
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &cpu,
+        &sound_cpu,
+        &work_ram,
+        &backup_ram,
+        &backup_dirty,
+        &inputs,
+        &vector_bios,
+        &backup_writable,
+        &sound_bios,
+        &code_bank,
+        &sma_random,
+        &kof98_protection,
+        &pvc_ram,
+        &irq_control,
+        &irq_offset,
+        &irq_cycles,
+        &irq_pending,
+        &input_select,
+        &sound_latch,
+        &sound_reply,
+        &sound_status,
+        &nmi_enabled,
+        &z80_banks,
+        &z80_ram,
+        &total_cycles,
+        &base_cycles,
+        &slice_budget,
+        &frame_start,
+        &z80_cycles_run,
+        &sprite_timer,
+        &sprite_speed,
+        &sprite_frame_value,
+        &watchdog,
+        &audio,
+        &audio_frames,
+        &sample_boundary,
+        &frame_index,
+        &clock_seconds,
+    });
+}

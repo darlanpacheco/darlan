@@ -40,3 +40,9 @@ pub fn read_regs(address: u32) u32 {
 pub fn write_regs(address: u32, value: u32, mask: u32) void {
     memory.masked_write(&regs[reg_of(address)], value, mask);
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{ &regs });
+}

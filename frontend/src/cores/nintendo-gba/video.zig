@@ -63,6 +63,10 @@ pub fn write_palette(address: u32, value: u32) void {
     renderer.write_palette(address, value);
 }
 
+pub fn invalidate_picture() void {
+    renderer.invalidate();
+}
+
 pub fn write_vram(_: u32) void {
     renderer.write_vram();
 }
@@ -221,4 +225,22 @@ fn calculate_stall_mask(dispcnt: u32) u32 {
     }
 
     return mask;
+}
+
+const State = @import("state");
+
+pub fn serialize(stream: *State.Stream) void {
+    stream.fields(.{
+        &palette,
+        &vram,
+        &oam,
+        &stall_mask,
+        &vcount,
+        &frame_counter,
+        &frame_ready,
+    });
+}
+
+pub fn scheduled_event() *timing.Event {
+    return &event;
 }

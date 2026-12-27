@@ -759,3 +759,40 @@ pub fn sample(left: *i32, right: *i32) void {
     }
     advance();
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &operators,
+        &bus,
+        &pan,
+        &eg_count,
+        &eg_timer,
+        &lfo_phase,
+        &lfo_timer,
+        &lfo_overflow,
+        &lfo_counter,
+        &lfo_counter_add,
+        &lfo_wave,
+        &amd,
+        &pmd,
+        &lfa,
+        &lfp,
+        &test_register,
+        &noise,
+        &noise_rng,
+        &noise_position,
+        &noise_step,
+        &csm_request,
+        &irq_enable,
+        &timer_a_running,
+        &timer_b_running,
+        &timer_a_count,
+        &timer_b_count,
+        &timer_a_index,
+        &timer_b_index,
+        &status,
+        &irq,
+    });
+}

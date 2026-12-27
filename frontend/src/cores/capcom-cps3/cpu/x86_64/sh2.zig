@@ -8,6 +8,7 @@ pub const Bus = struct {
     write16: *const fn (u32, u32) void,
     write32: *const fn (u32, u32) void,
     fetch16: *const fn (u32) u32,
+    code: *const fn (u32) ?[*]const u32,
 };
 
 const FLAG_T: u32 = 0x00000001;
@@ -59,8 +60,174 @@ pub const Cpu = struct {
     wdt_cnt: u32 = 0,
     wdt_base: u32 = 0,
     wdt_next: u32 = 0,
+    busy: bool = true,
+    loop_state: [22]u32 = @splat(0),
+    edges: u32 = 0,
+    visits: u32 = 0,
+    avoid: u32 = 0,
+    watched_at: i32 = 0,
+    period: i32 = 0,
+    counter_count: u32 = 0,
+    counters: [LOOP_COUNTERS]Counter = @splat(.{ .address = 0, .delta = 0 }),
+    write_count: u32 = 0,
+    writes: [LOOP_WRITES]Write = @splat(.{ .address = 0, .value = 0 }),
+    code_page: u32 = 0xFFFFFFFF,
+    code_words: [*]const u32 = undefined,
     bus: Bus,
 };
+
+const LOOP_BYTES = 512;
+const LOOP_EDGES = 1024;
+const LOOP_VISITS = 64;
+const LOOP_COUNTERS = 2;
+const LOOP_WRITES = 256;
+
+const Counter = struct {
+    address: u32,
+    delta: u32,
+};
+
+const Write = struct {
+    address: u32,
+    value: u32,
+};
+
+const MAIN_WORDS = 0x80000 / 4;
+const SS_WORDS = 0x10000 / 4;
+
+var marked: [MAIN_WORDS + SS_WORDS]u32 = @splat(0);
+var generation: u32 = 0;
+
+fn touches(cpu: *Cpu, a: u32) void {
+    if (a -% 0x040C0000 < 0x06000000 - 0x040C0000 and a -% 0x05040000 >= 0x10000) {
+        cpu.busy = true;
+    }
+}
+
+fn remember(cpu: *Cpu, a: u32) void {
+    if (cpu.busy) {
+        return;
+    }
+    const m = a & ADDRESS_MASK;
+    var index: u32 = undefined;
+    if (m -% 0x02000000 < 0x80000) {
+        index = (m - 0x02000000) >> 2;
+    } else if (m -% 0x05040000 < 0x10000) {
+        index = MAIN_WORDS + ((m - 0x05040000) >> 2);
+    } else {
+        cpu.busy = true;
+        return;
+    }
+    if (marked[index] == generation) {
+        return;
+    }
+    if (cpu.write_count == LOOP_WRITES) {
+        cpu.busy = true;
+        return;
+    }
+    marked[index] = generation;
+    cpu.writes[cpu.write_count] = .{ .address = a & ~@as(u32, 3), .value = cpu.bus.read32(a & ~@as(u32, 3)) };
+    cpu.write_count += 1;
+}
+
+fn dma_active(cpu: *const Cpu) bool {
+    return (cpu.m[0x6C] & 7) == 1 and
+        ((cpu.m[0x63] & 0x203) == 0x201 or (cpu.m[0x67] & 0x203) == 0x201);
+}
+
+fn loop_registers(cpu: *const Cpu) [22]u32 {
+    var state: [22]u32 = undefined;
+    state[0..16].* = cpu.r;
+    state[16..22].* = .{ cpu.pc, cpu.sr, cpu.pr, cpu.gbr, cpu.mach, cpu.macl };
+    return state;
+}
+
+fn watch_loop(cpu: *Cpu) void {
+    cpu.loop_state = loop_registers(cpu);
+    cpu.watched_at = cpu.total_cycles;
+    cpu.write_count = 0;
+    cpu.edges = 0;
+    cpu.visits = 0;
+    cpu.busy = false;
+    generation +%= 1;
+}
+
+fn forget_loop(cpu: *Cpu) void {
+    cpu.period = 0;
+    watch_loop(cpu);
+}
+
+fn repeats(cpu: *Cpu) bool {
+    const period = cpu.total_cycles -% cpu.watched_at;
+    var found: [LOOP_COUNTERS]Counter = undefined;
+    var count: u32 = 0;
+    for (cpu.writes[0..cpu.write_count]) |write| {
+        const value = cpu.bus.read32(write.address);
+        if (value == write.value) {
+            continue;
+        }
+        if (count == LOOP_COUNTERS) {
+            return false;
+        }
+        found[count] = .{ .address = write.address, .delta = value -% write.value };
+        count += 1;
+    }
+    var same = count == 0 or (period == cpu.period and count == cpu.counter_count);
+    if (same) {
+        for (found[0..count], cpu.counters[0..count]) |new, old| {
+            same = same and new.address == old.address and new.delta == old.delta;
+        }
+    }
+    cpu.period = period;
+    cpu.counter_count = count;
+    @memcpy(cpu.counters[0..count], found[0..count]);
+    return same;
+}
+
+fn skip_idle_loop(cpu: *Cpu) void {
+    if (cpu.pc != cpu.loop_state[16]) {
+        cpu.edges += 1;
+        if (cpu.edges >= LOOP_EDGES and cpu.pc != cpu.avoid) {
+            forget_loop(cpu);
+        }
+        return;
+    }
+    cpu.edges = 0;
+    if (cpu.busy) {
+        forget_loop(cpu);
+        return;
+    }
+    if (!std.mem.eql(u32, &loop_registers(cpu), &cpu.loop_state)) {
+        cpu.visits += 1;
+        if (cpu.visits == LOOP_VISITS) {
+            cpu.avoid = cpu.pc;
+            cpu.loop_state[16] = 0;
+            cpu.edges = LOOP_EDGES;
+        }
+        return;
+    }
+    if (!repeats(cpu) or cpu.period <= 0 or cpu.test_irq or dma_active(cpu)) {
+        watch_loop(cpu);
+        return;
+    }
+    var cycles = cpu.icount;
+    if (cpu.timer_active) {
+        const left = cpu.timer_cycles -% (now(cpu) -% cpu.timer_base);
+        cycles = @min(cycles, signed_of(left) -% 1);
+    }
+    if ((cpu.wdt_csr & 0x20) != 0) {
+        cycles = @min(cycles, signed_of(cpu.wdt_next -% now(cpu)) -% 1);
+    }
+    const periods = @divTrunc(@max(cycles - 1, 0), cpu.period);
+    if (periods > 0) {
+        extra(cpu, periods * cpu.period);
+        for (cpu.counters[0..cpu.counter_count]) |counter| {
+            const value = cpu.bus.read32(counter.address) +% counter.delta *% @as(u32, @intCast(periods));
+            cpu.bus.write32(counter.address, value);
+        }
+    }
+    watch_loop(cpu);
+}
 
 pub fn init(bus: Bus) Cpu {
     return .{ .bus = bus };
@@ -105,6 +272,7 @@ fn now(cpu: *const Cpu) u32 {
 
 fn rb(cpu: *Cpu, a: u32) u32 {
     if (a >= 0xE0000000) {
+        cpu.busy = true;
         const shift: u5 = @intCast(((~a) & 3) * 8);
         const mask: u32 = ~(@as(u32, 0xFF) << shift);
         return (internal_read(cpu, (a & 0x1FC) >> 2, mask) >> shift) & 0xFF;
@@ -112,11 +280,13 @@ fn rb(cpu: *Cpu, a: u32) u32 {
     if (a >= 0x40000000 and a < 0xC0000000) {
         return 0xA5;
     }
+    touches(cpu, a & ADDRESS_MASK);
     return cpu.bus.read8(a) & 0xFF;
 }
 
 fn rw(cpu: *Cpu, a: u32) u32 {
     if (a >= 0xE0000000) {
+        cpu.busy = true;
         const shift: u5 = @intCast(((~a) & 2) * 8);
         const mask: u32 = ~(@as(u32, 0xFFFF) << shift);
         return (internal_read(cpu, (a & 0x1FC) >> 2, mask) >> shift) & 0xFFFF;
@@ -124,61 +294,75 @@ fn rw(cpu: *Cpu, a: u32) u32 {
     if (a >= 0x40000000 and a < 0xC0000000) {
         return 0xA5A5;
     }
+    touches(cpu, a & ADDRESS_MASK);
     return cpu.bus.read16(a) & 0xFFFF;
 }
 
 fn rl(cpu: *Cpu, a: u32) u32 {
     if (a >= 0xE0000000) {
+        cpu.busy = true;
         return internal_read(cpu, (a & 0x1FC) >> 2, 0);
     }
     if (a >= 0x40000000 and a < 0xC0000000) {
         return 0xA5A5A5A5;
     }
+    touches(cpu, a & ADDRESS_MASK);
     return cpu.bus.read32(a);
 }
 
 fn fetch(cpu: *Cpu, a: u32) u32 {
-    if (a >= 0xE0000000) {
-        return rw(cpu, a);
+    if (a >> 16 != cpu.code_page) {
+        if (a >= 0xE0000000) {
+            return rw(cpu, a);
+        }
+        if (a >= 0x40000000 and a < 0xC0000000) {
+            return 0xA5A5;
+        }
+        const words = cpu.bus.code(a & 0xFFFF0000) orelse return cpu.bus.fetch16(a) & 0xFFFF;
+        cpu.code_words = words;
+        cpu.code_page = a >> 16;
     }
-    if (a >= 0x40000000 and a < 0xC0000000) {
-        return 0xA5A5;
-    }
-    return cpu.bus.fetch16(a) & 0xFFFF;
+    return (cpu.code_words[(a & 0xFFFF) >> 2] >> @intCast(16 - (a & 2) * 8)) & 0xFFFF;
 }
 
 fn wb(cpu: *Cpu, a: u32, v: u32) void {
     if (a >= 0xE0000000) {
         const shift: u5 = @intCast(((~a) & 3) * 8);
+        cpu.busy = true;
         internal_write(cpu, (a & 0x1FC) >> 2, (v & 0xFF) << shift, ~(@as(u32, 0xFF) << shift));
         return;
     }
     if (a >= 0x40000000 and a < 0xC0000000) {
         return;
     }
+    remember(cpu, a);
     cpu.bus.write8(a, v & 0xFF);
 }
 
 fn ww(cpu: *Cpu, a: u32, v: u32) void {
     if (a >= 0xE0000000) {
         const shift: u5 = @intCast(((~a) & 2) * 8);
+        cpu.busy = true;
         internal_write(cpu, (a & 0x1FC) >> 2, (v & 0xFFFF) << shift, ~(@as(u32, 0xFFFF) << shift));
         return;
     }
     if (a >= 0x40000000 and a < 0xC0000000) {
         return;
     }
+    remember(cpu, a);
     cpu.bus.write16(a, v & 0xFFFF);
 }
 
 fn wl(cpu: *Cpu, a: u32, v: u32) void {
     if (a >= 0xE0000000) {
+        cpu.busy = true;
         internal_write(cpu, (a & 0x1FC) >> 2, v, 0);
         return;
     }
     if (a >= 0x40000000 and a < 0xC0000000) {
         return;
     }
+    remember(cpu, a);
     cpu.bus.write32(a, v);
 }
 
@@ -192,6 +376,7 @@ fn exception(cpu: *Cpu, line: u32) void {
     if (line <= ((cpu.sr >> 4) & 15)) {
         return;
     }
+    cpu.busy = true;
     if (cpu.internal_irq_level == @as(i32, @intCast(line))) {
         vector = @intCast(cpu.internal_irq_vector);
     } else {
@@ -1322,16 +1507,20 @@ pub fn run(cpu: *Cpu, cycles: i32) i32 {
     cpu.icount = cycles;
     cpu.cycles_to_run = cycles;
     cpu.end_run = false;
+    cpu.busy = true;
     for (0..std.math.maxInt(usize)) |_| {
         var opcode: u32 = 0;
         var in_slot = false;
+        var at: u32 = 0;
         if (cpu.delay != 0) {
-            opcode = fetch(cpu, cpu.delay & ADDRESS_MASK);
+            at = cpu.delay & ADDRESS_MASK;
+            opcode = fetch(cpu, at);
             cpu.pc = cpu.pc & ADDRESS_MASK;
             cpu.delay = 0;
             in_slot = true;
         } else {
-            opcode = fetch(cpu, cpu.pc & ADDRESS_MASK);
+            at = cpu.pc & ADDRESS_MASK;
+            opcode = fetch(cpu, at);
             cpu.pc = cpu.pc +% 2;
         }
         if (in_slot and is_branch(opcode)) {
@@ -1361,6 +1550,9 @@ pub fn run(cpu: *Cpu, cycles: i32) i32 {
             if (now(cpu) -% cpu.timer_base >= cpu.timer_cycles) {
                 timer_callback(cpu);
             }
+        }
+        if (cpu.delay == 0 and at -% (cpu.pc & ADDRESS_MASK) < LOOP_BYTES and cpu.icount > 0) {
+            skip_idle_loop(cpu);
         }
         if (cpu.icount <= 0 or cpu.end_run) {
             break;

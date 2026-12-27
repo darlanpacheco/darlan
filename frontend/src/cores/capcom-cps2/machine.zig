@@ -338,3 +338,27 @@ pub fn run_frame() void {
     video.capture_sprites(&object_ram, (object_bank ^ 1) << 15, -@as(i32, video.save_four[0][9]), -@as(i32, video.save_four[0][11]));
     video.draw();
 }
+
+const Snapshot = @import("state");
+
+pub fn serialize(stream: *Snapshot.Stream) void {
+    stream.fields(.{
+        &cpu,
+        &work_ram,
+        &video_ram,
+        &registers,
+        &extra_ram,
+        &object_ram,
+        &four_registers,
+        &object_bank,
+        &inputs,
+        &total_cycles,
+        &base_cycles,
+        &slice_budget,
+        &frame_index,
+        &frame_start,
+        &raster_counter,
+        &raster_reload,
+        &raster_line_cycles,
+    });
+}
