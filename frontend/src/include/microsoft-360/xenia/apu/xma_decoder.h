@@ -21,11 +21,14 @@
 #include "xenia/xbox.h"
 
 namespace xe {
+class StateXma;
 namespace apu {
 
 struct XMA_CONTEXT_DATA;
 
 class XmaDecoder {
+  friend class ::xe::StateXma;
+
  public:
   explicit XmaDecoder(cpu::Processor* processor);
   ~XmaDecoder();

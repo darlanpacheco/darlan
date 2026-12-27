@@ -14,6 +14,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "xenia_core/save.h"
@@ -29,8 +30,6 @@
 #include "xenia/emulator.h"
 #include "xenia/kernel/guest_scheduler.h"
 #include "xenia/kernel/kernel_state.h"
-#include "xenia/kernel/util/object_table.h"
-#include "xenia/kernel/xthread.h"
 #include "xenia/kernel/xam/profile_manager.h"
 #include "xenia/kernel/xam/xam_state.h"
 #include "xenia/xbox.h"
@@ -44,7 +43,6 @@
 DECLARE_path(log_file);
 DECLARE_bool(log_to_stdout);
 DECLARE_int32(log_level);
-DECLARE_bool(log_safepoint_pc);
 DECLARE_int32(draw_resolution_scale_x);
 DECLARE_int32(draw_resolution_scale_y);
 
@@ -552,11 +550,6 @@ extern "C" bool xenia_load_memory(const uint8_t* content, size_t size,
   if (const char* level = getenv("XENIA_LOG_LEVEL")) {
     cvars::log_level = atoi(level);
   }
-  // With it, the log ends with where every guest thread stood when the game was closed.
-  if (getenv("XENIA_STATE_REPORT")) {
-    cvars::log_safepoint_pc = true;
-    cvars::log_level = 3;
-  }
   xe::InitializeLogging("xenia");
 
   emulator = std::make_unique<xe::Emulator>("", root, root / "content",
@@ -651,8 +644,6 @@ extern "C" const int16_t* xenia_get_audio(uint32_t* frames) {
   return audio_out.data();
 }
 
-// Writes the guest memory and reads it straight back with every guest thread stopped:
-// the game going on afterwards is the check of what the save state has so far.
 namespace xe {
 bool SaveKernelState(Emulator* emulator, StateWriter& state);
 bool LoadKernelState(Emulator* emulator, StateReader& state);
@@ -661,83 +652,78 @@ void SaveGpuState(Emulator* emulator, StateWriter& state);
 bool LoadGpuState(Emulator* emulator, StateReader& state);
 }  // namespace xe
 
-// XENIA_STATE_SAVE / XENIA_STATE_LOAD=<file>, at run call XENIA_STATE_AT: the state to a file and back, in another
-// process. A save waits for a moment when every thread does.
-static bool StateFile(const char* path, bool load) {
+// The save state. A core is asked to take one back before the title has run, so it waits here until the title is up.
+static constexpr uint32_t kStateMagic = 0x30365358;  // "XS60"
+static constexpr uint32_t kStateVersion = 1;
+static constexpr uint32_t kStateLoadCall = 300;
+static StateWriter state_out;
+static std::vector<uint8_t> state_in;
+
+// Runs |work| with the guest, audio and GPU threads stopped. False if they would not stop.
+template <typename Work>
+static bool WithMachineStopped(Work work) {
   auto* scheduler = emulator->kernel_state()->guest_scheduler();
   xe::HoldDevices(emulator.get(), true);
-  if (!scheduler->Freeze()) {
-    xe::HoldDevices(emulator.get(), false);
-    return false;
+  const bool stopped = scheduler->Freeze();
+  if (stopped) {
+    work();
+    scheduler->Thaw();
   }
-  bool done = false;
-  if (load) {
-    std::vector<uint8_t> data;
-    if (FILE* file = std::fopen(path, "rb")) {
-      std::fseek(file, 0, SEEK_END);
-      data.resize(std::ftell(file));
-      std::fseek(file, 0, SEEK_SET);
-      data.resize(std::fread(data.data(), 1, data.size(), file));
-      std::fclose(file);
-    }
-    StateReader reader(data.data(), data.size());
-    done = !data.empty() && xe::LoadKernelState(emulator.get(), reader) && xe::LoadGpuState(emulator.get(), reader);
-  } else {
-    StateWriter writer;
-    if (xe::SaveKernelState(emulator.get(), writer)) {
-      xe::SaveGpuState(emulator.get(), writer);
-      if (FILE* file = std::fopen(path, "wb")) {
-        done = std::fwrite(writer.data().data(), 1, writer.data().size(), file) == writer.data().size();
-        std::fclose(file);
-      }
-    }
-  }
-  scheduler->Thaw();
   xe::HoldDevices(emulator.get(), false);
-  XELOGE("State file: {} {}", load ? "load" : "save", done ? "done" : "FAILED");
-  return done;
+  return stopped;
 }
 
-static void TestMemoryState() {
-  auto* scheduler = emulator->kernel_state()->guest_scheduler();
-  const auto start = std::chrono::steady_clock::now();
-  if (!scheduler->Freeze()) {
-    XELOGE("State test: a guest thread would not stop");
-    return;
+static void LoadPendingState() {
+  const bool stopped = WithMachineStopped([] {
+    StateReader reader(state_in.data(), state_in.size());
+    reader.Value<uint32_t>();
+    reader.Value<uint32_t>();
+    if (!xe::LoadKernelState(emulator.get(), reader) || !xe::LoadGpuState(emulator.get(), reader)) {
+      XELOGE("State load failed");
+    }
+  });
+  if (stopped) {
+    state_in = {};
   }
-  // XENIA_STATE_PARTS: 0 only stops the threads, 1 also writes, 2 (default) also reads back.
-  const char* parts_text = getenv("XENIA_STATE_PARTS");
-  const int parts = parts_text ? atoi(parts_text) : 2;
-  StateWriter writer;
-  if (parts > 0) {
-    emulator->memory()->SaveState(writer);
+}
+
+extern "C" const uint8_t* xenia_get_state(size_t* size) {
+  *size = 0;
+  // Before the pending state is in, this is a booting title: it must not replace the state being loaded.
+  if (!emulator || !emulator->kernel_state() || !state_in.empty() || emulator->title_id() == 0) {
+    return nullptr;
   }
-  const auto saved = std::chrono::steady_clock::now();
-  StateReader reader(writer.data().data(), writer.data().size());
-  const bool loaded = parts < 2 || emulator->memory()->LoadState(reader);
-  uint32_t objects = 0;
-  uint32_t mismatched = 0;
-  if (parts > 1) {
-    for (const auto& object : emulator->kernel_state()->object_table()->GetAllObjects()) {
-      objects++;
-      mismatched += object->RebuildFromGuest() ? 0 : 1;
+  // A save needs every guest thread waiting at once, which a running title does many times a second.
+  bool saved = false;
+  for (int attempt = 0; attempt < 400 && !saved; ++attempt) {
+    WithMachineStopped([&saved] {
+      state_out.clear();
+      state_out.Value(kStateMagic);
+      state_out.Value(kStateVersion);
+      saved = xe::SaveKernelState(emulator.get(), state_out);
+      if (saved) {
+        xe::SaveGpuState(emulator.get(), state_out);
+      }
+    });
+    if (!saved) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(3));
     }
   }
-  if (parts > 2) {
-    uint32_t threads = 0;
-    uint32_t rebuilt = 0;
-    for (const auto& thread : emulator->kernel_state()->object_table()->GetObjectsByType<xe::kernel::XThread>()) {
-      threads++;
-      rebuilt += thread->Reincarnate() ? 1 : 0;
-    }
-    XELOGE("State test: {} of {} threads rebuilt", rebuilt, threads);
+  if (!saved) {
+    XELOGE("State save: no moment with every thread waiting");
+    return nullptr;
   }
-  const auto done = std::chrono::steady_clock::now();
-  scheduler->Thaw();
-  XELOGE("State test: {} objects rebuilt from guest memory, {} disagreed with it", objects, mismatched);
-  XELOGE("State test: {} bytes, saved in {} ms, loaded in {} ms, {}", writer.data().size(),
-         std::chrono::duration_cast<std::chrono::milliseconds>(saved - start).count(),
-         std::chrono::duration_cast<std::chrono::milliseconds>(done - saved).count(), loaded ? "ok" : "FAILED");
+  *size = state_out.data().size();
+  return state_out.data().data();
+}
+
+extern "C" bool xenia_set_state(const uint8_t* data, size_t size) {
+  StateReader reader(data, size);
+  if (reader.Value<uint32_t>() != kStateMagic || reader.Value<uint32_t>() != kStateVersion) {
+    return false;
+  }
+  state_in.assign(data, data + size);
+  return true;
 }
 
 extern "C" bool xenia_run_frame() {
@@ -751,21 +737,8 @@ extern "C" bool xenia_run_frame() {
   if (!emulator || !emulator->graphics_system()) {
     return false;
   }
-  static const char* save_path = std::getenv("XENIA_STATE_SAVE");
-  static const char* load_path = std::getenv("XENIA_STATE_LOAD");
-  static const uint32_t state_at = [] {
-    const char* value = std::getenv("XENIA_STATE_AT");
-    return value ? static_cast<uint32_t>(std::atoi(value)) : 600u;
-  }();
-  static uint32_t state_calls = 0;
-  static bool state_done = false;
-  if ((save_path || load_path) && ++state_calls >= state_at && !state_done) {
-    state_done = StateFile(load_path ? load_path : save_path, load_path != nullptr) || load_path;
-  }
-  if (const char* at = getenv("XENIA_STATE_TEST")) {
-    if (test_frame % strtoull(at, nullptr, 10) == 0) {
-      TestMemoryState();
-    }
+  if (!state_in.empty() && test_frame >= kStateLoadCall) {
+    LoadPendingState();
   }
   xe::ui::Presenter* presenter = emulator->graphics_system()->presenter();
   xe::ui::RawImage image;
@@ -827,27 +800,7 @@ extern "C" const uint8_t* xenia_get_save(size_t* size, bool* changed) {
   return save_bytes.data();
 }
 
-// What the save state has to cover for the running title: its kernel objects by type.
-static void ReportObjects() {
-  static const char* names[] = {"undefined", "enumerator", "event",  "file",          "io completion",
-                                "module",    "mutant",     "notify listener", "semaphore", "session",
-                                "socket",    "symbolic link", "thread", "timer",       "device"};
-  uint32_t counts[std::size(names)] = {};
-  for (const auto& object : emulator->kernel_state()->object_table()->GetAllObjects()) {
-    counts[static_cast<uint32_t>(object->type())]++;
-  }
-  for (size_t type = 0; type < std::size(names); type++) {
-    if (counts[type]) {
-      XELOGI("State report: {} objects of type {}", counts[type], names[type]);
-    }
-  }
-}
-
 extern "C" void xenia_unload() {
-  if (getenv("XENIA_STATE_REPORT") && emulator && emulator->kernel_state()) {
-    emulator->kernel_state()->guest_scheduler()->ReportStateOnStop();
-    ReportObjects();
-  }
   emulator.reset();
   if (content_fd >= 0) {
     close(content_fd);

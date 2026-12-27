@@ -695,7 +695,7 @@ Run the grep when you finish a core and when you start a session.
 - TODO: `dport check` still fails a core deeper than 3 folders and the `Code` rules call that an aim. Not done: only the documents were changed. To close: make the depth a warning in `dport.py`, and check `docs/CODE.md` and the core documents for the old `comptime` and empty `cpu/` folder rules.
 - TODO: `RESOLUTION` above the size the game draws at in `sony-ps4` is experimental (up to 4x, `SHADPS4.md`; every other 3D core has any height). Not done: images of other sizes and shaders that address pixels are not scaled. To close: scale them.
 - TODO: every core at least as fast as its original ("Goal"). Not done: some are slower; each core document has the numbers and its own TODO. To close: the N64 frame time first, then the others.
-- TODO: save states in `microsoft-360`, `nintendo-switch` and `sony-ps4` (`nintendo-switch-2` has no core yet). Not
+- TODO: save states in `nintendo-switch` and `sony-ps4` (`nintendo-switch-2` has no core yet). Not
   done: the state of these machines is mostly host objects. To close: see "Save state" in `XENIA.md`, `EDEN.md` and
   `SHADPS4.md`.
 - TODO: antialiasing and texture filters in the emulator cores (owner, 2026-12-26): some may still smooth the picture or filter textures on their own. Not done: not surveyed yet. To close: go core by core, find every antialiasing, smoothing and texture filter the core adds by itself (not what the console's game asks of its hardware) and remove it, then look at each core in game.

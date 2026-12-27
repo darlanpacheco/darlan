@@ -242,7 +242,7 @@ bool StateKernel::Save(Emulator* emulator, StateWriter& state) {
           t.mode = 3;
           t.thunk = context->extern_pc;
         } else if (thread->running_) {
-          XELOGE("State save: thread {:X} is not waiting (queued={} suspended={} blocked={} thunk={:08X} depth={})",
+          XELOGD("State save: thread {:X} is not waiting (queued={} suspended={} blocked={} thunk={:08X} depth={})",
                  t.id, links.queued, links.suspended, links.blocked, context->extern_pc, context->host_depth);
           return false;
         }
@@ -636,7 +636,7 @@ bool StateKernel::Load(Emulator* emulator, StateReader& state) {
     }
     objects[i]->RebuildFromGuest();
   }
-  XELOGE("State load: {} objects kept, {} made, {} missing", reused, created, missing);
+  XELOGI("State load: {} objects kept, {} made, {} missing", reused, created, missing);
   return true;
 }
 

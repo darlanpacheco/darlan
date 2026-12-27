@@ -42,50 +42,25 @@ lines that reaches `RESOLUTION` and the frontend keeps one pixel of each point o
 720, 1080 at 1440. The picture has the size asked for (checked at 480 and 1080 on 2026-12-26 with Street Fighter IV), with
 the cost of the bigger drawing.
 
-## Save state (not done)
+## Save state
 
-The frontend asks for `core_get_state` and `core_set_state`; this core exports neither. The original Xenia has
-save states (`xenia-project/xenia`: `Emulator::SaveToFile` and `RestoreFromFile`, with `Save`/`Restore` in the
-processor, graphics, audio, kernel objects and memory, about 1000 lines). `xenia-edge`, the source of this port,
-removed them, and it runs guest threads as fibers (`kernel/guest_scheduler.cc`), so the thread part cannot be copied.
+`core_get_state` and `core_set_state`, used by `AUTO-SAVE-STATE` and `AUTO-LOAD-STATE`. About 210 MB a game.
 
-Steps, in order. Each one is needed before the state can be loaded in another run:
+- `xenia_core/state_memory.cc`: the guest heaps, and the GPU is told all physical memory changed.
+- `xenia_core/state_kernel.cc`: the object table with the same handles and guest addresses, and the guest threads.
+  A thread is saved while it waits in a kernel call and is rebuilt by making that call again on a new host stack, so
+  a save waits for a moment when every thread does. Events, semaphores and mutants are set from guest memory. The
+  objects the new process made on its boot are kept where the file has the same one and dropped, never destroyed,
+  where it does not.
+- `xenia_core/state_gpu.cc`: the audio and GPU threads held meanwhile, the GPU registers and ring buffer, and the XMA
+  contexts in use.
+- `glue.cc`: a loaded state waits until run call 300, when the title is up.
 
-1. Stop every guest fiber in guest code: a running one at the preempt safepoint of the JIT, a waiting one with the
-   address of the kernel call it is in, to be run again after loading. The original walks host stacks instead.
-2. Memory heaps and page tables (`memory.cc` of the original).
-3. Kernel objects and handles. The original covers events, mutants, semaphores, files, modules, listeners, links and
-   threads; this port also has timers, I/O completions, enumerators, sessions and sockets.
-4. State outside guest memory: GPU registers, ring buffer and EDRAM, audio clients and XMA contexts, APCs, and the
-   static variables of `kernel/xboxkrnl` and `kernel/xam`.
+Not saved: EDRAM and the bound shaders (redrawn each frame), sockets and timers the new process does not have, file
+completion ports. A state of one build is refused only by `kStateVersion`: bump it when the format changes.
 
-Step 1, measured (2026-12-27, Dark Souls at the autosave notice, `XENIA_STATE_REPORT=1` logs the fibers on close):
-no fiber was running, every one listed was parked in a wait (events, semaphores, delays, one wait on three
-objects) with the guest return address in `lr`, and the six `XAM Task Worker` threads are host ones with no guest
-code. So a load can start each game thread by running its wait call again. The report lists at most 8 parked
-fibers per CPU, two CPUs reached that limit.
-
-Dark Souls at that screen holds 1327 mutants, 62 events, 36 threads, 22 semaphores, 4 files, 3 modules, 2 notify
-listeners, 2 sockets and 1 session: the objects step 3 has to cover for this title.
-
-Guest memory (steps 2, in the running process only): `xenia_core/state_memory.cc` writes and reads the heaps with
-the guest threads stopped (`GuestScheduler::Freeze`), about 175 MB, 0.26 s to write and 0.15 s to read, and tells the
-GPU that all physical memory changed (without it parts of a model went missing). `XENIA_STATE_TEST=<run calls>` does
-a round trip that often, `XENIA_STATE_PARTS=0|1|2` only stops, also writes, also reads. Checked: three runs of Dark
-Souls with four round trips each reached character creation. Not checked: loading in another process, which needs
-the threads and kernel objects.
-
-Events, semaphores and mutants need nothing in the file: their state is mirrored in the guest memory, and
-`XObject::RebuildFromGuest` sets the host side again from it. Checked the same way: nine round trips over three runs,
-1450 to 1490 kernel objects each, none disagreed with the guest memory before being rebuilt. To load in another
-process each one still has to be recreated, with its handle and guest address.
-
-Threads (`XThread::Reincarnate`, `XENIA_STATE_PARTS=3`): a thread blocked in a kernel call loses its host stack and
-gets a new fiber that enters the import thunk again with the same registers. `PPCContext::extern_pc` holds the thunk
-address, `host_depth` excludes threads with host frames between guest ones, and the recompiler's stack records are
-reset with `PrepareForReentry`. Checked: three runs, 25 to 28 of 36 to 39 threads rebuilt, up to four times per run,
-and Dark Souls reached character creation.
+Checked with Dark Souls only, at the title screen and in character creation, never in gameplay: close, reopen on the
+same screen, play on, close, reopen.
 
 Seen with no save state code running: in some runs guest thread 0x1D ends in a host access violation (read at 0x1C),
 and in some runs the game stays at the autosave notice or the Havok logo.
-

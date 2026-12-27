@@ -8,6 +8,8 @@ extern fn xenia_run_frame() bool;
 extern fn xenia_set_options(height: u32) void;
 extern fn xenia_get_pixels(width: *u32, height: *u32) ?[*]const u32;
 extern fn xenia_unload() void;
+extern fn xenia_get_state(size: *usize) ?[*]const u8;
+extern fn xenia_set_state(data: [*]const u8, size: usize) bool;
 
 pub const VIDEO_MODE_SOFTWARE: u32 = 0;
 
@@ -43,6 +45,11 @@ pub const Save = extern struct {
     data: [*]const u8,
     size: usize,
     changed: bool,
+};
+
+pub const Blob = extern struct {
+    data: [*]const u8,
+    size: usize,
 };
 
 var empty_pixel: [1]u32 = @splat(0);
@@ -123,6 +130,19 @@ export fn core_get_save(target: *Save) void {
         }
     }
     target.* = .{ .data = &empty_save, .size = 0, .changed = false };
+}
+
+export fn core_get_state(target: *Blob) void {
+    var size: usize = 0;
+    if (xenia_get_state(&size)) |data| {
+        target.* = .{ .data = data, .size = size };
+        return;
+    }
+    target.* = .{ .data = &empty_save, .size = 0 };
+}
+
+export fn core_set_state(data: [*]const u8, size: usize) bool {
+    return xenia_set_state(data, size);
 }
 
 export fn core_unload() void {

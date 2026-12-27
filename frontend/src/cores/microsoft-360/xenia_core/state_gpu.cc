@@ -6,6 +6,8 @@
 #include <memory>
 
 #include "xenia/apu/audio_system.h"
+#include "xenia/apu/xma_context.h"
+#include "xenia/apu/xma_decoder.h"
 #include "xenia/base/threading.h"
 #include "xenia/emulator.h"
 #include "xenia/gpu/command_processor.h"
@@ -100,6 +102,36 @@ class StateGpu {
   }
 };
 
+// Which audio decoding contexts the title has, and which it left running. Their data is in guest memory.
+class StateXma {
+ public:
+  static void Save(apu::XmaDecoder* decoder, StateWriter& state) {
+    state.Bytes(&decoder->register_file_, sizeof(decoder->register_file_));
+    for (auto* context : decoder->contexts_) {
+      state.Value(static_cast<uint8_t>((context->is_allocated() ? 1 : 0) | (context->is_enabled() ? 2 : 0)));
+    }
+  }
+
+  static bool Load(apu::XmaDecoder* decoder, StateReader& state) {
+    state.Bytes(&decoder->register_file_, sizeof(decoder->register_file_));
+    uint8_t flags[apu::XmaDecoder::kContextCount];
+    state.Bytes(flags, sizeof(flags));
+    if (!state.ok()) {
+      return false;
+    }
+    while (decoder->context_bitmap_.Acquire() != static_cast<size_t>(-1)) {
+    }
+    for (uint32_t i = 0; i < apu::XmaDecoder::kContextCount; ++i) {
+      decoder->contexts_[i]->set_is_allocated(flags[i] & 1);
+      decoder->contexts_[i]->set_is_enabled(flags[i] & 2);
+      if (!(flags[i] & 1)) {
+        decoder->context_bitmap_.Release(i);
+      }
+    }
+    return true;
+  }
+};
+
 void HoldDevices(Emulator* emulator, bool hold) {
   if (hold) {
     emulator->audio_system()->Hold(true);
@@ -110,7 +142,13 @@ void HoldDevices(Emulator* emulator, bool hold) {
   }
 }
 
-void SaveGpuState(Emulator* emulator, StateWriter& state) { StateGpu::Save(emulator->graphics_system(), state); }
-bool LoadGpuState(Emulator* emulator, StateReader& state) { return StateGpu::Load(emulator->graphics_system(), state); }
+void SaveGpuState(Emulator* emulator, StateWriter& state) {
+  StateGpu::Save(emulator->graphics_system(), state);
+  StateXma::Save(emulator->audio_system()->xma_decoder(), state);
+}
+bool LoadGpuState(Emulator* emulator, StateReader& state) {
+  return StateGpu::Load(emulator->graphics_system(), state) &&
+         StateXma::Load(emulator->audio_system()->xma_decoder(), state);
+}
 
 }  // namespace xe
