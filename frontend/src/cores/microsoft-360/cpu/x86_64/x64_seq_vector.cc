@@ -7,18 +7,18 @@
  ******************************************************************************
  */
 
-#include "xenia/cpu/backend_x64/x64_sequences.h"
+#include "xenia/cpu/x86_64/x64_sequences.h"
 
 #include <algorithm>
 #include <cstring>
 
-#include "xenia/cpu/backend_x64/x64_op.h"
-#include "xenia/cpu/backend_x64/x64_util.h"
+#include "xenia/cpu/x86_64/x64_op.h"
+#include "xenia/cpu/x86_64/x64_util.h"
 
 // For OPCODE_PACK/OPCODE_UNPACK
 #include "half_include/half.hpp"
 #include "xenia/base/cvar.h"
-#include "xenia/cpu/backend_x64/x64_stack_layout.h"
+#include "xenia/cpu/x86_64/x64_stack_layout.h"
 #include "xenia/cpu/ppc/ppc_context.h"
 
 DEFINE_bool(xop_rotates, false, "rotate via xop", "x64");

@@ -7,7 +7,7 @@
  ******************************************************************************
  */
 
-#include "xenia/cpu/backend_x64/x64_emitter.h"
+#include "xenia/cpu/x86_64/x64_emitter.h"
 
 #include <stddef.h>
 
@@ -25,12 +25,12 @@
 #include "xenia/base/memory.h"
 #include "xenia/base/profiling.h"
 #include "xenia/base/vec128.h"
-#include "xenia/cpu/backend_x64/x64_backend.h"
-#include "xenia/cpu/backend_x64/x64_code_cache.h"
-#include "xenia/cpu/backend_x64/x64_function.h"
-#include "xenia/cpu/backend_x64/x64_sequences.h"
-#include "xenia/cpu/backend_x64/x64_stack_layout.h"
-#include "xenia/cpu/backend_x64/x64_tracers.h"
+#include "xenia/cpu/x86_64/x64_backend.h"
+#include "xenia/cpu/x86_64/x64_code_cache.h"
+#include "xenia/cpu/x86_64/x64_function.h"
+#include "xenia/cpu/x86_64/x64_sequences.h"
+#include "xenia/cpu/x86_64/x64_stack_layout.h"
+#include "xenia/cpu/x86_64/x64_tracers.h"
 #include "xenia/cpu/cpu_flags.h"
 #include "xenia/cpu/function.h"
 #include "xenia/cpu/function_debug_info.h"

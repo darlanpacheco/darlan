@@ -22,7 +22,7 @@
 // load into xmm register:
 // [0F 0E 0D 0C] [0B 0A 09 08] [07 06 05 04] [03 02 01 00] (w, z, y, x)
 
-#include "xenia/cpu/backend_x64/x64_sequences.h"
+#include "xenia/cpu/x86_64/x64_sequences.h"
 
 #include <cstdio>
 #include <cstring>
@@ -31,12 +31,12 @@
 #include "xenia/base/clock.h"
 #include "xenia/base/logging.h"
 #include "xenia/base/threading.h"
-#include "xenia/cpu/backend_x64/x64_emitter.h"
-#include "xenia/cpu/backend_x64/x64_op.h"
-#include "xenia/cpu/backend_x64/x64_tracers.h"
+#include "xenia/cpu/x86_64/x64_emitter.h"
+#include "xenia/cpu/x86_64/x64_op.h"
+#include "xenia/cpu/x86_64/x64_tracers.h"
 // Needed for MXCSR scratch storage.
-#include "xenia/cpu/backend_x64/x64_stack_layout.h"
-#include "xenia/cpu/backend_x64/x64_util.h"
+#include "xenia/cpu/x86_64/x64_stack_layout.h"
+#include "xenia/cpu/x86_64/x64_util.h"
 #include "xenia/cpu/cpu_flags.h"
 #include "xenia/cpu/hir/hir_builder.h"
 #include "xenia/cpu/ppc/ppc_estimates.h"

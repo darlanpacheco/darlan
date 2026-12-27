@@ -11,8 +11,8 @@
 #define XENIA_CPU_BACKEND_X64_X64_STACK_LAYOUT_H_
 
 #include "xenia/base/vec128.h"
-#include "xenia/cpu/backend_x64/x64_backend.h"
-#include "xenia/cpu/backend_x64/x64_emitter.h"
+#include "xenia/cpu/x86_64/x64_backend.h"
+#include "xenia/cpu/x86_64/x64_emitter.h"
 
 namespace xe {
 namespace cpu {

@@ -7,17 +7,17 @@
  ******************************************************************************
  */
 
-#include "xenia/cpu/backend_x64/x64_assembler.h"
+#include "xenia/cpu/x86_64/x64_assembler.h"
 
 #include <climits>
 
 #include "xenia/base/profiling.h"
 #include "xenia/base/reset_scope.h"
 #include "xenia/base/string.h"
-#include "xenia/cpu/backend_x64/x64_backend.h"
-#include "xenia/cpu/backend_x64/x64_code_cache.h"
-#include "xenia/cpu/backend_x64/x64_emitter.h"
-#include "xenia/cpu/backend_x64/x64_function.h"
+#include "xenia/cpu/x86_64/x64_backend.h"
+#include "xenia/cpu/x86_64/x64_code_cache.h"
+#include "xenia/cpu/x86_64/x64_emitter.h"
+#include "xenia/cpu/x86_64/x64_function.h"
 #include "xenia/cpu/cpu_flags.h"
 #include "xenia/cpu/hir/hir_builder.h"
 #include "xenia/cpu/hir/label.h"

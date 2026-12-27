@@ -83,7 +83,7 @@
 #include "xenia/vfs/zar_metadata.h"
 
 #if XE_ARCH_AMD64
-#include "xenia/cpu/backend_x64/x64_backend.h"
+#include "xenia/cpu/x86_64/x64_backend.h"
 #elif XE_ARCH_ARM64
 #include "xenia/cpu/backend/a64/a64_backend.h"
 #endif  // XE_ARCH

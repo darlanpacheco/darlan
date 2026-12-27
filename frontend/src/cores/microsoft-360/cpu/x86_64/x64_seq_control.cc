@@ -7,12 +7,12 @@
  ******************************************************************************
  */
 
-#include "xenia/cpu/backend_x64/x64_sequences.h"
+#include "xenia/cpu/x86_64/x64_sequences.h"
 
 #include <algorithm>
 #include <cstring>
 
-#include "xenia/cpu/backend_x64/x64_op.h"
+#include "xenia/cpu/x86_64/x64_op.h"
 
 namespace xe {
 namespace cpu {

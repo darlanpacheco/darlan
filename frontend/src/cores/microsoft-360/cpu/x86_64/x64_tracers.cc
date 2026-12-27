@@ -7,13 +7,13 @@
  ******************************************************************************
  */
 
-#include "xenia/cpu/backend_x64/x64_tracers.h"
+#include "xenia/cpu/x86_64/x64_tracers.h"
 
 #include <cstring>
 
 #include "xenia/base/logging.h"
 #include "xenia/base/vec128.h"
-#include "xenia/cpu/backend_x64/x64_emitter.h"
+#include "xenia/cpu/x86_64/x64_emitter.h"
 #include "xenia/cpu/cpu_flags.h"
 #include "xenia/cpu/processor.h"
 #include "xenia/cpu/thread_state.h"

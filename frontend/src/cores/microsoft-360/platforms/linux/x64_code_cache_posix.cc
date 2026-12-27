@@ -7,7 +7,7 @@
  ******************************************************************************
  */
 
-#include "xenia/cpu/backend_x64/x64_code_cache.h"
+#include "xenia/cpu/x86_64/x64_code_cache.h"
 
 #include <cstring>
 #include <vector>
