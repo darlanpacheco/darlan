@@ -28,6 +28,14 @@ class XmaDecoder;
 
 class AudioSystem {
  public:
+  // The save state: keeps the worker out of guest code while memory and threads change.
+  void Hold(bool hold);
+
+ private:
+  std::atomic<bool> hold_{false};
+  std::atomic<bool> held_{false};
+
+ public:
   // TODO(gibbed): respect XAUDIO2_MAX_QUEUED_BUFFERS somehow (ie min(64,
   // XAUDIO2_MAX_QUEUED_BUFFERS))
   static constexpr size_t kMinimumQueuedFrames = 4;

@@ -30,6 +30,7 @@
 #include "xenia/xbox.h"
 
 namespace xe {
+class StateKernel;
 namespace cpu {
 class Function;
 }  // namespace cpu
@@ -382,6 +383,8 @@ struct FiberReentryException {
 #endif
 
 class XThread : public XObject, public cpu::Thread {
+  friend class ::xe::StateKernel;
+
  public:
   static const XObject::Type kObjectType = XObject::Type::Thread;
 

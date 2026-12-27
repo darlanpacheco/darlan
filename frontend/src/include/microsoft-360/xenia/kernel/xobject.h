@@ -23,6 +23,7 @@
 #include "xenia/memory.h"
 
 namespace xe {
+class StateKernel;
 class Emulator;
 }  // namespace xe
 
@@ -124,6 +125,8 @@ static_assert_size(X_OBJECT_HEADER, 0x10);
 constexpr uint32_t kGuestObjectPrePad = 16;
 
 class XObject {
+  friend class ::xe::StateKernel;
+
  public:
   // 45410806 needs proper handle value for certain calculations
   // It gets handle value from TLS (without base handle value is 0x88)

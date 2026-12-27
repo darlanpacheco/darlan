@@ -96,6 +96,14 @@ X_STATUS AudioSystem::Setup(kernel::KernelState* kernel_state) {
   return X_STATUS_SUCCESS;
 }
 
+void AudioSystem::Hold(bool hold) {
+  hold_.store(hold);
+  // A callback under way ends first. It may be waiting on a guest thread, so this is called before they stop.
+  for (int i = 0; hold && worker_running_ && !held_.load() && i < 2000; ++i) {
+    xe::threading::Sleep(std::chrono::milliseconds(1));
+  }
+}
+
 void AudioSystem::WorkerThreadMain() {
   // Initialize driver and ringbuffer.
   Initialize();
@@ -108,6 +116,12 @@ void AudioSystem::WorkerThreadMain() {
   // a host output slot is free, otherwise it is dropped (the host queue
   // is full, so it is already well buffered).
   while (worker_running_) {
+    if (hold_.load()) {
+      held_.store(true);
+      xe::threading::Sleep(std::chrono::milliseconds(1));
+      continue;
+    }
+    held_.store(false);
     const uint64_t now = static_cast<uint64_t>(
         std::chrono::duration_cast<std::chrono::microseconds>(
             std::chrono::steady_clock::now().time_since_epoch())

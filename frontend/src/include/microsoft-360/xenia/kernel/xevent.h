@@ -16,6 +16,7 @@
 #include "xenia/xbox.h"
 
 namespace xe {
+class StateKernel;
 namespace kernel {
 
 // https://www.nirsoft.net/kernel_struct/vista/KEVENT.html
@@ -25,6 +26,8 @@ struct X_KEVENT {
 static_assert_size(X_KEVENT, 0x10);
 
 class XEvent : public XObject {
+  friend class ::xe::StateKernel;
+
  public:
   static const XObject::Type kObjectType = XObject::Type::Event;
 

@@ -20,10 +20,13 @@
 #include "xenia/xbox.h"
 
 namespace xe {
+class StateKernel;
 namespace kernel {
 namespace util {
 
 class ObjectTable {
+  friend class ::xe::StateKernel;
+
  public:
   ObjectTable();
   ~ObjectTable();

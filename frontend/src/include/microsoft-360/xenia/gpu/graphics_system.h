@@ -29,6 +29,7 @@
 #include "xenia/xbox.h"
 
 namespace xe {
+class StateGpu;
 class Emulator;
 }  // namespace xe
 
@@ -60,6 +61,8 @@ constexpr std::array<std::pair<uint16_t, uint16_t>, 3>
 class CommandProcessor;
 
 class GraphicsSystem {
+  friend class ::xe::StateGpu;
+
  public:
   virtual ~GraphicsSystem();
 

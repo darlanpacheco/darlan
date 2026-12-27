@@ -35,6 +35,7 @@
 #include "xenia/ui/presenter.h"
 
 namespace xe {
+class StateGpu;
 namespace gpu {
 
 enum class GPUSetting {
@@ -112,6 +113,8 @@ enum class GammaRampType {
 };
 
 class CommandProcessor {
+  friend class ::xe::StateGpu;
+
  public:
   using ReportHandle = uint32_t;
   static constexpr ReportHandle kInvalidReportHandle = 0;

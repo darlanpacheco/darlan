@@ -21,6 +21,7 @@
 #include "xenia/xbox.h"
 
 namespace xe {
+class StateKernel;
 namespace kernel {
 
 union XNotificationKey {
@@ -43,6 +44,8 @@ union XNotificationKey {
 };
 
 class XNotifyListener : public XObject {
+  friend class ::xe::StateKernel;
+
  public:
   static const XObject::Type kObjectType = XObject::Type::NotifyListener;
 

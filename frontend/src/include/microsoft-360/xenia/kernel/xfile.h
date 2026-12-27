@@ -25,6 +25,7 @@
 #include "xenia/xbox.h"
 
 namespace xe {
+class StateKernel;
 namespace kernel {
 
 // https://docs.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ns-wdm-_io_status_block
@@ -134,6 +135,8 @@ static bool IsValidPath(const std::string_view s, bool is_pattern) {
 }
 
 class XFile : public XObject {
+  friend class ::xe::StateKernel;
+
  public:
   static const XObject::Type kObjectType = XObject::Type::File;
 

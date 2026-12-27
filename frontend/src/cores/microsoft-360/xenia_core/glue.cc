@@ -653,6 +653,51 @@ extern "C" const int16_t* xenia_get_audio(uint32_t* frames) {
 
 // Writes the guest memory and reads it straight back with every guest thread stopped:
 // the game going on afterwards is the check of what the save state has so far.
+namespace xe {
+bool SaveKernelState(Emulator* emulator, StateWriter& state);
+bool LoadKernelState(Emulator* emulator, StateReader& state);
+void HoldDevices(Emulator* emulator, bool hold);
+void SaveGpuState(Emulator* emulator, StateWriter& state);
+bool LoadGpuState(Emulator* emulator, StateReader& state);
+}  // namespace xe
+
+// XENIA_STATE_SAVE / XENIA_STATE_LOAD=<file>, at run call XENIA_STATE_AT: the state to a file and back, in another
+// process. A save waits for a moment when every thread does.
+static bool StateFile(const char* path, bool load) {
+  auto* scheduler = emulator->kernel_state()->guest_scheduler();
+  xe::HoldDevices(emulator.get(), true);
+  if (!scheduler->Freeze()) {
+    xe::HoldDevices(emulator.get(), false);
+    return false;
+  }
+  bool done = false;
+  if (load) {
+    std::vector<uint8_t> data;
+    if (FILE* file = std::fopen(path, "rb")) {
+      std::fseek(file, 0, SEEK_END);
+      data.resize(std::ftell(file));
+      std::fseek(file, 0, SEEK_SET);
+      data.resize(std::fread(data.data(), 1, data.size(), file));
+      std::fclose(file);
+    }
+    StateReader reader(data.data(), data.size());
+    done = !data.empty() && xe::LoadKernelState(emulator.get(), reader) && xe::LoadGpuState(emulator.get(), reader);
+  } else {
+    StateWriter writer;
+    if (xe::SaveKernelState(emulator.get(), writer)) {
+      xe::SaveGpuState(emulator.get(), writer);
+      if (FILE* file = std::fopen(path, "wb")) {
+        done = std::fwrite(writer.data().data(), 1, writer.data().size(), file) == writer.data().size();
+        std::fclose(file);
+      }
+    }
+  }
+  scheduler->Thaw();
+  xe::HoldDevices(emulator.get(), false);
+  XELOGE("State file: {} {}", load ? "load" : "save", done ? "done" : "FAILED");
+  return done;
+}
+
 static void TestMemoryState() {
   auto* scheduler = emulator->kernel_state()->guest_scheduler();
   const auto start = std::chrono::steady_clock::now();
@@ -705,6 +750,17 @@ extern "C" bool xenia_run_frame() {
   }
   if (!emulator || !emulator->graphics_system()) {
     return false;
+  }
+  static const char* save_path = std::getenv("XENIA_STATE_SAVE");
+  static const char* load_path = std::getenv("XENIA_STATE_LOAD");
+  static const uint32_t state_at = [] {
+    const char* value = std::getenv("XENIA_STATE_AT");
+    return value ? static_cast<uint32_t>(std::atoi(value)) : 600u;
+  }();
+  static uint32_t state_calls = 0;
+  static bool state_done = false;
+  if ((save_path || load_path) && ++state_calls >= state_at && !state_done) {
+    state_done = StateFile(load_path ? load_path : save_path, load_path != nullptr) || load_path;
   }
   if (const char* at = getenv("XENIA_STATE_TEST")) {
     if (test_frame % strtoull(at, nullptr, 10) == 0) {

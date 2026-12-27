@@ -34,6 +34,7 @@
 #include "xenia/vfs/virtual_file_system.h"
 
 namespace xe {
+class StateKernel;
 class Emulator;
 namespace cpu {
 class Processor;
@@ -175,6 +176,8 @@ struct KernelVersion {
 };
 
 class KernelState {
+  friend class ::xe::StateKernel;
+
  public:
   explicit KernelState(Emulator* emulator);
   ~KernelState();

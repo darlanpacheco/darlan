@@ -17,10 +17,13 @@
 #include "xenia/xbox.h"
 
 namespace xe {
+class StateKernel;
 namespace kernel {
 class XThread;
 
 class XMutant : public XObject {
+  friend class ::xe::StateKernel;
+
  public:
   static const XObject::Type kObjectType = XObject::Type::Mutant;
 
