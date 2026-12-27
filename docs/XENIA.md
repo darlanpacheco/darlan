@@ -58,3 +58,9 @@ Steps, in order. Each one is needed before the state can be loaded in another ru
    threads; this port also has timers, I/O completions, enumerators, sessions and sockets.
 4. State outside guest memory: GPU registers, ring buffer and EDRAM, audio clients and XMA contexts, APCs, and the
    static variables of `kernel/xboxkrnl` and `kernel/xam`.
+
+Step 1, measured (2026-12-27, Dark Souls at the autosave notice, `XENIA_STATE_REPORT=1` logs the fibers on close):
+no fiber was running, every one listed was parked in a wait (events, semaphores, delays, one wait on three
+objects) with the guest return address in `lr`, and the six `XAM Task Worker` threads are host ones with no guest
+code. So a load can start each game thread by running its wait call again. The report lists at most 8 parked
+fibers per CPU, two CPUs reached that limit.

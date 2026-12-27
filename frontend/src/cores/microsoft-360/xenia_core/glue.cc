@@ -26,6 +26,7 @@
 #include "xenia/base/cvar.h"
 #include "xenia/base/logging.h"
 #include "xenia/emulator.h"
+#include "xenia/kernel/guest_scheduler.h"
 #include "xenia/kernel/kernel_state.h"
 #include "xenia/kernel/xam/profile_manager.h"
 #include "xenia/kernel/xam/xam_state.h"
@@ -40,6 +41,7 @@
 DECLARE_path(log_file);
 DECLARE_bool(log_to_stdout);
 DECLARE_int32(log_level);
+DECLARE_bool(log_safepoint_pc);
 DECLARE_int32(draw_resolution_scale_x);
 DECLARE_int32(draw_resolution_scale_y);
 
@@ -547,6 +549,11 @@ extern "C" bool xenia_load_memory(const uint8_t* content, size_t size,
   if (const char* level = getenv("XENIA_LOG_LEVEL")) {
     cvars::log_level = atoi(level);
   }
+  // With it, the log ends with where every guest thread stood when the game was closed.
+  if (getenv("XENIA_STATE_REPORT")) {
+    cvars::log_safepoint_pc = true;
+    cvars::log_level = 3;
+  }
   xe::InitializeLogging("xenia");
 
   emulator = std::make_unique<xe::Emulator>("", root, root / "content",
@@ -713,6 +720,9 @@ extern "C" const uint8_t* xenia_get_save(size_t* size, bool* changed) {
 }
 
 extern "C" void xenia_unload() {
+  if (getenv("XENIA_STATE_REPORT") && emulator && emulator->kernel_state()) {
+    emulator->kernel_state()->guest_scheduler()->ReportStateOnStop();
+  }
   emulator.reset();
   if (content_fd >= 0) {
     close(content_fd);
