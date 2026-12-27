@@ -41,3 +41,20 @@ Xenia scales by whole numbers only (`draw_resolution_scale_x` and `_y`), so the 
 lines that reaches `RESOLUTION` and the frontend keeps one pixel of each point of the height asked for: 480 is drawn at
 720, 1080 at 1440. The picture has the size asked for (checked at 480 and 1080 on 2026-12-26 with Street Fighter IV), with
 the cost of the bigger drawing.
+
+## Save state (not done)
+
+The frontend asks for `core_get_state` and `core_set_state`; this core exports neither. The original Xenia has
+save states (`xenia-project/xenia`: `Emulator::SaveToFile` and `RestoreFromFile`, with `Save`/`Restore` in the
+processor, graphics, audio, kernel objects and memory, about 1000 lines). `xenia-edge`, the source of this port,
+removed them, and it runs guest threads as fibers (`kernel/guest_scheduler.cc`), so the thread part cannot be copied.
+
+Steps, in order. Each one is needed before the state can be loaded in another run:
+
+1. Stop every guest fiber in guest code: a running one at the preempt safepoint of the JIT, a waiting one with the
+   address of the kernel call it is in, to be run again after loading. The original walks host stacks instead.
+2. Memory heaps and page tables (`memory.cc` of the original).
+3. Kernel objects and handles. The original covers events, mutants, semaphores, files, modules, listeners, links and
+   threads; this port also has timers, I/O completions, enumerators, sessions and sockets.
+4. State outside guest memory: GPU registers, ring buffer and EDRAM, audio clients and XMA contexts, APCs, and the
+   static variables of `kernel/xboxkrnl` and `kernel/xam`.

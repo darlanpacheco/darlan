@@ -211,3 +211,10 @@ Commands: `FRONTEND_PROFILE=1`, `MANGOHUD=1 ./builds/linux/frontend --core build
 | R2 | ZR |
 | L3 | L-STICK |
 | R3 | R-STICK |
+
+## Save state (not done)
+
+The core exports no `core_get_state` or `core_set_state`, and no original to port was found. The guest memory is the
+smaller part. The rest lives in host objects: the HLE kernel (threads waiting inside it on host fiber stacks), about
+350 service classes with their sessions, and the GPU and audio state. Each one needs its own code to be written and
+read back before a game can continue in another run.

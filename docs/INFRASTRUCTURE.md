@@ -693,11 +693,9 @@ Run the grep when you finish a core and when you start a session.
 - TODO: `dport check` still fails a core deeper than 3 folders and the `Code` rules call that an aim. Not done: only the documents were changed. To close: make the depth a warning in `dport.py`, and check `docs/CODE.md` and the core documents for the old `comptime` and empty `cpu/` folder rules.
 - TODO: `RESOLUTION` above the size the game draws at in `sony-ps4` is experimental (up to 4x, `SHADPS4.md`; every other 3D core has any height). Not done: images of other sizes and shaders that address pixels are not scaled. To close: scale them.
 - TODO: every core at least as fast as its original ("Goal"). Not done: some are slower; each core document has the numbers and its own TODO. To close: the N64 frame time first, then the others.
-- TODO: save states in `microsoft-360`, `nintendo-switch` and `sony-ps4`; `nintendo-switch-2` has no core yet.
-  The original Xenia has them (`xenia-project/xenia`, `Save`/`Restore` of the processor, GPU, audio, kernel and memory,
-  about 1000 lines), but `xenia-edge`, which we ported, removed them and runs guest threads as fibers, so its thread
-  part cannot be copied: it needs a way of its own to stop every fiber in guest code and to run again the kernel call a
-  thread was waiting in. No original was found for Switch or PS4.
+- TODO: save states in `microsoft-360`, `nintendo-switch` and `sony-ps4` (`nintendo-switch-2` has no core yet). Not
+  done: the state of these machines is mostly host objects. To close: see "Save state" in `XENIA.md`, `EDEN.md` and
+  `SHADPS4.md`.
 - TODO: antialiasing and texture filters in the emulator cores (owner, 2026-12-26): some may still smooth the picture or filter textures on their own. Not done: not surveyed yet. To close: go core by core, find every antialiasing, smoothing and texture filter the core adds by itself (not what the console's game asks of its hardware) and remove it, then look at each core in game.
 - TODO: decide whether the draw rate is decoupled from the core's rate (a core at 60 on a 75 Hz display shows the same picture in 15 of every 75 draws) and whether the core run is paced by the display when VSYNC = ON. Not done because it needs a measurement on a second display; `FRONTEND_PROFILE=1` prints the numbers.
 - TODO: apply the platform rule to the cores that exist. Today the code that talks to the operating system is mixed in the shared folders of the Switch, PS2, 360 and PS4 cores (and no arm64 or riscv64 code is written). Not done now because only the rule was asked for. To close: list the OS calls of each core (`grep -rn "mmap\|pthread\|__linux__\|_WIN32\|sigaction\|futex"`), move them into `platforms/linux`, and update the "Layout" of each core document. The PS4 core has the most: the memory manager, the signal handlers and the guest threads.

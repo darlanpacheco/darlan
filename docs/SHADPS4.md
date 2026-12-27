@@ -244,3 +244,9 @@ at 2x and the boot reaches "Press X to Begin" with no error in the log.
 | R2 | R2 |
 | L3 | L3 |
 | R3 | R3 |
+
+## Save state (not done, later)
+
+The core exports no `core_get_state` or `core_set_state`, and no original to port was found. Guest code runs natively
+on host threads, so a thread can be stopped with guest and emulator frames mixed in one stack, which cannot be written
+to a file and read in another run. Left for later by the owner (2026-12-27).
