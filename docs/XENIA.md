@@ -75,6 +75,11 @@ a round trip that often, `XENIA_STATE_PARTS=0|1|2` only stops, also writes, also
 Souls with four round trips each reached character creation. Not checked: loading in another process, which needs
 the threads and kernel objects.
 
+Events, semaphores and mutants need nothing in the file: their state is mirrored in the guest memory, and
+`XObject::RebuildFromGuest` sets the host side again from it. Checked the same way: nine round trips over three runs,
+1450 to 1490 kernel objects each, none disagreed with the guest memory before being rebuilt. To load in another
+process each one still has to be recreated, with its handle and guest address.
+
 Seen with no save state code running: in some runs guest thread 0x1D ends in a host access violation (read at 0x1C),
 and in some runs the game stays at the autosave notice or the Havok logo.
 

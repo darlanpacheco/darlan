@@ -315,6 +315,9 @@ class XObject {
   // Bumps the epoch, then wakes the dispatch threads. Call after the host
   // primitive is signaled, never before.
   void WakeCooperativeWaiters();
+  // The save state: sets the host side again from what the guest memory says. False if the two disagreed before,
+  // which means the memory alone would not have been enough.
+  virtual bool RebuildFromGuest() { return true; }
 
   // Ring of the most recent cooperative wakes, dumped by the scheduler's
   // no-progress report. A wedge is diagnosed by pairing what the parked fibers

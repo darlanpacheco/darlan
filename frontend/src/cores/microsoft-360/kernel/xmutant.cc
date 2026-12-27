@@ -261,6 +261,34 @@ void XMutant::SyncFromGuest() {
   WakeCooperativeWaiters();
 }
 
+bool XMutant::RebuildFromGuest() {
+  if (!guest_object()) {
+    return true;
+  }
+  auto* kmutant = memory()->TranslateVirtual<X_KMUTANT*>(guest_object());
+  const int32_t signal_state = kmutant->header.signal_state;
+  XThread* owner = nullptr;
+  if (signal_state <= 0 && !!kmutant->owner) {
+    auto* owner_kthread = memory()->TranslateVirtual<X_KTHREAD*>(kmutant->owner.m_ptr);
+    if (owner_kthread->header.wait_list.flink_ptr == kXObjSignature) {
+      owner = kernel_state()
+                  ->object_table()
+                  ->LookupObject<XThread>(owner_kthread->header.wait_list.blink_ptr)
+                  .get();
+    }
+  }
+  const uint32_t recursion = owner ? static_cast<uint32_t>(1 - signal_state) : 0;
+  const bool matched = owning_thread_.load() == owner && recursion_count_ == recursion;
+  owning_thread_.store(owner);
+  recursion_count_ = recursion;
+  while (xe::threading::Wait(free_signal_.get(), std::chrono::milliseconds(0)) == xe::threading::WaitResult::kSuccess) {
+  }
+  if (signal_state > 0) {
+    free_signal_->Release(1, nullptr);
+  }
+  return matched;
+}
+
 void XMutant::CooperativeWaitBegin(XThread* thread) { waiters_.Add(thread); }
 
 void XMutant::CooperativeWaitEnd(XThread* thread) {

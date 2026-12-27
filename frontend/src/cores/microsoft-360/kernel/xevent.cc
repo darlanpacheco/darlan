@@ -167,6 +167,21 @@ void XEvent::SyncFromGuest() {
   }
 }
 
+bool XEvent::RebuildFromGuest() {
+  if (!guest_object()) {
+    return true;
+  }
+  bool matched;
+  {
+    auto global_lock = global_critical_region_.Acquire();
+    matched = host_signaled_ == (memory()->TranslateVirtual<X_KEVENT*>(guest_object())->header.signal_state != 0);
+    event_->Reset();
+    host_signaled_ = false;
+  }
+  SyncFromGuest();
+  return matched;
+}
+
 void XEvent::CooperativeWaitBegin(XThread* thread) { waiters_.Add(thread); }
 
 // A waiter leaving an auto-reset event that is still set hands the set to the

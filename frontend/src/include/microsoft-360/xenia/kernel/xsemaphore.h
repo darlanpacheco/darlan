@@ -33,6 +33,8 @@ class XSemaphore : public XObject {
   [[nodiscard]] bool ReleaseSemaphore(int32_t release_count,
                                       int32_t* out_previous_count);
 
+  bool RebuildFromGuest() override;
+
  protected:
   xe::threading::WaitHandle* GetWaitHandle() override {
     return semaphore_.get();

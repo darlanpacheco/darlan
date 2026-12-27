@@ -141,5 +141,22 @@ void XSemaphore::SyncFromGuest() {
   }
 }
 
+bool XSemaphore::RebuildFromGuest() {
+  if (!guest_object()) {
+    return true;
+  }
+  bool matched;
+  {
+    auto global_lock = global_critical_region_.Acquire();
+    auto* ksem = memory()->TranslateVirtual<X_KSEMAPHORE*>(guest_object());
+    matched = host_count_ == static_cast<int32_t>(ksem->header.signal_state);
+    while (xe::threading::Wait(semaphore_.get(), std::chrono::milliseconds(0)) == xe::threading::WaitResult::kSuccess) {
+    }
+    host_count_ = 0;
+  }
+  SyncFromGuest();
+  return matched;
+}
+
 }  // namespace kernel
 }  // namespace xe

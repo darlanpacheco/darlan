@@ -37,6 +37,8 @@ class XMutant : public XObject {
   static void AbandonAllOwnedByThread(KernelState* kernel_state,
                                       XThread* thread);
 
+  bool RebuildFromGuest() override;
+
  protected:
   xe::threading::WaitHandle* GetWaitHandle() override {
     return free_signal_.get();

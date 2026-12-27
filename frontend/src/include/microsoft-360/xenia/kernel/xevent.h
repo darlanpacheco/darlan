@@ -44,6 +44,8 @@ class XEvent : public XObject {
     return pulse_epoch_.load();
   }
 
+  bool RebuildFromGuest() override;
+
  protected:
   xe::threading::WaitHandle* GetWaitHandle() override { return event_.get(); }
   void WaitCallback() override;

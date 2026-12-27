@@ -669,8 +669,17 @@ static void TestMemoryState() {
   const auto saved = std::chrono::steady_clock::now();
   StateReader reader(writer.data().data(), writer.data().size());
   const bool loaded = parts < 2 || emulator->memory()->LoadState(reader);
+  uint32_t objects = 0;
+  uint32_t mismatched = 0;
+  if (parts > 1) {
+    for (const auto& object : emulator->kernel_state()->object_table()->GetAllObjects()) {
+      objects++;
+      mismatched += object->RebuildFromGuest() ? 0 : 1;
+    }
+  }
   const auto done = std::chrono::steady_clock::now();
   scheduler->Thaw();
+  XELOGE("State test: {} objects rebuilt from guest memory, {} disagreed with it", objects, mismatched);
   XELOGE("State test: {} bytes, saved in {} ms, loaded in {} ms, {}", writer.data().size(),
          std::chrono::duration_cast<std::chrono::milliseconds>(saved - start).count(),
          std::chrono::duration_cast<std::chrono::milliseconds>(done - saved).count(), loaded ? "ok" : "FAILED");
