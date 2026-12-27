@@ -7,6 +7,7 @@
  ******************************************************************************
  */
 
+#include "xenia/cpu/backend/backend.h"
 #include "xenia/kernel/xthread.h"
 
 #if XE_PLATFORM_LINUX || XE_PLATFORM_ANDROID || XE_PLATFORM_MAC
@@ -710,6 +711,39 @@ void XThread::ReclaimExited() {
   }
   // Balances the self Retain in Create, so this is the delete point.
   Release();
+}
+
+bool XThread::Reincarnate() {
+  if (!fiber_ || !thread_state_ || !scheduler_links_.blocked) {
+    return false;
+  }
+  auto* context = thread_state_->context();
+  const uint32_t pc = context->extern_pc;
+  // A second entry from the host means guest frames below host ones, which a
+  // new stack cannot have.
+  if (!pc || context->host_depth != 1) {
+    return false;
+  }
+  XObject::AbandonCooperativeWait(this);
+  kernel_state()->guest_scheduler()->ForgetThread(this);
+  xe::threading::Fiber::CreationParameters fiber_params;
+  fiber_params.stack_size = 16_MiB;
+  auto fiber = xe::threading::Fiber::Create(fiber_params, [this, pc]() {
+    kernel_state()->guest_scheduler()->ExitIfTerminated();
+    running_ = true;
+    // The recompiler's records of the old stack are for frames that are gone.
+    kernel_state()->processor()->backend()->PrepareForReentry(thread_state_->context());
+    kernel_state()->processor()->ExecuteRaw(thread_state_, pc);
+    Exit(0);
+  });
+  if (!fiber) {
+    return false;
+  }
+  fiber_ = std::move(fiber);
+  context->extern_pc = 0;
+  context->host_depth = 0;
+  kernel_state()->guest_scheduler()->MarkReady(this);
+  return true;
 }
 
 void XThread::Execute() {

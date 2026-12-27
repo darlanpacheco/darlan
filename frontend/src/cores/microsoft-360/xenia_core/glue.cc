@@ -30,6 +30,7 @@
 #include "xenia/kernel/guest_scheduler.h"
 #include "xenia/kernel/kernel_state.h"
 #include "xenia/kernel/util/object_table.h"
+#include "xenia/kernel/xthread.h"
 #include "xenia/kernel/xam/profile_manager.h"
 #include "xenia/kernel/xam/xam_state.h"
 #include "xenia/xbox.h"
@@ -676,6 +677,15 @@ static void TestMemoryState() {
       objects++;
       mismatched += object->RebuildFromGuest() ? 0 : 1;
     }
+  }
+  if (parts > 2) {
+    uint32_t threads = 0;
+    uint32_t rebuilt = 0;
+    for (const auto& thread : emulator->kernel_state()->object_table()->GetObjectsByType<xe::kernel::XThread>()) {
+      threads++;
+      rebuilt += thread->Reincarnate() ? 1 : 0;
+    }
+    XELOGE("State test: {} of {} threads rebuilt", rebuilt, threads);
   }
   const auto done = std::chrono::steady_clock::now();
   scheduler->Thaw();

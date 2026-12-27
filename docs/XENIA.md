@@ -80,6 +80,12 @@ Events, semaphores and mutants need nothing in the file: their state is mirrored
 1450 to 1490 kernel objects each, none disagreed with the guest memory before being rebuilt. To load in another
 process each one still has to be recreated, with its handle and guest address.
 
+Threads (`XThread::Reincarnate`, `XENIA_STATE_PARTS=3`): a thread blocked in a kernel call loses its host stack and
+gets a new fiber that enters the import thunk again with the same registers. `PPCContext::extern_pc` holds the thunk
+address, `host_depth` excludes threads with host frames between guest ones, and the recompiler's stack records are
+reset with `PrepareForReentry`. Checked: three runs, 25 to 28 of 36 to 39 threads rebuilt, up to four times per run,
+and Dark Souls reached character creation.
+
 Seen with no save state code running: in some runs guest thread 0x1D ends in a host access violation (read at 0x1C),
 and in some runs the game stays at the autosave notice or the Havok logo.
 

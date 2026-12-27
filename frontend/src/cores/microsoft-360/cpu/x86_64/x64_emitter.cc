@@ -1395,7 +1395,10 @@ void X64Emitter::CallExtern(const hir::Instr* instr, const Function* function) {
       mov(rcx, reinterpret_cast<uint64_t>(extern_function->extern_handler()));
       mov(rdx,
           qword[GetContextReg() + offsetof(ppc::PPCContext, kernel_state)]);
+      mov(dword[GetContextReg() + offsetof(ppc::PPCContext, extern_pc)],
+          function->address());
       call(backend()->guest_to_host_thunk());
+      mov(dword[GetContextReg() + offsetof(ppc::PPCContext, extern_pc)], 0);
       // rax = host return
     }
   }

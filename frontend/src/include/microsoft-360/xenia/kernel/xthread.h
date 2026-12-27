@@ -449,6 +449,10 @@ class XThread : public XObject, public cpu::Thread {
   void RemovePostedIo() { posted_io_.fetch_sub(1, std::memory_order_release); }
 
   virtual void Execute();
+  // The save state: throws the host stack of a thread waiting in a kernel call
+  // away and gives it a new one that makes the same call again. False if this
+  // thread cannot be rebuilt that way right now. Only with the scheduler frozen.
+  bool Reincarnate();
 
   virtual void Reenter(uint32_t address);
 

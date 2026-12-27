@@ -452,6 +452,11 @@ typedef struct alignas(64) PPCContext_s {
   // this names a block it provably reached.
   uint32_t last_safepoint_pc;
 
+  // For the save state: the import thunk of the kernel call this thread is in,
+  // 0 outside one, and how many times the host has entered guest code on it.
+  uint32_t extern_pc;
+  uint32_t host_depth;
+
   // The tables Memory::kernel_tlb and user_tlb describe, for the address space
   // virtual_membase shows. Null on hosts without them.
   const uint64_t* tlb_read;

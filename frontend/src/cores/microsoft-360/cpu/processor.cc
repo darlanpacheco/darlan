@@ -984,7 +984,9 @@ bool Processor::Execute(ThreadState* thread_state, uint32_t address) {
   context->lr = 0xBCBCBCBC;
 
   // Execute the function.
+  context->host_depth++;
   auto result = function->Call(thread_state, uint32_t(context->lr));
+  context->host_depth--;
 
   context->lr = previous_lr;
   context->r[1] += 64 + 112;
@@ -1003,7 +1005,10 @@ bool Processor::ExecuteRaw(ThreadState* thread_state, uint32_t address) {
     return false;
   }
 
-  return function->Call(thread_state, 0xBCBCBCBC);
+  thread_state->context()->host_depth++;
+  const bool called = function->Call(thread_state, 0xBCBCBCBC);
+  thread_state->context()->host_depth--;
+  return called;
 }
 
 uint64_t Processor::Execute(ThreadState* thread_state, uint32_t address,
