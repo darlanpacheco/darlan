@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "xenia_core/save.h"
+#include "xenia_core/state.h"
 #include "xenia/apu/audio_driver.h"
 #include "xenia/apu/audio_system.h"
 #include "xenia/base/byte_order.h"
@@ -649,6 +650,32 @@ extern "C" const int16_t* xenia_get_audio(uint32_t* frames) {
   return audio_out.data();
 }
 
+// Writes the guest memory and reads it straight back with every guest thread stopped:
+// the game going on afterwards is the check of what the save state has so far.
+static void TestMemoryState() {
+  auto* scheduler = emulator->kernel_state()->guest_scheduler();
+  const auto start = std::chrono::steady_clock::now();
+  if (!scheduler->Freeze()) {
+    XELOGE("State test: a guest thread would not stop");
+    return;
+  }
+  // XENIA_STATE_PARTS: 0 only stops the threads, 1 also writes, 2 (default) also reads back.
+  const char* parts_text = getenv("XENIA_STATE_PARTS");
+  const int parts = parts_text ? atoi(parts_text) : 2;
+  StateWriter writer;
+  if (parts > 0) {
+    emulator->memory()->SaveState(writer);
+  }
+  const auto saved = std::chrono::steady_clock::now();
+  StateReader reader(writer.data().data(), writer.data().size());
+  const bool loaded = parts < 2 || emulator->memory()->LoadState(reader);
+  const auto done = std::chrono::steady_clock::now();
+  scheduler->Thaw();
+  XELOGE("State test: {} bytes, saved in {} ms, loaded in {} ms, {}", writer.data().size(),
+         std::chrono::duration_cast<std::chrono::milliseconds>(saved - start).count(),
+         std::chrono::duration_cast<std::chrono::milliseconds>(done - saved).count(), loaded ? "ok" : "FAILED");
+}
+
 extern "C" bool xenia_run_frame() {
   static uint64_t test_frame = 0;
   test_frame++;
@@ -659,6 +686,11 @@ extern "C" bool xenia_run_frame() {
   }
   if (!emulator || !emulator->graphics_system()) {
     return false;
+  }
+  if (const char* at = getenv("XENIA_STATE_TEST")) {
+    if (test_frame % strtoull(at, nullptr, 10) == 0) {
+      TestMemoryState();
+    }
   }
   xe::ui::Presenter* presenter = emulator->graphics_system()->presenter();
   xe::ui::RawImage image;

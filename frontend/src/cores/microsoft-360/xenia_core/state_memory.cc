@@ -87,10 +87,16 @@ void Memory::SaveState(StateWriter& state) {
 bool Memory::LoadState(StateReader& state) {
   auto global_lock = global_critical_region_.Acquire();
   // The aliases go last: their protection is the one the guest sees through them.
-  return heaps_.v00000000.LoadState(state, true) && heaps_.v40000000.LoadState(state, true) &&
-         heaps_.v80000000.LoadState(state, true) && heaps_.v90000000.LoadState(state, true) &&
-         heaps_.physical.LoadState(state, true) && heaps_.vA0000000.LoadState(state, false) &&
-         heaps_.vC0000000.LoadState(state, false) && heaps_.vE0000000.LoadState(state, false);
+  const bool loaded =
+      heaps_.v00000000.LoadState(state, true) && heaps_.v40000000.LoadState(state, true) &&
+      heaps_.v80000000.LoadState(state, true) && heaps_.v90000000.LoadState(state, true) &&
+      heaps_.physical.LoadState(state, true) && heaps_.vA0000000.LoadState(state, false) &&
+      heaps_.vC0000000.LoadState(state, false) && heaps_.vE0000000.LoadState(state, false);
+  // The GPU keeps copies of physical memory and only learns of writes it watches for, so it is told that all of it
+  // changed. The A alias covers the whole of it.
+  heaps_.vA0000000.TriggerCallbacks(global_critical_region_.Acquire(), 0xA0000000, 0x20000000, true, false, true, true,
+                                    false);
+  return loaded;
 }
 
 }  // namespace xe

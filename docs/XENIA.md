@@ -67,3 +67,14 @@ fibers per CPU, two CPUs reached that limit.
 
 Dark Souls at that screen holds 1327 mutants, 62 events, 36 threads, 22 semaphores, 4 files, 3 modules, 2 notify
 listeners, 2 sockets and 1 session: the objects step 3 has to cover for this title.
+
+Guest memory (steps 2, in the running process only): `xenia_core/state_memory.cc` writes and reads the heaps with
+the guest threads stopped (`GuestScheduler::Freeze`), about 175 MB, 0.26 s to write and 0.15 s to read, and tells the
+GPU that all physical memory changed (without it parts of a model went missing). `XENIA_STATE_TEST=<run calls>` does
+a round trip that often, `XENIA_STATE_PARTS=0|1|2` only stops, also writes, also reads. Checked: three runs of Dark
+Souls with four round trips each reached character creation. Not checked: loading in another process, which needs
+the threads and kernel objects.
+
+Seen with no save state code running: in some runs guest thread 0x1D ends in a host access violation (read at 0x1C),
+and in some runs the game stays at the autosave notice or the Havok logo.
+

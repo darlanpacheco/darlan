@@ -93,6 +93,10 @@ class GuestScheduler {
   // polls. Coarse, it does not track which object was signaled, and the
   // backoff remains a backstop so a missed wake only adds latency.
   void WakeAll();
+  // Stops the dispatching of guest fibers, for the save state: every running one
+  // is preempted and none is picked up until Thaw. False if one would not stop.
+  bool Freeze();
+  void Thaw();
 
   // Targeted WakeAll: pokes only the CPUs hosting a blocked waiter of
   // |object|. Untracked waits (9+ object sets) poll on the backoff cadence,
@@ -359,6 +363,8 @@ class GuestScheduler {
   // switch.
   std::mutex lock_;
   Cpu cpus_[kMaxCpus];
+  std::atomic<bool> frozen_{false};
+  std::atomic<uint32_t> frozen_cpus_{0};
 
   // A fiber yielding while it holds the recursive global lock lets a
   // co-resident fiber re-enter it, silently breaking mutual exclusion. Each

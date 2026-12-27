@@ -1805,6 +1805,11 @@ void GuestScheduler::RunLoop(int cpu_index) {
   XELOGI("GuestScheduler: CPU {} dispatch loop started", cpu_index);
 
   while (!shutting_down_.load()) {
+    if (frozen_.load()) {
+      frozen_cpus_.fetch_or(1u << cpu_index);
+      xe::threading::Sleep(std::chrono::milliseconds(1));
+      continue;
+    }
     if (cpu_index == 0) {
       ReportStatsIfDue();
     }
@@ -1901,6 +1906,35 @@ void GuestScheduler::RunLoop(int cpu_index) {
   XELOGI("GuestScheduler: CPU {} dispatch loop exited (shutting_down={})",
          cpu_index, shutting_down_.load());
 }
+
+bool GuestScheduler::Freeze() {
+  if (!started_.load()) {
+    return false;
+  }
+  frozen_cpus_.store(0);
+  frozen_.store(true);
+  for (int step = 0; step < 2000; step++) {
+    {
+      std::lock_guard<std::mutex> lock(lock_);
+      for (int i = 0; i < kMaxCpus; ++i) {
+        if (XThread* running = cpus_[i].current_thread) {
+          running->thread_state()->context()->preempt_requested = 1;
+        }
+        if (cpus_[i].ready_event) {
+          cpus_[i].ready_event->Set();
+        }
+      }
+    }
+    if (frozen_cpus_.load() == (1u << kMaxCpus) - 1) {
+      return true;
+    }
+    xe::threading::Sleep(std::chrono::milliseconds(1));
+  }
+  Thaw();
+  return false;
+}
+
+void GuestScheduler::Thaw() { frozen_.store(false); }
 
 void GuestScheduler::EnterBackgroundMode() {
   if (!started_.load() || !background_ticks_) {
