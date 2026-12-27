@@ -2,7 +2,7 @@
 `microsoft-360`: Xbox 360 (Xenia). The core folder is `src/cores/microsoft-360`.
 
 ## State (2026-12-16)
-Source: Xenia Edge (`xenia-edge/`, untracked, only used to build and to take compile commands), imported with `dport import` into `src/cores/microsoft-360` (`sources.zon` from the CMake compile commands, headers in `src/include/microsoft-360`, libraries in `src/libs/microsoft-360`). `microsoft-360.so` is 37 MB (ReleaseFast); a full build takes 13 min, an edit of one file under 1 min. Needs `/usr/lib/llvm22/bin` first in PATH, and a blank line added to `builders/build_desktop.zig` after every `sources.zon` edit.
+Source: Xenia Edge (`xenia-edge/`, untracked, only used to build and to take compile commands), imported with `dport import` into `src/cores/microsoft-360` (`sources.zon` from the CMake compile commands, headers in `src/include/microsoft-360`, libraries in `src/libs/microsoft-360`). `microsoft-360.so` is 37 MB (ReleaseFast); a full build takes 13 min, an edit of one file under 1 min. Needs `/usr/lib/llvm22/bin` first in PATH, and a blank line added to `builders/frontend/build.zig` after every `sources.zon` edit.
 
 What works: Dark Souls boots, shows the autosave notice, and with Start/A reaches Create Character (tested headless with the hooks below, 60 core runs/s, `run` about 5 ms). Audio (a sink read by `core_get_audio`) and input (pad mask, right stick, keybinds) exist, and neither was heard or pressed by a person yet, only by the test hooks. The other games (Dark Souls II, GTA IV, SF IV, Elder Scrolls IV and V in `roms/microsoft-360`) are not tested.
 

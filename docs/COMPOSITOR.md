@@ -34,8 +34,8 @@ ninja -C build install
 The compositor, from `compositor/`:
 
 ```
-zig build --build-file builders/build.zig --prefix builds -Doptimize=safe
-builds/bin/dcompositor
+zig build --build-file ../builders/compositor/build.zig --prefix ../builds -Doptimize=safe
+../builds/bin/dcompositor
 ```
 
 ## Not there yet

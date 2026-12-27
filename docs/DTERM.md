@@ -7,9 +7,9 @@ GPU terminal for Linux (Wayland and X11), written in Zig with Vulkan. Images by 
 Needs the `frontend` project next to this folder (GLFW, Vulkan headers and plutovg come from it) and `glslc`.
 
 ```
-zig build --build-file builders/build.zig --prefix builds -Doptimize=safe
-zig build --build-file builders/build.zig --prefix builds -Doptimize=safe test
-./builds/bin/dterm [--class name] [-e program arguments...]
+zig build --build-file ../builders/terminal/build.zig --prefix ../builds -Doptimize=safe
+zig build --build-file ../builders/terminal/build.zig --prefix ../builds -Doptimize=safe test
+../builds/bin/dterm [--class name] [-e program arguments...]
 ```
 
 Use `safe`, not `fast`: the terminal reads bytes from any program.

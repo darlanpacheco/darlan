@@ -28,7 +28,7 @@ src/frontend/platform/desktop/input.zig   Ctrl+L and Ctrl+J (the only part outsi
 | add a video core | see "Video" below |
 
 ## How a core uses it
-The build (`builders/build_desktop.zig`) gives every core whose folder starts with `file-` the Zig module `viewer`, and gives the
+The build (`builders/frontend/build.zig`) gives every core whose folder starts with `file-` the Zig module `viewer`, and gives the
 frontend the module `repeat`. The core's `core.zig` says only what is specific to its files, and `viewer.zig` exports the whole core
 API (`core_get_info`, `core_load`, `core_load_many`, `core_next`, `core_previous`, `core_take_edge`, `core_run_frame`, ...). The
 viewer reaches the core's functions through `@import("root")`. `core.zig` has to export `core_viewer_version` (`viewer.version`):

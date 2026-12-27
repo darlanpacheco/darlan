@@ -28,10 +28,10 @@ shaders/                  the GLSL of the compatibility passes (convert, blit, a
 The core folder holds only `.c`, `.cpp`, `.zig`, `shaders/` and `sources.zon`.
 
 ## Build
-`zig build --build-file builders/build_desktop.zig --prefix builds -Doptimize=fast -Dcore=nintendo-switch`, run with
+`zig build --build-file ../builders/frontend/build.zig --prefix ../builds -Doptimize=fast -Dcore=nintendo-switch`, run with
 `TMPDIR=$HOME/.cache/zig-tmp` (the `/tmp` tmpfs fills up). The first build takes about 20 minutes: the core is one
 `build-lib` step and every file is compiled again when the build graph changes. The build graph is cached, so after
-changing `sources.zon` delete `builders/.zig-cache/h` and `builders/.zig-cache/args`, otherwise the build uses the old
+changing `sources.zon` delete `builders/frontend/.zig-cache/h` and `builders/frontend/.zig-cache/args`, otherwise the build uses the old
 file list. There is no CMake any more.
 
 ## State (2026-12-17)
@@ -116,7 +116,7 @@ Build steps hit on the way (all fixed): include of `emu_window.h` missing, `Load
 `vkDestroyInstance` null (segfault in `PrepareNeeds`), `allocator` garbage (segfault in `ReleaseNeeds`).
 
 ### Test result 2026-12-17 (South Park II, RTX 3050)
-- Run by hand (`frontend --core builds/linux/cores/nintendo-switch.so game.nsp`): the guest boots and runs, `core runs` 60 per
+- Run by hand (`frontend --core ../builds/linux/cores/nintendo-switch.so game.nsp`): the guest boots and runs, `core runs` 60 per
   second, `get_frame` 0.00 ms (was 1.7), draw 0.2 ms (was 1.5). Nobody has confirmed yet that the picture is on the screen.
 - Run as Arcadia runs it (`mangohud frontend --core ... game`, stdin closed, in `projects/arcadia/frontend.py`): **fails**.
   The guest stops 0.8 to 5 seconds after the start and the frontend gets `VK_ERROR_DEVICE_LOST` (`VkResult -4`) in
@@ -173,7 +173,7 @@ with exit 0, no `Xid`. The log has `Unmapped Device ReadBlock` errors.
 
 ## Testing
 A hand run is not enough: run the game the way Arcadia does (`INFRASTRUCTURE.md`, "Review of a core before it is complete").
-Commands: `FRONTEND_PROFILE=1`, `MANGOHUD=1 ./builds/linux/frontend --core builds/linux/cores/nintendo-switch.so <game>.nsp < /dev/null`
+Commands: `FRONTEND_PROFILE=1`, `MANGOHUD=1 ../builds/linux/frontend --core ../builds/linux/cores/nintendo-switch.so <game>.nsp < /dev/null`
 (the environment variable loads the same layer as the `mangohud` script and works under `gdb`), `journalctl -k | grep -i xid`.
 
 ## TODO

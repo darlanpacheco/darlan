@@ -10,15 +10,15 @@ date          2026-12-03
 ```
 
 ## State (2026-12-08)
-PCSX2 builds and links into `sony-ps2.so` (`builds/linux/cores/sony-ps2.so`) and runs Ico from the frontend's ABI: the
+PCSX2 builds and links into `sony-ps2.so` (`../builds/linux/cores/sony-ps2.so`) and runs Ico from the frontend's ABI: the
 intro renders at real time (597x448) and the audio has signal. It is not finished.
 
-How it is built: by `builders/build_desktop.zig` alone, with no CMake. `src/cores/sony-ps2/sources.zon` lists every
+How it is built: by `builders/frontend/build.zig` alone, with no CMake. `src/cores/sony-ps2/sources.zon` lists every
 `.c` and `.cpp` file (688) in groups that share the same flags (`-I`, `-D`, `-std`), and the system libraries to link.
 It was generated once from the `compile_commands.json` of the old CMake build. The Zig build compiles them into the
 `.so`. `plutovg`, `plutosvg` and `rapidyaml` (ryml) are sources in `src/libs`, their headers in `src/include`;
 `svnrev.h` and the libzip `config.h`, `zipconf.h` and `zip_err_str.c` are fixed copies of what CMake generated. The
-Zig build graph is cached: after changing `sources.zon`, change `builders/build_desktop.zig` once (even a blank line).
+Zig build graph is cached: after changing `sources.zon`, change `builders/frontend/build.zig` once (even a blank line).
 `ps2_core/glue.cpp` is the host: it is `pcsx2-gsrunner` without
 the command line (Host callbacks, a hidden X11 window for Vulkan, settings in memory, the CPU thread running
 `VMManager::Execute`) plus the `ps2_*` functions that `core.zig` calls.

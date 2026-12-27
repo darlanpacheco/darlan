@@ -36,7 +36,7 @@ video are cores too.
   what the running core reads at run time (like PCSX2's font and `GameIndex.yaml`) is built into the core's code.
   Translations, user interface code and resources, icons, images, documentation, project files of other tools and
   files of other operating systems are deleted.
-- **The build script knows no core.** `builders/build_desktop.zig` finds the cores by itself: every folder of
+- **The build script knows no core.** `builders/frontend/build.zig` finds the cores by itself: every folder of
   `src/cores` with a `core.zig` is built. A core with a `vk.zig` gets the `vulkan` module. Every `.vert`, `.frag` and
   `.comp` file of a `shaders/` folder is compiled with `glslc` and embedded in the `shaders` module of that core under
   the name of the file with the dot as an underscore (`vi_fetch.frag` is `vi_fetch_frag`).
@@ -130,7 +130,7 @@ future core.
 
 Cores are built as `<core>.so`, named after their folder, without the `lib` prefix the
 toolchain adds by default. The build script keeps the graph of cores in its cache: after adding a new core folder,
-change `builders/build_desktop.zig` once (even a blank line) so the new core is seen.
+change `builders/frontend/build.zig` once (even a blank line) so the new core is seen.
 
 ## Host CPU
 Two different CPUs exist in every core: the **guest** CPU (the machine being emulated, like the GBA's ARM7) and the
@@ -163,7 +163,7 @@ src/cores/<machine>/
   core's document says so and the folder keeps only its `.gitkeep`.
 
 ## Host platform
-**The frontend executable is PIE** (`exe.pie = true` in `builders/build_desktop.zig`). A core that maps a fixed guest address space with `MAP_FIXED` (the PS4 core maps 0x400000 to 0x54FFFFFFFFFF) would overwrite a non-PIE executable linked at 0x1000000 and its heap. A guest thread must also not end with `pthread_exit`: it unwinds with the system `libgcc_s` while a C++ core carries the libunwind of `zig c++`, and the two mix; leave with `_longjmp` to a saved point.
+**The frontend executable is PIE** (`exe.pie = true` in `builders/frontend/build.zig`). A core that maps a fixed guest address space with `MAP_FIXED` (the PS4 core maps 0x400000 to 0x54FFFFFFFFFF) would overwrite a non-PIE executable linked at 0x1000000 and its heap. A guest thread must also not end with `pthread_exit`: it unwinds with the system `libgcc_s` while a C++ core carries the libunwind of `zig c++`, and the two mix; leave with `_longjmp` to a saved point.
 
 The host **operating system** is kept apart from the rest of the code the same way the host CPU is. Rule (no core follows it yet; `dport check` checks the folder name `platforms/`):
 
@@ -255,7 +255,7 @@ each a signed 8-bit value (right and up are positive, 0 is the center). Cores th
 The keyboard and gamepad binds that produce this mask, and what each core does with it, are in `BINDS.md`.
 
 The frontend picks the host by the library's exports: `core_get_info` means one of our cores, anything else is
-treated as a libretro core. Our cores are built by `builders/build_desktop.zig` into `builds/<os>/cores/`. Saves
+treated as a libretro core. Our cores are built by `builders/frontend/build.zig` into `../builds/<os>/cores/`. Saves
 follow the "Saves" section below.
 
 Fixed formats: video is always XRGB8888 for 2D cores, audio is always stereo signed 16-bit at the rate given by
@@ -463,7 +463,7 @@ feature, who handles it (core or frontend), decision (remove, keep, decide), and
 - After each removal the core is built and a game is run. The review is done when no feature of the original program
   is left that was not decided.
 - **A core is finished only after it runs through Arcadia.** Arcadia launches `mangohud <frontend> --core
-  builds/linux/cores/<core>.so <game>` (see `projects/system-install/bin/arcadia.py`): an implicit Vulkan layer and an overlay on the
+  ../builds/linux/cores/<core>.so <game>` (see `projects/system-install/bin/arcadia.py`): an implicit Vulkan layer and an overlay on the
   frontend's queue that a hand run does not have. Run the game that way (several times, the failures can be races), read the
   log in `~/.cache/arcadia`, `journalctl -k | grep -i xid` and the frontend's output before saying a core works.
 
@@ -473,7 +473,7 @@ holds the numbers and the state of each step.
 
 **1. Source.** The upstream is cloned in `tmp/` at the repository root (`tmp/pcsx2/`, `tmp/shadPS4/`, `tmp/mirror/`) and never edited. The core's
 document records the repository, the full commit and the date. A new core folder needs `core.zig` and a blank line in
-`builders/build_desktop.zig`.
+`builders/frontend/build.zig`.
 
 **2. Cuts.** Decided before measuring, and applied by deleting the code, not by turning it off. The emulator keeps only
 what the machine needs to run a game:
@@ -516,7 +516,7 @@ before the size count, because it removes code and dependencies.
 1. **Build as it is.** Configure the upstream with CMake, generate `sources.zon` from `compile_commands.json` (flag groups plus
    system libraries) and copy only the files that the compile uses (the `-M` closure). What CMake generates (SPIR-V headers,
    protobuf, embedded resources, `version.h`) is copied as fixed files. Check: every file of `sources.zon` preprocesses with
-   its flags (0 failures), then `zig build --build-file builders/build_desktop.zig --prefix builds -Doptimize=ReleaseFast
+   its flags (0 failures), then `zig build --build-file ../builders/frontend/build.zig --prefix ../builds -Doptimize=ReleaseFast
    -Dcore=<name>` links.
 2. **Boot through the frontend.** `core_get_info`, `core_load` with bytes in memory, a hidden window if needed, `core_run_frame`
    returns at once. Check: a game reaches its first picture.
@@ -650,9 +650,11 @@ simpleini    ini files               src/licenses/simpleini.md  Eden and PCSX2
 
 ## Folders
 ```
-builders/        build scripts (zig build --build-file builders/build_desktop.zig --prefix builds -Doptimize=fast builds the
-                 frontend and every core; add -Dcore=<name>, for example -Dcore=sony-ps2, to build only that core)
-builds/          compiled output, one folder per operating system
+The repository root holds one `builders/` and one `builds/` for every project:
+../builders/<project>/build.zig   build script, run from the project folder: for the frontend,
+                 zig build --build-file ../builders/frontend/build.zig --prefix ../builds -Doptimize=fast
+                 (add -Dcore=<name>, for example -Dcore=sony-ps2, to build only that core)
+../builds/       compiled output: <os>/frontend and <os>/cores/, bin/dterm and bin/dcompositor
 src/main.zig     entry point
 src/frontend/    the frontend (platform.zig, paths.zig, platform/, modules/)
 src/cores/       one folder per machine, each with cpu/<host architecture>
