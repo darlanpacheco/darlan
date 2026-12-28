@@ -60,6 +60,7 @@ std::filesystem::path content_root;
 std::vector<uint8_t> save_bytes;
 uint64_t save_hash = 0;
 std::chrono::steady_clock::time_point save_time{};
+uint64_t save_stamp = 0;
 
 uint64_t HashBytes(const std::vector<uint8_t>& data) {
   uint64_t hash = 1469598103934665603ULL;
@@ -67,6 +68,22 @@ uint64_t HashBytes(const std::vector<uint8_t>& data) {
     hash = (hash ^ byte) * 1099511628211ULL;
   }
   return hash;
+}
+
+uint64_t StampFolder(const std::filesystem::path& folder) {
+  uint64_t stamp = 0;
+  std::error_code ec;
+  for (std::filesystem::recursive_directory_iterator it(folder, ec), end;
+       it != end; it.increment(ec)) {
+    uint64_t value = std::filesystem::hash_value(it->path());
+    if (it->is_regular_file(ec)) {
+      value = value * 31 + it->file_size(ec);
+      value = value * 31 +
+              uint64_t(it->last_write_time(ec).time_since_epoch().count());
+    }
+    stamp += value * 0x9E3779B97F4A7C15ull;
+  }
+  return stamp;
 }
 constexpr uint32_t kPads = 4;
 std::atomic<uint32_t> pad_buttons[kPads];
@@ -594,6 +611,7 @@ extern "C" bool xenia_load_memory(const uint8_t* content, size_t size,
   SignInPlayers();
   emulator->MountStandardDrives();
   status = emulator->LaunchPath(path);
+  save_stamp = StampFolder(content_root);
   save_bytes = XeniaSavePack(content_root, emulator->title_id());
   save_hash = HashBytes(save_bytes);
   save_time = std::chrono::steady_clock::now();
@@ -782,10 +800,14 @@ extern "C" const uint8_t* xenia_get_save(size_t* size, bool* changed) {
   const auto now = std::chrono::steady_clock::now();
   if (now - save_time >= std::chrono::seconds(2)) {
     save_time = now;
-    save_bytes = XeniaSavePack(content_root, emulator->title_id());
-    const uint64_t hash = HashBytes(save_bytes);
-    *changed = hash != save_hash;
-    save_hash = hash;
+    const uint64_t stamp = StampFolder(content_root);
+    if (stamp != save_stamp) {
+      save_stamp = stamp;
+      save_bytes = XeniaSavePack(content_root, emulator->title_id());
+      const uint64_t hash = HashBytes(save_bytes);
+      *changed = hash != save_hash;
+      save_hash = hash;
+    }
   }
   *size = save_bytes.size();
   return save_bytes.data();
