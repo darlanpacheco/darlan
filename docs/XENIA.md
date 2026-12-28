@@ -59,6 +59,17 @@ Limits:
 - Below 720 a guest pixel without a host pixel of its own is not drawn, so a pixel shader that exports to memory skips it.
 - Between two render targets that share EDRAM at different positions, a height that is not a multiple of 720 can move the data by up to one host pixel.
 
+Performance (2026-12-28, Dark Souls gameplay, RTX 3050 6 GB, Ryzen 5 4600G; new game pictures per second, the game is capped at 30). Noisy numbers: other programs were using the GPU.
+
+| `RESOLUTION` | fps |
+|---|---|
+| 720 | 30 |
+| 1080 | 21 to 25 |
+| 1440 | 12 to 18 |
+| 1500 | about 9 |
+
+- TODO: full speed above 720. Not done: the GPU is the limit and no profile was made. 1500 costs much more than 1440, probably because its buffers use 3 x 3 cells per guest pixel instead of 2 x 2 (not confirmed). To close: profile the GPU time of 1080 and 1500 and reduce the most expensive passes.
+
 ## Save state
 
 `core_get_state` and `core_set_state`, used by `AUTO-SAVE-STATE` and `AUTO-LOAD-STATE`. About 210 MB a game.
