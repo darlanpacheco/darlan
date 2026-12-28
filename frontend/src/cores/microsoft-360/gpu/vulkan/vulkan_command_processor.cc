@@ -36,6 +36,7 @@
 #include "xenia/ui/vulkan/vulkan_presenter.h"
 #include "xenia/ui/vulkan/vulkan_util.h"
 
+DECLARE_uint32(draw_resolution_height);
 DECLARE_bool(clear_memory_page_state);
 DECLARE_bool(gpu_debug_markers);
 DECLARE_bool(memexport_enable);
@@ -246,13 +247,10 @@ std::string VulkanCommandProcessor::MakeTitleStateSuffix() const {
     default:
       break;
   }
-  uint32_t draw_resolution_scale_x =
-      texture_cache_ ? texture_cache_->draw_resolution_scale_x() : 1;
-  uint32_t draw_resolution_scale_y =
-      texture_cache_ ? texture_cache_->draw_resolution_scale_y() : 1;
-  if (draw_resolution_scale_x > 1 || draw_resolution_scale_y > 1) {
-    suffix << ' ' << draw_resolution_scale_x << 'x' << draw_resolution_scale_y;
-  }
+  suffix << ' '
+         << DrawResolutionScale::kGuestHeight * draw_resolution_scale.host /
+                draw_resolution_scale.guest
+         << 'p';
   return suffix.str();
 }
 
@@ -447,23 +445,24 @@ bool VulkanCommandProcessor::SetupContext() {
 
   // Requires the transient descriptor set layouts.
   // Get draw resolution scale and clamp based on device capabilities
-  uint32_t draw_resolution_scale_x, draw_resolution_scale_y;
-  bool draw_resolution_scale_not_clamped =
-      TextureCache::GetConfigDrawResolutionScale(draw_resolution_scale_x,
-                                                 draw_resolution_scale_y);
+  draw_resolution_scale =
+      DrawResolutionScale::ForHeight(cvars::draw_resolution_height);
+  uint32_t draw_resolution_scale_x = draw_resolution_scale.Layout();
+  uint32_t draw_resolution_scale_y = draw_resolution_scale.Layout();
   // Check if sparse binding is supported for resolution scaling
   bool has_sparse_binding = device_properties.sparseBinding &&
                             device_properties.sparseResidencyBuffer;
   if (!TextureCache::ClampDrawResolutionScaleToMaxSupported(
           draw_resolution_scale_x, draw_resolution_scale_y, has_sparse_binding,
           0)) {
-    draw_resolution_scale_not_clamped = false;
-  }
-  if (!draw_resolution_scale_not_clamped) {
+    draw_resolution_scale = DrawResolutionScale{
+        std::min(draw_resolution_scale_x, draw_resolution_scale_y), 1};
+    draw_resolution_scale_x = draw_resolution_scale.Layout();
+    draw_resolution_scale_y = draw_resolution_scale.Layout();
     XELOGW(
-        "The requested draw resolution scale is not supported by the device or "
-        "the emulator, reducing to {}x{}",
-        draw_resolution_scale_x, draw_resolution_scale_y);
+        "The requested draw resolution is not supported by the device, "
+        "reducing to {}x",
+        draw_resolution_scale.host);
   }
 
   render_target_cache_ = std::make_unique<VulkanRenderTargetCache>(
@@ -558,8 +557,7 @@ bool VulkanCommandProcessor::SetupContext() {
   }
 
   // Fallback for query segment normalization when no draw pinned a scale.
-  zpd_draw_resolution_scale_x_ = draw_resolution_scale_x;
-  zpd_draw_resolution_scale_y_ = draw_resolution_scale_y;
+  zpd_draw_scale_area_ = draw_resolution_scale.Area();
 
   // Holds the counter binding until the counter buffer replaces it. Queries
   // only open after that so shaders never index it and one slot is enough.
@@ -4056,10 +4054,6 @@ bool VulkanCommandProcessor::IssueDraw(xenos::PrimitiveType prim_type,
   // interlocks case completely - apply the viewport and the scissor offset
   // directly to pixel address and to things like ps_param_gen.
 
-  // Resolution scale of this draw, which may be 1x1 because of
-  // draw_resolution_scale_threshold, which the divisors have to match too.
-  uint32_t draw_resolution_scale_x = render_target_cache_->GetDrawScaleX();
-  uint32_t draw_resolution_scale_y = render_target_cache_->GetDrawScaleY();
   // Consumer VIZ draws run under conditional rendering instead of blocking.
   // The predicate value may still need copying outside a pass, so bind it
   // before the segment opens: the pass ending would close it.
@@ -4068,17 +4062,9 @@ bool VulkanCommandProcessor::IssueDraw(xenos::PrimitiveType prim_type,
   // Segments can't mix scales, hybrid query Total counting, or VIZ IDs.
   // The resolved sample count is divided by one scale area per segment.
   // Needs to be split before the counter index goes into system constants.
-  UpdateQuerySegment(draw_resolution_scale_x * draw_resolution_scale_y,
-                     zpd_hybrid, viz_survey);
+  UpdateQuerySegment(draw_resolution_scale.Area(), zpd_hybrid, viz_survey);
   draw_util::GetViewportInfoArgs gviargs{};
   gviargs.Setup(
-      draw_resolution_scale_x, draw_resolution_scale_y,
-      draw_resolution_scale_x > 1
-          ? texture_cache_->draw_resolution_scale_x_divisor()
-          : divisors::MagicDiv(1),
-      draw_resolution_scale_y > 1
-          ? texture_cache_->draw_resolution_scale_y_divisor()
-          : divisors::MagicDiv(1),
       false, device_properties.maxViewportDimensions[0],
       device_properties.maxViewportDimensions[1], true,
       normalized_depth_control,
@@ -4103,8 +4089,7 @@ bool VulkanCommandProcessor::IssueDraw(xenos::PrimitiveType prim_type,
   }
   // Update dynamic graphics pipeline state.
   UpdateDynamicState(viewport_info, primitive_polygonal,
-                     normalized_depth_control, draw_resolution_scale_x,
-                     draw_resolution_scale_y, apply_host_depth_polygon_offset,
+                     normalized_depth_control, apply_host_depth_polygon_offset,
                      window_offset_tiles != 0);
 
   auto vgt_draw_initiator = regs.Get<reg::VGT_DRAW_INITIATOR>();
@@ -6273,7 +6258,6 @@ void VulkanCommandProcessor::DestroyScratchBuffer() {
 void VulkanCommandProcessor::UpdateDynamicState(
     const draw_util::ViewportInfo& viewport_info, bool primitive_polygonal,
     reg::RB_DEPTHCONTROL normalized_depth_control,
-    uint32_t draw_resolution_scale_x, uint32_t draw_resolution_scale_y,
     bool depth_bias_in_pixel_shader, bool window_offset_in_edram) {
 #if XE_GPU_FINE_GRAINED_DRAW_SCOPES
   SCOPE_profile_cpu_f("gpu");
@@ -6311,10 +6295,12 @@ void VulkanCommandProcessor::UpdateDynamicState(
   draw_util::Scissor scissor;
   draw_util::GetScissor(regs, scissor, true, window_offset_in_edram);
   // Scale the scissor to match the render target resolution scale
-  scissor.offset[0] *= draw_resolution_scale_x;
-  scissor.offset[1] *= draw_resolution_scale_y;
-  scissor.extent[0] *= draw_resolution_scale_x;
-  scissor.extent[1] *= draw_resolution_scale_y;
+  for (uint32_t i = 0; i < 2; ++i) {
+    const uint32_t scissor_end =
+        draw_resolution_scale.ToHost(scissor.offset[i] + scissor.extent[i]);
+    scissor.offset[i] = draw_resolution_scale.ToHost(scissor.offset[i]);
+    scissor.extent[i] = scissor_end - scissor.offset[i];
+  }
   VkRect2D scissor_rect;
   scissor_rect.offset.x = int32_t(scissor.offset[0]);
   scissor_rect.offset.y = int32_t(scissor.offset[1]);
@@ -6356,7 +6342,7 @@ void VulkanCommandProcessor::UpdateDynamicState(
       // bias; less bias means Z fighting with the background is more likely.
       depth_bias_slope_factor *=
           xenos::kPolygonOffsetScaleSubpixelUnit *
-          float(std::max(draw_resolution_scale_x, draw_resolution_scale_y));
+          draw_resolution_scale.Ratio();
     }
     // std::memcmp instead of != so in case of NaN, every draw won't be
     // invalidating it.
@@ -6546,11 +6532,6 @@ void VulkanCommandProcessor::UpdateSystemConstantValues(
   bool edram_fragment_shader_interlock =
       render_target_cache_->GetPath() ==
       RenderTargetCache::Path::kPixelShaderInterlock;
-  // Resolution scale of this draw.
-  // 1x1 with draw_resolution_scale_threshold (FSI only).
-  uint32_t draw_resolution_scale_x = render_target_cache_->GetDrawScaleX();
-  uint32_t draw_resolution_scale_y = render_target_cache_->GetDrawScaleY();
-
   // Get the color info register values for each render target. Also, for FSI,
   // exclude components that don't exist in the format from the write mask.
   // Don't exclude fully overlapping render targets, however - two render
@@ -6597,6 +6578,9 @@ void VulkanCommandProcessor::UpdateSystemConstantValues(
   }
   if (pa_cl_vte_cntl.vtx_w0_fmt) {
     flags |= SpirvShaderTranslator::kSysFlag_WNotReciprocal;
+  }
+  if (viewport_info.snap_to_host_pixels) {
+    flags |= SpirvShaderTranslator::kSysFlag_SnapToHostPixels;
   }
   // Whether the primitive is polygonal, and gl_FrontFacing matters.
   if (primitive_polygonal) {
@@ -6648,7 +6632,8 @@ void VulkanCommandProcessor::UpdateSystemConstantValues(
     WriteFragmentShaderInterlockSystemConstants(
         system_constants_, flags, dirty, regs, primitive_polygonal,
         normalized_depth_control, normalized_color_mask,
-        draw_resolution_scale_x, draw_resolution_scale_y, zpd_fsi_counter_index,
+        draw_resolution_scale.Layout(), draw_resolution_scale.Layout(),
+        zpd_fsi_counter_index,
         window_offset_tiles);
   } else {
     // Hybrid queries on the host render target path count pre-test coverage
@@ -6799,10 +6784,12 @@ void VulkanCommandProcessor::UpdateSystemConstantValues(
 
   // Point size, and the NDC size of a guest pixel, which the line geometry
   // shader also uses to expand resolution-scaled lines to 1 guest pixel wide.
-  if (vgt_draw_initiator.prim_type == xenos::PrimitiveType::kPointList ||
+  const bool expands_primitives =
+      vgt_draw_initiator.prim_type == xenos::PrimitiveType::kPointList ||
       vgt_draw_initiator.prim_type == xenos::PrimitiveType::kLineList ||
       vgt_draw_initiator.prim_type == xenos::PrimitiveType::kLineStrip ||
-      vgt_draw_initiator.prim_type == xenos::PrimitiveType::kLineLoop) {
+      vgt_draw_initiator.prim_type == xenos::PrimitiveType::kLineLoop;
+  if (expands_primitives) {
     auto pa_su_point_minmax = regs.Get<reg::PA_SU_POINT_MINMAX>();
     auto pa_su_point_size = regs.Get<reg::PA_SU_POINT_SIZE>();
     float point_vertex_diameter_min =
@@ -6825,14 +6812,16 @@ void VulkanCommandProcessor::UpdateSystemConstantValues(
     system_constants_.point_vertex_diameter_max = point_vertex_diameter_max;
     system_constants_.point_constant_diameter[0] = point_constant_diameter_x;
     system_constants_.point_constant_diameter[1] = point_constant_diameter_y;
+  }
+  if (expands_primitives || viewport_info.snap_to_host_pixels) {
     // 2 because 1 in the NDC is half of the viewport's axis, 0.5 for diameter
     // to radius conversion to avoid multiplying the per-vertex diameter by an
     // additional constant in the shader.
     float point_screen_diameter_to_ndc_radius_x =
-        (/* 0.5f * 2.0f * */ float(draw_resolution_scale_x)) /
+        (/* 0.5f * 2.0f * */ draw_resolution_scale.Ratio()) /
         std::max(viewport_info.xy_extent[0], uint32_t(1));
     float point_screen_diameter_to_ndc_radius_y =
-        (/* 0.5f * 2.0f * */ float(draw_resolution_scale_y)) /
+        (/* 0.5f * 2.0f * */ draw_resolution_scale.Ratio()) /
         std::max(viewport_info.xy_extent[1], uint32_t(1));
     dirty |= system_constants_.point_screen_diameter_to_ndc_radius[0] !=
              point_screen_diameter_to_ndc_radius_x;
@@ -6949,8 +6938,7 @@ void VulkanCommandProcessor::UpdateSystemConstantValues(
   if (!edram_fragment_shader_interlock && host_depth_polygon_offset) {
     draw_util::HostDepthPolygonOffset polygon_offset =
         *host_depth_polygon_offset;
-    float scale_factor =
-        float(std::max(draw_resolution_scale_x, draw_resolution_scale_y));
+    float scale_factor = draw_resolution_scale.Ratio();
     polygon_offset.front_scale *= scale_factor;
     polygon_offset.back_scale *= scale_factor;
     dirty |= system_constants_.edram_poly_offset_front_scale !=

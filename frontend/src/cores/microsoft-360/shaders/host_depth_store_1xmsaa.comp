@@ -1,0 +1,6 @@
+#version 460 core
+#extension GL_GOOGLE_include_directive : enable
+
+#define HOST_DEPTH_STORE_SAMPLES_LOG2 0
+
+#include "host_depth_store.glsl"

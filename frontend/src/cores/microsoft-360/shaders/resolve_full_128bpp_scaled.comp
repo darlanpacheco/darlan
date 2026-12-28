@@ -7,16 +7,13 @@
 
 void main() {
     ResolveInfo info = resolve_info();
-    ResolveDestInfo dest_info = resolve_dest_info(info.scale);
+    ResolveDestInfo dest_info = resolve_dest_info();
     uvec2 pixel_index = gl_GlobalInvocationID.xy << uvec2(1u, 0u);
     if (pixel_index.x >= info.width_div_8 << 3u) {
         return;
     }
 
-    mat2x4 pixels = load_colors(info, dest_info, uvec2(max(pixel_index.x, info.half_pixel_fill.x), pixel_index.y));
-    if (pixel_index.x < info.half_pixel_fill.x) {
-        pixels[1] = pixels[0];
-    }
+    mat2x4 pixels = load_colors(info, dest_info, pixel_index);
 
     uint address = dest_address(info, dest_info, pixel_index, 4u);
     store_dest_4(address, endian_swap_128(floatBitsToUint(pixels[0]), dest_info.endian));

@@ -1525,7 +1525,7 @@ void CommandProcessor::CloseQuerySegment() {
   segment.segment_pending_begin = pending_begin;
 }
 
-void CommandProcessor::UpdateQuerySegment(uint32_t scale_area, bool count_total,
+void CommandProcessor::UpdateQuerySegment(double scale_area, bool count_total,
                                           bool survey) {
   ActiveQuerySegment& segment = active_segment_;
   const reg::PA_SC_VIZ_QUERY viz_query =
@@ -1571,7 +1571,7 @@ void CommandProcessor::UpdateQuerySegment(uint32_t scale_area, bool count_total,
 
 void CommandProcessor::OnZPDQueryResolved(ReportHandle report_handle,
                                           const XenosZPDReport& raw_counts,
-                                          uint32_t scale_area) {
+                                          double scale_area) {
   ZPDReport* report = FindZPDReport(report_handle);
   if (!report) {
     return;

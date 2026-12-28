@@ -37,8 +37,7 @@ spv::Op DerivativeYOp() {
 bool SpirvShaderTranslator::IsGuestPixelCenterFetchNeeded() const {
   return cvars::texture_point_snap && is_pixel_shader() &&
          !is_depth_only_fragment_shader_ &&
-         (GetCurrentDrawResolutionScaleX() > 1 ||
-          GetCurrentDrawResolutionScaleY() > 1) &&
+         draw_resolution_scale_.IsScaled() &&
          (current_shader().point_fetch_coordinate_registers() &
           GetModificationInterpolatorMask());
 }
@@ -1202,7 +1201,7 @@ void SpirvShaderTranslator::ProcessTextureFetchInstruction(
     // This affects both size and offset calculations.
     spv::Id is_texture_resolved = spv::NoResult;
     if (cvars::draw_resolution_scaled_texture_offsets &&
-        (draw_resolution_scale_x_ > 1 || draw_resolution_scale_y_ > 1)) {
+        draw_resolution_scale_.IsScaled()) {
       // Load textures_resolved from system constants.
       id_vector_temp_.clear();
       id_vector_temp_.push_back(
@@ -1229,18 +1228,18 @@ void SpirvShaderTranslator::ProcessTextureFetchInstruction(
     // The size must be scaled so that coordinate normalization and offset
     // calculations use the correct host dimensions.
     if (is_texture_resolved != spv::NoResult && size_needed_components) {
-      if (size[0] != spv::NoResult && draw_resolution_scale_x_ > 1) {
+      if (size[0] != spv::NoResult) {
         spv::Id scaled_size_x = builder_->createNoContractionBinOp(
             spv::OpFMul, type_float_, size[0],
-            builder_->makeFloatConstant(float(draw_resolution_scale_x_)));
+            builder_->makeFloatConstant(draw_resolution_scale_.Ratio()));
         size[0] =
             builder_->createTriOp(spv::OpSelect, type_float_,
                                   is_texture_resolved, scaled_size_x, size[0]);
       }
-      if (size[1] != spv::NoResult && draw_resolution_scale_y_ > 1) {
+      if (size[1] != spv::NoResult) {
         spv::Id scaled_size_y = builder_->createNoContractionBinOp(
             spv::OpFMul, type_float_, size[1],
-            builder_->makeFloatConstant(float(draw_resolution_scale_y_)));
+            builder_->makeFloatConstant(draw_resolution_scale_.Ratio()));
         size[1] =
             builder_->createTriOp(spv::OpSelect, type_float_,
                                   is_texture_resolved, scaled_size_y, size[1]);
@@ -1391,11 +1390,8 @@ void SpirvShaderTranslator::ProcessTextureFetchInstruction(
           // scaled textures, since size below is in host texels. Done before
           // the offset add so the offset stays at 1 host texel rather than
           // being multiplied with the coord.
-          if (is_texture_resolved != spv::NoResult &&
-              ((i == 0 && draw_resolution_scale_x_ > 1) ||
-               (i == 1 && draw_resolution_scale_y_ > 1))) {
-            float scale = (i == 0) ? float(draw_resolution_scale_x_)
-                                   : float(draw_resolution_scale_y_);
+          if (is_texture_resolved != spv::NoResult && i <= 1) {
+            float scale = draw_resolution_scale_.Ratio();
             spv::Id scaled_coord = builder_->createNoContractionBinOp(
                 spv::OpFMul, type_float_, coordinate_ref,
                 builder_->makeFloatConstant(scale));
@@ -2176,14 +2172,11 @@ void SpirvShaderTranslator::ProcessTextureFetchInstruction(
               // pixel center samples, keeping the host texel of this host
               // pixel within it for detail if the texture is
               // resolution-scaled.
-              uint32_t axis_texture_scale =
-                  i ? draw_resolution_scale_y_ : draw_resolution_scale_x_;
               spv::Id texture_scale = const_float_1_;
-              if (is_texture_resolved != spv::NoResult &&
-                  axis_texture_scale > 1) {
+              if (is_texture_resolved != spv::NoResult) {
                 texture_scale = builder_->createTriOp(
                     spv::OpSelect, type_float_, is_texture_resolved,
-                    builder_->makeFloatConstant(float(axis_texture_scale)),
+                    builder_->makeFloatConstant(draw_resolution_scale_.Ratio()),
                     const_float_1_);
               }
               // The host texel at the guest pixel center, rounded like the one
@@ -2207,26 +2200,41 @@ void SpirvShaderTranslator::ProcessTextureFetchInstruction(
                             spv::OpFSub, type_float_, texture_scale,
                             const_float_1_)));
               }
-              spv::Id guest_texel_host_texel_first =
-                  builder_->createNoContractionBinOp(
-                      spv::OpFMul, type_float_,
-                      builder_->createUnaryBuiltinCall(
-                          type_float_, ext_inst_glsl_std_450_, GLSLstd450Floor,
-                          builder_->createNoContractionBinOp(
-                              spv::OpFDiv, type_float_,
-                              builder_->createUnaryBuiltinCall(
-                                  type_float_, ext_inst_glsl_std_450_,
-                                  GLSLstd450Floor, guest_center_host_texel),
-                              texture_scale)),
-                      texture_scale);
+              const auto add_float = [this](spv::Id a, float b) {
+                return builder_->createNoContractionBinOp(
+                    spv::OpFAdd, type_float_, a,
+                    builder_->makeFloatConstant(b));
+              };
+              const spv::Id guest_texel = builder_->createUnaryBuiltinCall(
+                  type_float_, ext_inst_glsl_std_450_, GLSLstd450Floor,
+                  add_float(
+                      builder_->createNoContractionBinOp(
+                          spv::OpFDiv, type_float_,
+                          add_float(builder_->createUnaryBuiltinCall(
+                                        type_float_, ext_inst_glsl_std_450_,
+                                        GLSLstd450Floor,
+                                        guest_center_host_texel),
+                                    0.5f),
+                          texture_scale),
+                      0.125f / float(draw_resolution_scale_.host)));
+              const auto first_host_texel = [&](spv::Id texel) {
+                return builder_->createUnaryBuiltinCall(
+                    type_float_, ext_inst_glsl_std_450_, GLSLstd450Ceil,
+                    add_float(builder_->createNoContractionBinOp(
+                                  spv::OpFMul, type_float_, texel,
+                                  texture_scale),
+                              -0.5f -
+                                  0.125f / float(draw_resolution_scale_.guest)));
+              };
+              const spv::Id host_texel_first = first_host_texel(guest_texel);
+              const spv::Id host_texel_last = builder_->createBinBuiltinCall(
+                  type_float_, ext_inst_glsl_std_450_, GLSLstd450NMax,
+                  host_texel_first,
+                  add_float(first_host_texel(add_float(guest_texel, 1.0f)),
+                            -1.0f));
               snapped = builder_->createTriBuiltinCall(
                   type_float_, ext_inst_glsl_std_450_, GLSLstd450FClamp,
-                  snapped, guest_texel_host_texel_first,
-                  builder_->createNoContractionBinOp(
-                      spv::OpFAdd, type_float_, guest_texel_host_texel_first,
-                      builder_->createNoContractionBinOp(
-                          spv::OpFSub, type_float_, texture_scale,
-                          const_float_1_)));
+                  snapped, host_texel_first, host_texel_last);
             }
             coordinates_snapped[i] = builder_->createNoContractionBinOp(
                 spv::OpFDiv, type_float_,

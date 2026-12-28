@@ -760,9 +760,9 @@ bool RenderTargetCache::Update(bool is_rasterization_done,
   bool scale_native = IsScaleNativeForPitch(pitch_tiles_at_32bpp, msaa_samples);
   if (!interlock_barrier_only) {
     uint32_t pitch_pixels_tile_aligned_scaled =
-        pitch_tiles_at_32bpp *
-        (xenos::kEdramTileWidthSamples >> msaa_samples_x_log2) *
-        (scale_native ? 1 : draw_resolution_scale_x());
+        draw_resolution_scale.RenderTargetSize(
+            pitch_tiles_at_32bpp *
+            (xenos::kEdramTileWidthSamples >> msaa_samples_x_log2));
     uint32_t max_render_target_width = GetMaxRenderTargetWidth();
     if (pitch_pixels_tile_aligned_scaled > max_render_target_width) {
       // TODO(Triang3l): If really needed for some game on some device, clamp
@@ -1424,15 +1424,13 @@ uint32_t RenderTargetCache::GetRenderTargetHeight(
       !(xenos::kTexture2DCubeMaxWidthHeight % xenos::kEdramTileHeightSamples),
       "Maximum guest render target height is assumed to always be a multiple "
       "of an EDRAM tile height");
-  uint32_t max_height_scaled =
-      std::min(xenos::kTexture2DCubeMaxWidthHeight * draw_resolution_scale_y(),
-               GetMaxRenderTargetHeight());
+  uint32_t max_height =
+      std::min(xenos::kTexture2DCubeMaxWidthHeight,
+               draw_resolution_scale.ToGuest(GetMaxRenderTargetHeight()));
   uint32_t msaa_samples_y_log2 =
       uint32_t(msaa_samples >= xenos::MsaaSamples::k2X);
-  uint32_t tile_height_samples_scaled =
-      xenos::kEdramTileHeightSamples * draw_resolution_scale_y();
-  tile_rows = std::min(tile_rows, (max_height_scaled << msaa_samples_y_log2) /
-                                      tile_height_samples_scaled);
+  tile_rows = std::min(tile_rows, (max_height << msaa_samples_y_log2) /
+                                      xenos::kEdramTileHeightSamples);
   assert_not_zero(tile_rows);
   return tile_rows * (xenos::kEdramTileHeightSamples >> msaa_samples_y_log2);
 }
@@ -1692,7 +1690,7 @@ bool RenderTargetCache::PrepareHostRenderTargetsResolveClear(
       (xenos::kEdramTileWidthSamples >> msaa_samples_x_log2);
   bool scale_native = IsScaleNativeForPitch(pitch_tiles_at_32bpp, msaa_samples);
   uint32_t pitch_pixels_scaled =
-      pitch_pixels * (scale_native ? 1 : draw_resolution_scale_x());
+      draw_resolution_scale.RenderTargetSize(pitch_pixels);
   uint32_t max_render_target_width = GetMaxRenderTargetWidth();
   if (pitch_pixels_scaled > max_render_target_width) {
     // TODO(Triang3l): If really needed for some game on some device, clamp the
@@ -1905,7 +1903,8 @@ RenderTargetCache::PrepareFullEdram1280xRenderTargetForSnapshotRestoration(
   constexpr uint32_t kPitchTilesAt32bpp = 16;
   constexpr uint32_t kWidth =
       kPitchTilesAt32bpp * xenos::kEdramTileWidthSamples;
-  if (kWidth * draw_resolution_scale_x() > GetMaxRenderTargetWidth()) {
+  if (draw_resolution_scale.RenderTargetSize(kWidth) >
+      GetMaxRenderTargetWidth()) {
     return nullptr;
   }
   // Same render target height is used for 32bpp and 64bpp to allow mixing them.
@@ -1921,7 +1920,8 @@ RenderTargetCache::PrepareFullEdram1280xRenderTargetForSnapshotRestoration(
       "Using width of the render target for EDRAM snapshot restoration that is "
       "expect to fully cover the EDRAM without exceeding the maximum guest "
       "render target height.");
-  if (kHeight * draw_resolution_scale_y() > GetMaxRenderTargetHeight()) {
+  if (draw_resolution_scale.RenderTargetSize(kHeight) >
+      GetMaxRenderTargetHeight()) {
     return nullptr;
   }
   RenderTargetKey render_target_key;

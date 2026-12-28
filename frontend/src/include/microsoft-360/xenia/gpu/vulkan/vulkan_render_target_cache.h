@@ -666,6 +666,10 @@ class VulkanRenderTargetCache final : public RenderTargetCache {
 
   VkPipeline GetDumpPipeline(EdramDumpShaderKey key);
 
+  static VkRect2D GetHostRectangle(const Transfer::Rectangle& rectangle);
+  void GetResolveSourceOrigin(draw_util::ResolveInfo& resolve_info,
+                              uint32_t dump_pitch) const;
+
   // Writes contents of the host render targets within those same rectangles
   // straight into shared memory in the destination's guest texture layout,
   // skipping edram_buffer_ and the resolve copy that would read it back again.

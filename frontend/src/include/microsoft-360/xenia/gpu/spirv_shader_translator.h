@@ -19,6 +19,8 @@
 
 #include "xenia/base/math.h"
 #include "xenia/base/platform.h"
+#include "xenia/gpu/draw_resolution_scale.h"
+#include "xenia/gpu/draw_resolution_scale_spirv.h"
 #include "xenia/gpu/gpu_flags.h"
 #include "xenia/gpu/shader_translator.h"
 #include "xenia/gpu/spirv_builder.h"
@@ -282,6 +284,7 @@ class SpirvShaderTranslator : public ShaderTranslator {
     // taking into account the potential relation with occlusion queries (but
     // should be safe at least temporarily).
     kSysFlag_FSIDepthStencilEarlyWrite_Shift,
+    kSysFlag_SnapToHostPixels_Shift,
 
     kSysFlag_Count,
 
@@ -322,6 +325,7 @@ class SpirvShaderTranslator : public ShaderTranslator {
     kSysFlag_FSIStencilTest = 1u << kSysFlag_FSIStencilTest_Shift,
     kSysFlag_FSIDepthStencilEarlyWrite =
         1u << kSysFlag_FSIDepthStencilEarlyWrite_Shift,
+    kSysFlag_SnapToHostPixels = 1u << kSysFlag_SnapToHostPixels_Shift,
   };
   static_assert(kSysFlag_Count <= 32, "Too many flags in the system constants");
 
@@ -589,16 +593,14 @@ class SpirvShaderTranslator : public ShaderTranslator {
                         bool precise_interpolation,
                         // No defaults - a missing argument would shift the
                         // ones after it and silently take a wrong scale.
-                        uint32_t draw_resolution_scale_x,
-                        uint32_t draw_resolution_scale_y)
+                        DrawResolutionScale draw_resolution_scale)
       : features_(features),
         native_2x_msaa_with_attachments_(native_2x_msaa_with_attachments),
         native_2x_msaa_no_attachments_(native_2x_msaa_no_attachments),
         edram_fragment_shader_interlock_(edram_fragment_shader_interlock),
         precise_interpolation_(precise_interpolation),
         zpd_full_counters_(cvars::occlusion_query_full_counters),
-        draw_resolution_scale_x_(draw_resolution_scale_x),
-        draw_resolution_scale_y_(draw_resolution_scale_y) {}
+        draw_resolution_scale_(draw_resolution_scale) {}
 
   uint64_t GetDefaultVertexShaderModification(
       uint32_t dynamic_addressable_register_count,
@@ -1194,23 +1196,13 @@ class SpirvShaderTranslator : public ShaderTranslator {
   Features features_;
   bool native_2x_msaa_with_attachments_;
   bool native_2x_msaa_no_attachments_;
-  uint32_t draw_resolution_scale_x_;
-  uint32_t draw_resolution_scale_y_;
+  DrawResolutionScale draw_resolution_scale_;
 
-  // Scale of the draw being translated. All position-dependent paths use
-  // these. Only fetch offset scaling uses draw_resolution_scale_x_/y_ directly.
-  // The scale threshold is host render target state - the FSI path has no
-  // host targets and stores RT formats in that bit, so it always scales.
-  bool IsCurrentDrawScaleNative() const {
-    return !edram_fragment_shader_interlock_ && is_pixel_shader() &&
-           GetHostRtShaderModification().pixel.resolution_scale_native;
+  DrawResolutionScaleSpirv GetDrawResolutionScale() {
+    return DrawResolutionScaleSpirv(*builder_, draw_resolution_scale_);
   }
-  uint32_t GetCurrentDrawResolutionScaleX() const {
-    return IsCurrentDrawScaleNative() ? 1 : draw_resolution_scale_x_;
-  }
-  uint32_t GetCurrentDrawResolutionScaleY() const {
-    return IsCurrentDrawScaleNative() ? 1 : draw_resolution_scale_y_;
-  }
+  spv::Id LoadHostPixel(uint32_t axis);
+  spv::Id SnapToHostPixels(spv::Id position_xyz, spv::Id position_w);
   // Whether point sampled fetches at an interpolated coordinate pick the guest
   // texel sampled at the guest pixel center, rather than at the host pixel.
   bool IsGuestPixelCenterFetchNeeded() const;

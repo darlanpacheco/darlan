@@ -1,14 +1,33 @@
+layout(constant_id = 0) const uint SCALE_HOST = 1u;
+layout(constant_id = 1) const uint SCALE_GUEST = 1u;
+
+const uint LAYOUT_SCALE = (SCALE_HOST + SCALE_GUEST - 1u) / SCALE_GUEST;
+const uint HALF_PIXEL_HOST = (SCALE_HOST + SCALE_GUEST - 1u) / (2u * SCALE_GUEST);
+
 struct ScaledGroup {
     uvec2 guest_origin;
     uint host_offset_bytes;
 };
 
-uvec2 scaled_pixels(uvec2 guest_pixels, uvec2 scale) {
-    return guest_pixels * scale;
+uvec2 guest_to_host(uvec2 guest) {
+    return (2u * SCALE_HOST * guest + (SCALE_GUEST - 1u)) / (2u * SCALE_GUEST);
 }
 
-uvec2 scaled_half_pixel(uvec2 scale) {
-    return scale >> 1u;
+uvec2 host_to_guest(uvec2 host) {
+    return (2u * SCALE_GUEST * host + SCALE_GUEST) / (2u * SCALE_HOST);
+}
+
+uvec2 host_to_layout(uvec2 host) {
+    uvec2 guest = host_to_guest(host);
+    return guest * LAYOUT_SCALE + (host - guest_to_host(guest));
+}
+
+uvec2 layout_to_host(uvec2 position) {
+    uvec2 guest = position / LAYOUT_SCALE;
+    uvec2 first = guest_to_host(guest);
+    uvec2 end = guest_to_host(guest + 1u);
+    uvec2 nearest = min((2u * SCALE_HOST * guest + SCALE_HOST) / (2u * SCALE_GUEST), guest_to_host((guest | 7u) + 1u) - 1u);
+    return mix(min(first + (position - guest * LAYOUT_SCALE), end - 1u), nearest, equal(first, end));
 }
 
 ScaledGroup scaled_texture_group(uvec2 position, uvec2 scale, uint bytes_per_block_log2) {

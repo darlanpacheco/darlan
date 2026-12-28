@@ -128,7 +128,7 @@ mat2x4 weigh_gamma_samples(mat2x4 sum, float sample_weight, float exp_bias_facto
 
 void main() {
     ResolveInfo info = resolve_info();
-    ResolveDestInfo dest_info = resolve_dest_info(info.scale);
+    ResolveDestInfo dest_info = resolve_dest_info();
     if (gl_GlobalInvocationID.x >= info.width_div_8) {
         return;
     }
@@ -143,7 +143,6 @@ void main() {
     sample_addresses_4567 = uvec4(SOURCE_ADDRESS(4u), SOURCE_ADDRESS(5u), SOURCE_ADDRESS(6u), SOURCE_ADDRESS(7u)) + component_offset_bytes;
 
     mat2x4 pixels = load_average(info, dest_info, decodes_gamma(info));
-    FILL_HALF_PIXEL(info, pixel_index, pixels[0].x, pixels[0].y, pixels[0].z, pixels[0].w)
     store_dest_2(dest_address(info, dest_info, pixel_index, 0u),
         uvec2(pack_fixed_4(pixels[0], uvec4(8u), dest_info.num_format), pack_fixed_4(pixels[1], uvec4(8u), dest_info.num_format)));
 }

@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "xenia/base/assert.h"
+#include "xenia/gpu/draw_resolution_scale.h"
 #include "xenia/gpu/xenos.h"
 
 namespace xe {
@@ -242,10 +243,7 @@ struct EdramTransferShaderOptions {
   // SPIR-V version to emit, as glslang's SpirvBuilder takes it.
   uint32_t spirv_version = 0x00010000;
 
-  // Guest-to-host resolution scale, which the tile addressing is computed
-  // against.
-  uint32_t resolution_scale_x = 1;
-  uint32_t resolution_scale_y = 1;
+  DrawResolutionScale resolution_scale;
 
   // Whether the host can give 2x MSAA render targets real 2-sample attachments
   // rather than emulating them on 4-sample ones, which decides where guest 2x

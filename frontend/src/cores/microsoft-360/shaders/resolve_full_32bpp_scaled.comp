@@ -106,7 +106,7 @@ uvec4 load_unorm10_average(ResolveInfo info, ResolveDestInfo dest_info, uvec2 pi
 
 void main() {
     ResolveInfo info = resolve_info();
-    ResolveDestInfo dest_info = resolve_dest_info(info.scale);
+    ResolveDestInfo dest_info = resolve_dest_info();
     uvec2 pixel_index = gl_GlobalInvocationID.xy << uvec2(2u, 0u);
     if (pixel_index.x >= info.width_div_8 << 3u) {
         return;
@@ -118,6 +118,5 @@ void main() {
     } else {
         bits = pack_32bpp(load_colors(info, dest_info, pixel_index), dest_info.format, dest_info.num_format);
     }
-    FILL_HALF_PIXEL(info, pixel_index, bits.x, bits.y, bits.z, bits.w)
     store_dest_4(dest_address(info, dest_info, pixel_index, 2u), endian_swap_32(bits, dest_info.endian));
 }

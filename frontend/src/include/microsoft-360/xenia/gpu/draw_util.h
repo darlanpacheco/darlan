@@ -399,6 +399,7 @@ struct ViewportInfo {
   // The scale is applied before the offset (like using multiply-add).
   float ndc_scale[3];
   float ndc_offset[3];
+  bool snap_to_host_pixels;
 };
 static_assert(sizeof(xenos::DepthRenderTargetFormat) == sizeof(uint32_t),
               "Change in depthrendertargetformat throws off "
@@ -417,10 +418,6 @@ struct GetViewportInfoArgs {
           uint32_t full_float24_in_0_to_1 : 1;
           uint32_t pixel_shader_writes_depth : 1;
           xenos::DepthRenderTargetFormat depth_format : 1;
-          // Compared since with a scale threshold the scale can differ per draw
-          // and a cached viewport has to match it. 3 bits fit max 7 scale.
-          uint32_t draw_resolution_scale_x : 3;
-          uint32_t draw_resolution_scale_y : 3;
           xenos::MsaaSamples msaa_samples : xenos::kMsaaSamplesBits;
           uint32_t xenos_sample_positions : 1;
           // The host clamps the depth instead of clipping at the Z planes (see
@@ -471,13 +468,7 @@ struct GetViewportInfoArgs {
   };
 
   // everything that follows here does not need to be compared.
-  divisors::MagicDiv draw_resolution_scale_x_divisor;
-  divisors::MagicDiv draw_resolution_scale_y_divisor;
-  void Setup(uint32_t _draw_resolution_scale_x,
-             uint32_t _draw_resolution_scale_y,
-             divisors::MagicDiv _draw_resolution_scale_x_divisor,
-             divisors::MagicDiv _draw_resolution_scale_y_divisor,
-             bool _origin_bottom_left, uint32_t _x_max, uint32_t _y_max,
+  void Setup(bool _origin_bottom_left, uint32_t _x_max, uint32_t _y_max,
              bool _allow_reverse_z,
              reg::RB_DEPTHCONTROL _normalized_depth_control,
              bool _convert_z_to_float24, bool _full_float24_in_0_to_1,
@@ -486,10 +477,6 @@ struct GetViewportInfoArgs {
     padding_set_to_0 = 0;  // important to zero this
     padding_2_set_to_0[0] = 0;
     padding_2_set_to_0[1] = 0;
-    draw_resolution_scale_x = _draw_resolution_scale_x;
-    draw_resolution_scale_y = _draw_resolution_scale_y;
-    draw_resolution_scale_x_divisor = _draw_resolution_scale_x_divisor;
-    draw_resolution_scale_y_divisor = _draw_resolution_scale_y_divisor;
     origin_bottom_left = _origin_bottom_left;
     x_max = _x_max;
     y_max = _y_max;
@@ -803,6 +790,11 @@ struct ResolveCopyShaderConstants {
     reg::RB_COPY_DEST_INFO dest_info;
     ResolveCopyDestCoordinateInfo dest_coordinate_info;
   };
+  struct Scaled {
+    DestRelative dest_relative;
+    uint32_t source_origin;
+    uint32_t dest_origin;
+  };
   DestRelative dest_relative;
   uint32_t dest_base;
   // kConvertTo1111 constants follow dest_base in the unscaled shader.
@@ -850,6 +842,9 @@ struct ResolveInfo {
 
   reg::RB_COPY_DEST_INFO copy_dest_info;
   ResolveCopyDestCoordinateInfo copy_dest_coordinate_info;
+
+  uint32_t source_origin[2];
+  uint32_t dest_origin[2];
 
   // The address of the texture or the location within the texture that
   // copy_dest_coordinate_info.offset_x/y_div_8 - the origin of the copy

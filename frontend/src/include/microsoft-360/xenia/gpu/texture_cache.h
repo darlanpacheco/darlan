@@ -23,6 +23,7 @@
 #include "xenia/base/hash.h"
 #include "xenia/base/math.h"
 #include "xenia/base/mutex.h"
+#include "xenia/gpu/draw_resolution_scale.h"
 #include "xenia/gpu/register_file.h"
 #include "xenia/gpu/shared_memory.h"
 #include "xenia/gpu/texture_util.h"
@@ -69,9 +70,6 @@ class TextureCache {
   TextureCache& operator=(const TextureCache& texture_cache) = delete;
   virtual ~TextureCache();
 
-  // Returns whether the actual scale is not smaller than the requested one.
-  static bool GetConfigDrawResolutionScale(uint32_t& x_out, uint32_t& y_out);
-
   // Clamps the resolution scale based on device capabilities.
   // sparse_bind_supported: whether the device supports sparse/tiled resources
   // virtual_address_bits: max bits for virtual address per resource (0 = no
@@ -82,15 +80,8 @@ class TextureCache {
   uint32_t draw_resolution_scale_x() const { return draw_resolution_scale_x_; }
   uint32_t draw_resolution_scale_y() const { return draw_resolution_scale_y_; }
 
-  divisors::MagicDiv draw_resolution_scale_x_divisor() const {
-    return draw_resolution_scale_x_divisor_;
-  }
-  divisors::MagicDiv draw_resolution_scale_y_divisor() const {
-    return draw_resolution_scale_y_divisor_;
-  }
-
   bool IsDrawResolutionScaled() const {
-    return draw_resolution_scale_x_ > 1 || draw_resolution_scale_y_ > 1;
+    return draw_resolution_scale.IsScaled();
   }
 
   virtual void ClearCache();
@@ -755,8 +746,6 @@ class TextureCache {
   SharedMemory& shared_memory_;
   uint32_t draw_resolution_scale_x_;
   uint32_t draw_resolution_scale_y_;
-  divisors::MagicDiv draw_resolution_scale_x_divisor_;
-  divisors::MagicDiv draw_resolution_scale_y_divisor_;
   static const LoadShaderInfo load_shader_info_[kLoadShaderCount];
 
   xe::global_critical_region global_critical_region_;

@@ -16,6 +16,7 @@
 
 #include "xenia/base/assert.h"
 #include "xenia/base/math.h"
+#include "xenia/gpu/draw_resolution_scale_spirv.h"
 #include "xenia/gpu/draw_util.h"
 #include "xenia/gpu/spirv_builder.h"
 #include "xenia/gpu/spirv_compatibility.h"
@@ -99,8 +100,7 @@ constexpr uint32_t ResolutionScaledGroupBlocksYLog2(
 
 std::vector<uint32_t> BuildEdramDumpShaderSpirv(
     EdramDumpShaderKey key, const EdramDumpShaderOptions& options) {
-  bool draw_resolution_scaled =
-      options.resolution_scale_x > 1 || options.resolution_scale_y > 1;
+  bool draw_resolution_scaled = options.resolution_scale.IsScaled();
 
   std::vector<spv::Id> id_vector_temp;
 
@@ -195,6 +195,7 @@ std::vector<uint32_t> BuildEdramDumpShaderSpirv(
       "resolve_dest_base",
       "resolve_height_div_8",
       "resolve_dispatch_tile",
+      "resolve_dest_origin",
   };
   static_assert(
       xe::countof(kPushConstantNames) == kEdramDumpShaderPushConstantCount,
@@ -511,8 +512,8 @@ std::vector<uint32_t> BuildEdramDumpShaderSpirv(
   // native_layout means the destination - the EDRAM buffer when dumping, the
   // resolve destination when resolving directly - is the plain 1x1 layout,
   // which is what a fully native resolve writes whatever the draw scale is.
-  uint32_t layout_scale_x = key.native_layout ? 1 : options.resolution_scale_x;
-  uint32_t layout_scale_y = key.native_layout ? 1 : options.resolution_scale_y;
+  uint32_t layout_scale_x = key.native_layout ? 1 : options.resolution_scale.Layout();
+  uint32_t layout_scale_y = key.native_layout ? 1 : options.resolution_scale.Layout();
   // Whether the destination is the group-packed resolution-scaled layout, the
   // host bytes of a guest block packed together after it.
   bool dest_scaled = !key.native_layout && draw_resolution_scaled;
@@ -531,6 +532,8 @@ std::vector<uint32_t> BuildEdramDumpShaderSpirv(
       load_push_constant(kEdramDumpShaderPushConstantPitches);
   spv::Id offsets_constant =
       load_push_constant(kEdramDumpShaderPushConstantOffsets);
+
+  DrawResolutionScaleSpirv resolution_scale(builder, options.resolution_scale);
 
   if (!key.direct_resolve) {
     spv::Id rectangle_sample_x =
@@ -736,11 +739,14 @@ std::vector<uint32_t> BuildEdramDumpShaderSpirv(
       // Duplicate each pixel into all the scaled sample slots covering it.
       source_pixel_x = builder.createBinOp(
           spv::OpUDiv, type_uint, source_pixel_x,
-          builder.makeUintConstant(options.resolution_scale_x));
+          builder.makeUintConstant(options.resolution_scale.Layout()));
       source_pixel_y = builder.createBinOp(
           spv::OpUDiv, type_uint, source_pixel_y,
-          builder.makeUintConstant(options.resolution_scale_y));
+          builder.makeUintConstant(options.resolution_scale.Layout()));
     }
+
+    source_pixel_x = resolution_scale.LayoutToHost(source_pixel_x);
+    source_pixel_y = resolution_scale.LayoutToHost(source_pixel_y);
 
     spv::Id packed[2] = {};
     load_and_pack(source_pixel_x, source_pixel_y, source_sample_id, packed);
@@ -861,48 +867,6 @@ std::vector<uint32_t> BuildEdramDumpShaderSpirv(
                            xenos::kResolveAlignmentPixelsLog2),
                 layout_scale_y)));
 
-    // The half-pixel offset fill hack, which the scaled copy shaders apply and
-    // a direct resolve has to reproduce: the first surely covered host column
-    // and row are stretched into the gap the D3D9 half-pixel offset leaves on
-    // the left and top sides of the resolve area. Expressed as a bias on the
-    // source position, since the destination position is what's covered - and
-    // the band is at most half the scale wide, so only the first few pixels of
-    // a run can fall in it.
-    uint32_t fill_extent_x = dest_scaled ? layout_scale_x >> 1 : 0;
-    uint32_t fill_extent_y = dest_scaled ? layout_scale_y >> 1 : 0;
-    spv::Id fill_bias_y = spv::NoResult;
-    std::vector<spv::Id> fill_bias_x(fill_extent_x);
-    if (fill_extent_x || fill_extent_y) {
-      spv::Id fill_enabled = builder.createBinOp(
-          spv::OpINotEqual, type_bool,
-          bitwise_and(resolve_edram_info,
-                      uint32_t(1) << kResolveEdramInfoFillHalfPixelOffsetShift),
-          const_uint_0);
-      // How far past a destination coordinate the fill source sits, 0 outside
-      // the band. Unwritten pixels wrap around to huge values, which take the
-      // same zero branch as anything past it.
-      auto fill_bias = [&](spv::Id dest_coordinate, uint32_t fill_extent) {
-        spv::Id fill_offset = builder.createTriOp(
-            spv::OpSelect, type_uint, fill_enabled,
-            builder.makeUintConstant(fill_extent), const_uint_0);
-        return builder.createTriOp(
-            spv::OpSelect, type_uint,
-            builder.createBinOp(spv::OpULessThan, type_bool, dest_coordinate,
-                                fill_offset),
-            builder.createBinOp(spv::OpISub, type_uint, fill_offset,
-                                dest_coordinate),
-            const_uint_0);
-      };
-      if (fill_extent_y) {
-        fill_bias_y = fill_bias(dest_y, fill_extent_y);
-      }
-      for (uint32_t i = 0; i < fill_extent_x; ++i) {
-        fill_bias_x[i] =
-            fill_bias(i ? add(dest_x, builder.makeUintConstant(i)) : dest_x,
-                      fill_extent_x);
-      }
-    }
-
     // The sample this pixel resolves from. Eligibility guarantees a single
     // selected sample, so XeResolveFirstSampleIndex is the raw field.
     spv::Id sample_select =
@@ -939,16 +903,93 @@ std::vector<uint32_t> BuildEdramDumpShaderSpirv(
                  builder.createBinOp(spv::OpUDiv, type_uint, source_tile_index,
                                      source_pitch_tiles)),
         pixel_in_tile_y);
-    if (fill_bias_y != spv::NoResult) {
-      source_pixel_y = add(source_pixel_y, fill_bias_y);
-    }
-    // A native render target feeding a scaled destination has one texel per
-    // guest pixel, so every host pixel covering it reads the same one. X is
-    // divided per pixel of the run below, after the run offset is added.
-    bool source_native_in_scaled_dest = key.source_scale_native && dest_scaled;
-    if (source_native_in_scaled_dest) {
-      source_pixel_y = divide_down(source_pixel_y, options.resolution_scale_y);
-    }
+    spv::Id resolve_dest_origin =
+        load_push_constant(kEdramDumpShaderPushConstantResolveDestOrigin);
+    spv::Id fill_half_pixel = builder.createTriOp(
+        spv::OpSelect, type_uint,
+        builder.createBinOp(
+            spv::OpINotEqual, type_bool,
+            bitwise_and(resolve_edram_info,
+                        uint32_t(1)
+                            << kResolveEdramInfoFillHalfPixelOffsetShift),
+            const_uint_0),
+        builder.makeUintConstant(options.resolution_scale.HalfPixel()),
+        const_uint_0);
+    struct SourceAxis {
+      spv::Id dest_layout;
+      spv::Id dest_first;
+      spv::Id shift;
+      spv::Id shift_is_negative;
+      spv::Id source_first;
+      spv::Id source_last;
+    };
+    auto get_source_axis = [&](spv::Id source_pixel, spv::Id dest_pixel,
+                               spv::Id dest_origin, spv::Id size) {
+      const uint32_t layout_scale = options.resolution_scale.Layout();
+      const uint32_t bias_periods = 8192 / options.resolution_scale.guest + 1;
+      const uint32_t guest_bias = options.resolution_scale.guest * bias_periods;
+      const uint32_t host_bias = options.resolution_scale.host * bias_periods;
+      SourceAxis axis;
+      axis.dest_layout = resolution_scale.Add(
+          resolution_scale.Multiply(dest_origin, layout_scale), dest_pixel);
+      axis.dest_first =
+          resolution_scale.Add(resolution_scale.ToHost(dest_origin),
+                               fill_half_pixel);
+      spv::Id source_origin_biased = resolution_scale.Divide(
+          resolution_scale.Subtract(
+              resolution_scale.AddConstant(source_pixel, guest_bias * layout_scale),
+              dest_pixel),
+          layout_scale);
+      spv::Id dest_origin_biased =
+          resolution_scale.AddConstant(dest_origin, guest_bias);
+      axis.shift_is_negative =
+          builder.createBinOp(spv::OpULessThan, type_bool, source_origin_biased,
+                              dest_origin_biased);
+      axis.shift = resolution_scale.ToHost(resolution_scale.Select(
+          axis.shift_is_negative,
+          resolution_scale.Subtract(dest_origin_biased, source_origin_biased),
+          resolution_scale.Subtract(source_origin_biased, dest_origin_biased)));
+      axis.source_first = resolution_scale.Subtract(
+          resolution_scale.ToHost(source_origin_biased),
+          builder.makeUintConstant(host_bias));
+      axis.source_last = resolution_scale.Subtract(
+          resolution_scale.ToHost(
+              resolution_scale.Add(source_origin_biased, size)),
+          builder.makeUintConstant(host_bias + 1));
+      return axis;
+    };
+    auto get_source_host_pixel = [&](const SourceAxis& axis, uint32_t offset) {
+      spv::Id dest_host = builder.createBinBuiltinCall(
+          type_uint, ext_inst_glsl_std_450, GLSLstd450UMax,
+          resolution_scale.LayoutToHost(
+              resolution_scale.AddConstant(axis.dest_layout, offset)),
+          axis.dest_first);
+      spv::Id source_host = resolution_scale.Select(
+          axis.shift_is_negative,
+          resolution_scale.Subtract(dest_host, axis.shift),
+          resolution_scale.Add(dest_host, axis.shift));
+      return builder.createUnaryOp(
+          spv::OpBitcast, type_uint,
+          builder.createTriBuiltinCall(
+              type_int, ext_inst_glsl_std_450, GLSLstd450SClamp,
+              builder.createUnaryOp(spv::OpBitcast, type_int, source_host),
+              builder.createUnaryOp(spv::OpBitcast, type_int,
+                                    axis.source_first),
+              builder.createUnaryOp(spv::OpBitcast, type_int,
+                                    axis.source_last)));
+    };
+    SourceAxis source_axis_x = get_source_axis(
+        source_pixel_x, dest_x, extract(resolve_dest_origin, 0, 16),
+        shift_left(extract(resolve_coordinate_info,
+                           kResolveCoordinateInfoWidthShift,
+                           kResolveCoordinateInfoWidthBits),
+                   xenos::kResolveAlignmentPixelsLog2));
+    SourceAxis source_axis_y = get_source_axis(
+        source_pixel_y, dest_y, extract(resolve_dest_origin, 16, 16),
+        shift_left(
+            load_push_constant(kEdramDumpShaderPushConstantResolveHeightDiv8),
+            xenos::kResolveAlignmentPixelsLog2));
+    source_pixel_y = get_source_host_pixel(source_axis_y, 0);
     spv::Id source_sample_id = spv::NoResult;
     if (source_is_multisampled) {
       if (key.msaa_samples >= xenos::MsaaSamples::k4X) {
@@ -981,14 +1022,7 @@ std::vector<uint32_t> BuildEdramDumpShaderSpirv(
                                     dwords_per_pixel);
     for (uint32_t i = 0; i < pixels_per_thread; ++i) {
       spv::Id pixel_packed[2] = {};
-      spv::Id pixel_x =
-          i ? add(source_pixel_x, builder.makeUintConstant(i)) : source_pixel_x;
-      if (i < fill_extent_x) {
-        pixel_x = add(pixel_x, fill_bias_x[i]);
-      }
-      if (source_native_in_scaled_dest) {
-        pixel_x = divide_down(pixel_x, options.resolution_scale_x);
-      }
+      spv::Id pixel_x = get_source_host_pixel(source_axis_x, i);
       load_and_pack(pixel_x, source_pixel_y, source_sample_id, pixel_packed);
       for (uint32_t j = 0; j < dwords_per_pixel; ++j) {
         run_packed[i * dwords_per_pixel + j] = pixel_packed[j];

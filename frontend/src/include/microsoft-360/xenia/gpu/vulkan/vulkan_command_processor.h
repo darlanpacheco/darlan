@@ -628,8 +628,6 @@ class VulkanCommandProcessor final : public CommandProcessor {
   void UpdateDynamicState(const draw_util::ViewportInfo& viewport_info,
                           bool primitive_polygonal,
                           reg::RB_DEPTHCONTROL normalized_depth_control,
-                          uint32_t draw_resolution_scale_x,
-                          uint32_t draw_resolution_scale_y,
                           bool depth_bias_in_pixel_shader,
                           bool window_offset_in_edram);
   void UpdateSystemConstantValues(
@@ -695,7 +693,7 @@ class VulkanCommandProcessor final : public CommandProcessor {
     uint64_t submission = 0;
     uint32_t query_index = UINT32_MAX;
     uint32_t query_generation = 0;
-    uint32_t scale_area = 1;
+    double scale_area = 1;
     bool fsi = false;
     bool hybrid = false;
     ReportHandle report_handle = kInvalidReportHandle;

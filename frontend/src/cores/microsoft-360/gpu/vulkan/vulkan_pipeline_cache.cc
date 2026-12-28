@@ -104,8 +104,7 @@ std::unique_ptr<SpirvShaderTranslator> VulkanPipelineCache::CreateTranslator()
       render_target_cache_.msaa_2x_attachments_supported(),
       render_target_cache_.msaa_2x_no_attachments_supported(),
       edram_fragment_shader_interlock, precise_interpolation_,
-      render_target_cache_.draw_resolution_scale_x(),
-      render_target_cache_.draw_resolution_scale_y());
+      draw_resolution_scale);
 }
 
 bool VulkanPipelineCache::raw_clipping_supported() const {
@@ -1078,19 +1077,17 @@ void VulkanPipelineCache::TranslateShadersForStorage(
       render_target_cache_.msaa_2x_attachments_supported();
   bool msaa_2x_no_attachments =
       render_target_cache_.msaa_2x_no_attachments_supported();
-  uint32_t draw_res_x = render_target_cache_.draw_resolution_scale_x();
-  uint32_t draw_res_y = render_target_cache_.draw_resolution_scale_y();
   bool precise_interpolation = precise_interpolation_;
 
   auto translate_function =
       [this, &translations_to_do, &translation_index, &translations_completed,
        vulkan_device, msaa_2x_attachments, msaa_2x_no_attachments,
-       edram_fsi_used, precise_interpolation, draw_res_x, draw_res_y]() {
+       edram_fsi_used, precise_interpolation]() {
         // Each thread needs its own translator.
         SpirvShaderTranslator translator(
             SpirvShaderTranslator::Features(vulkan_device), msaa_2x_attachments,
             msaa_2x_no_attachments, edram_fsi_used, precise_interpolation,
-            draw_res_x, draw_res_y);
+            draw_resolution_scale);
 
         while (true) {
           size_t index = translation_index.fetch_add(1);

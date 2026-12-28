@@ -15,6 +15,7 @@
 #include "xenia/base/logging.h"
 #include "xenia/base/math.h"
 #include "xenia/base/memory.h"
+#include "xenia/gpu/draw_resolution_scale.h"
 #include "xenia/gpu/gpu_flags.h"
 #include "xenia/gpu/registers.h"
 #include "xenia/gpu/texture_address.h"
@@ -320,9 +321,6 @@ bool IsPixelShaderNeededWithRasterization(const Shader& shader,
 // relatively high on uprof when i uc to 1.7ghz
 void GetHostViewportInfo(GetViewportInfoArgs* XE_RESTRICT args,
                          ViewportInfo& viewport_info_out) {
-  assert_not_zero(args->draw_resolution_scale_x);
-  assert_not_zero(args->draw_resolution_scale_y);
-
   // A vertex position goes the following path:
   //
   // = Vertex shader output in clip space, (-w, -w, 0) ... (w, w, w) for
@@ -466,13 +464,28 @@ void GetHostViewportInfo(GetViewportInfoArgs* XE_RESTRICT args,
   }
   // The guard band is around the offset in guest pixels.
   float clip_offset_add_xy[] = {offset_add_xy[0], offset_add_xy[1]};
+  viewport_info_out.snap_to_host_pixels =
+      draw_resolution_scale.guest != 1 && pa_cl_clip_cntl.clip_disable &&
+      args->msaa_samples != xenos::MsaaSamples::k1X;
+  if (pa_su_sc_mode_cntl.vtx_window_offset_enable &&
+      !viewport_info_out.snap_to_host_pixels) {
+    const int32_t window_offset_xy[] = {
+        args->pa_sc_window_offset.window_x_offset,
+        args->pa_sc_window_offset.window_y_offset};
+    for (uint32_t i = 0; i < 2; ++i) {
+      const int64_t host_error =
+          int64_t(draw_resolution_scale.OffsetToHost(window_offset_xy[i])) *
+              draw_resolution_scale.guest -
+          int64_t(window_offset_xy[i]) * draw_resolution_scale.host;
+      offset_add_xy[i] += float(host_error) / float(draw_resolution_scale.host);
+    }
+  }
   // Only scale the whole pixel part of the viewport offset. Keep the Xenos
   // sample offset in host pixels since programmed sample positions don't scale
   // (see kXenosSamplePositions2x).
   if (args->xenos_sample_positions &&
       args->msaa_samples != xenos::MsaaSamples::k1X &&
-      (args->draw_resolution_scale_x > 1 ||
-       args->draw_resolution_scale_y > 1)) {
+      draw_resolution_scale.IsScaled()) {
     float offset_fraction_xy[2];
     for (uint32_t i = 0; i < 2; ++i) {
       float offset_axis = offset_base_xy[i] + offset_add_xy[i];
@@ -489,11 +502,11 @@ void GetHostViewportInfo(GetViewportInfoArgs* XE_RESTRICT args,
           offset_fraction_xy[1] ==
               float(sample_positions[i][1]) * (1.0f / 16.0f)) {
         for (uint32_t j = 0; j < 2; ++j) {
-          uint32_t axis_resolution_scale =
-              j ? args->draw_resolution_scale_y : args->draw_resolution_scale_x;
-          offset_add_xy[j] -= offset_fraction_xy[j] *
-                              float(axis_resolution_scale - 1) /
-                              float(axis_resolution_scale);
+          offset_add_xy[j] -=
+              offset_fraction_xy[j] *
+              float(int32_t(draw_resolution_scale.host) -
+                    int32_t(draw_resolution_scale.guest)) /
+              float(draw_resolution_scale.host);
         }
         break;
       }
@@ -505,8 +518,10 @@ void GetHostViewportInfo(GetViewportInfoArgs* XE_RESTRICT args,
   // cbrispy: todo, this integer divides show up high on the profiler somehow
   // (it was a very long session, too)
   uint32_t xy_max_unscaled[] = {
-      args->draw_resolution_scale_x_divisor.Apply(args->x_max),
-      args->draw_resolution_scale_y_divisor.Apply(args->y_max)};
+      draw_resolution_scale.ToGuest(args->x_max) -
+          uint32_t(draw_resolution_scale.guest != 1),
+      draw_resolution_scale.ToGuest(args->y_max) -
+          uint32_t(draw_resolution_scale.guest != 1)};
   assert_not_zero(xy_max_unscaled[0]);
   assert_not_zero(xy_max_unscaled[1]);
 
@@ -525,9 +540,10 @@ void GetHostViewportInfo(GetViewportInfoArgs* XE_RESTRICT args,
       uint32_t extent_axis_unscaled =
           std::min(xenos::kTexture2DCubeMaxWidthHeight, xy_max_unscaled[i]);
       viewport_info_out.xy_extent[i] =
-          extent_axis_unscaled *
-          (i ? args->draw_resolution_scale_y : args->draw_resolution_scale_x);
-      float extent_axis_unscaled_float = float(extent_axis_unscaled);
+          draw_resolution_scale.ToHost(extent_axis_unscaled);
+      float extent_axis_unscaled_float = float(
+          double(viewport_info_out.xy_extent[i]) * draw_resolution_scale.guest /
+          draw_resolution_scale.host);
 
       ndc_scale[i] = scale_xy[i] * 2.0f / extent_axis_unscaled_float;
       ndc_offset[i] = (offset_base_xy[i] - extent_axis_unscaled_float * 0.5f +
@@ -558,8 +574,6 @@ void GetHostViewportInfo(GetViewportInfoArgs* XE_RESTRICT args,
       // a flat wedge or rectangle in one tile only. Vulkan guarantees that
       // viewportBoundsRange covers -2 * maxViewportDimensions, and Direct3D 12
       // allows -32768. The extent still stays within max.
-      uint32_t axis_resolution_scale =
-          i ? args->draw_resolution_scale_y : args->draw_resolution_scale_x;
       float offset_axis = offset_base_xy[i] + offset_add_xy[i];
       float scale_axis = scale_xy[i];
       float scale_axis_abs = std::abs(scale_xy[i]);
@@ -584,12 +598,17 @@ void GetHostViewportInfo(GetViewportInfoArgs* XE_RESTRICT args,
                                     axis_max_unscaled_float)));
       uint32_t axis_extent_int =
           axis_1_int > 0 ? uint32_t(axis_1_int - axis_0_int) : 0;
-      viewport_info_out.xy_offset[i] =
-          axis_0_int * int32_t(axis_resolution_scale);
-      viewport_info_out.xy_extent[i] = axis_extent_int * axis_resolution_scale;
+      const int32_t axis_0_host =
+          draw_resolution_scale.ToHostSigned(axis_0_int);
+      const int32_t axis_extent_host =
+          axis_extent_int
+              ? draw_resolution_scale.ToHostSigned(axis_1_int) - axis_0_host
+              : 0;
+      viewport_info_out.xy_offset[i] = axis_0_host;
+      viewport_info_out.xy_extent[i] = uint32_t(axis_extent_host);
       float ndc_scale_axis;
       float ndc_offset_axis;
-      if (axis_extent_int) {
+      if (axis_extent_host) {
         // Rescale from the old bounds to the new ones, and also apply the sign.
         // If the new bounds are smaller than the old, for instance, we're
         // cropping - the new -W...W clip space is a subregion of the old one -
@@ -597,12 +616,15 @@ void GetHostViewportInfo(GetViewportInfoArgs* XE_RESTRICT args,
         // -W...W. If the new region should include more than the original clip
         // space, a region previously outside -W...W should end up within it, so
         // the scale should be < 1.
-        float axis_extent_rounded = float(axis_extent_int);
+        const double host_to_guest = double(draw_resolution_scale.guest) /
+                                     double(draw_resolution_scale.host);
+        float axis_0_rounded = float(axis_0_host * host_to_guest);
+        float axis_extent_rounded = float(axis_extent_host * host_to_guest);
         // Exact division keeps matching guest and host bounds an identity.
         ndc_scale_axis = scale_axis * 2.0f / axis_extent_rounded;
         // Move the origin of the snapped coordinates back to the original one.
         ndc_offset_axis = (float(offset_axis) -
-                           (float(axis_0_int) + axis_extent_rounded * 0.5f)) *
+                           (axis_0_rounded + axis_extent_rounded * 0.5f)) *
                           2.0f / axis_extent_rounded;
       } else {
         // Empty viewport (nothing inside the guard band).
@@ -1521,6 +1543,16 @@ bool GetResolveInfo(const RegisterFile& regs, const Memory& memory,
       uint32_t(x1 - x0) >> xenos::kResolveAlignmentPixelsLog2;
   info_out.height_div_8 =
       uint32_t(y1 - y0) >> xenos::kResolveAlignmentPixelsLog2;
+  info_out.source_origin[0] = uint32_t(x0);
+  info_out.source_origin[1] = uint32_t(y0);
+  int32_t dest_origin_x = x0;
+  int32_t dest_origin_y = y0;
+  if (regs.Get<reg::PA_SU_SC_MODE_CNTL>().vtx_window_offset_enable) {
+    dest_origin_x -= pa_sc_window_offset.window_x_offset;
+    dest_origin_y -= pa_sc_window_offset.window_y_offset;
+  }
+  info_out.dest_origin[0] = uint32_t(std::max(dest_origin_x, 0));
+  info_out.dest_origin[1] = uint32_t(std::max(dest_origin_y, 0));
   // 3 bits for each.
   assert_true(draw_resolution_scale_x <= 7);
   assert_true(draw_resolution_scale_y <= 7);
@@ -1742,7 +1774,6 @@ bool GetResolveInfo(const RegisterFile& regs, const Memory& memory,
 
   // Write the color/depth EDRAM info.
   bool fill_half_pixel_offset =
-      (draw_resolution_scale_x > 1 || draw_resolution_scale_y > 1) &&
       cvars::resolve_resolution_scale_fill_half_pixel_offset &&
       cvars::half_pixel_offset &&
       regs.Get<reg::PA_SU_VTX_CNTL>().pix_center ==

@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "xenia/base/assert.h"
+#include "xenia/gpu/draw_resolution_scale.h"
 #include "xenia/gpu/xenos.h"
 
 namespace xe {
@@ -128,6 +129,7 @@ enum EdramDumpShaderPushConstant : uint32_t {
   // Where this dispatch's first tile sits in the resolve's tile grid, so the
   // threads can place themselves without dividing the linear index back out.
   kEdramDumpShaderPushConstantResolveDispatchTile,
+  kEdramDumpShaderPushConstantResolveDestOrigin,
 
   kEdramDumpShaderPushConstantCount,
 };
@@ -195,10 +197,7 @@ struct EdramDumpShaderOptions {
   uint32_t descriptor_set_dest = 0;
   uint32_t descriptor_set_source = 1;
 
-  // Guest-to-host resolution scale, which the tile addressing is computed
-  // against.
-  uint32_t resolution_scale_x = 1;
-  uint32_t resolution_scale_y = 1;
+  DrawResolutionScale resolution_scale;
 
   // Whether the host can give 2x MSAA render targets real 2-sample attachments
   // rather than emulating them on 4-sample ones, which decides where guest 2x

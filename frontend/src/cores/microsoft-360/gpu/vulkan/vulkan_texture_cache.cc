@@ -24,6 +24,7 @@
 #include "xenia/gpu/texture_info.h"
 #include "xenia/gpu/texture_util.h"
 #include "xenia/gpu/vulkan/deferred_command_buffer.h"
+#include "xenia/gpu/vulkan/draw_resolution_scale_specialization.h"
 #include "xenia/gpu/vulkan/vulkan_command_processor.h"
 #include "xenia/ui/vulkan/ui_samplers.h"
 #include "xenia/ui/vulkan/vulkan_mem_alloc.h"
@@ -1026,10 +1027,12 @@ VkImageView VulkanTextureCache::RequestSwapTexture(
   // Only texture->key, not the result of BindingInfoFromFetchConstant, contains
   // whether the texture is scaled.
   key = texture->key();
-  width_scaled_out =
-      key.GetWidth() * (key.scaled_resolve ? draw_resolution_scale_x() : 1);
-  height_scaled_out =
-      key.GetHeight() * (key.scaled_resolve ? draw_resolution_scale_y() : 1);
+  width_scaled_out = key.GetWidth();
+  height_scaled_out = key.GetHeight();
+  if (key.scaled_resolve) {
+    width_scaled_out = draw_resolution_scale.TextureSize(width_scaled_out);
+    height_scaled_out = draw_resolution_scale.TextureSize(height_scaled_out);
+  }
   format_out = key.format;
   return texture_view;
 }
@@ -1152,8 +1155,10 @@ std::unique_ptr<TextureCache::Texture> VulkanTextureCache::CreateTexture(
   image_create_info.extent.width = key.GetWidth();
   image_create_info.extent.height = key.GetHeight();
   if (key.scaled_resolve) {
-    image_create_info.extent.width *= draw_resolution_scale_x();
-    image_create_info.extent.height *= draw_resolution_scale_y();
+    image_create_info.extent.width =
+        draw_resolution_scale.TextureSize(image_create_info.extent.width);
+    image_create_info.extent.height =
+        draw_resolution_scale.TextureSize(image_create_info.extent.height);
   }
   image_create_info.extent.depth = is_3d ? depth_or_array_size : 1;
   image_create_info.mipLevels = key.mip_max_level + 1;
@@ -1281,6 +1286,9 @@ bool VulkanTextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
       texture_key.scaled_resolve ? draw_resolution_scale_x() : 1;
   uint32_t texture_resolution_scale_y =
       texture_key.scaled_resolve ? draw_resolution_scale_y() : 1;
+  const DrawResolutionScale texture_scale = texture_key.scaled_resolve
+                                                ? draw_resolution_scale
+                                                : DrawResolutionScale();
 
   // The loop counter can mean two things depending on whether the packed mip
   // tail is stored as mip 0, because in this case, it would be ambiguous since
@@ -1350,12 +1358,12 @@ bool VulkanTextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
       level_guest_z_extent_texels = std::max(depth >> level, UINT32_C(1));
     }
     level_host_layout.x_pitch_blocks = xe::round_up(
-        (level_guest_x_extent_texels_unscaled * texture_resolution_scale_x +
+        (texture_scale.TextureSize(level_guest_x_extent_texels_unscaled) +
          (host_block_width - 1)) /
             host_block_width,
         host_x_blocks_per_thread);
     level_host_layout.y_pitch_blocks =
-        (level_guest_y_extent_texels_unscaled * texture_resolution_scale_y +
+        (texture_scale.TextureSize(level_guest_y_extent_texels_unscaled) +
          (host_block_height - 1)) /
         host_block_height;
     level_host_layout.slice_size_bytes =
@@ -1610,9 +1618,6 @@ bool VulkanTextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
   VkDescriptorSet descriptor_set_source_current = VK_NULL_HANDLE;
 
   LoadConstants load_constants;
-  // 3 bits for each.
-  assert_true(texture_resolution_scale_x <= 7);
-  assert_true(texture_resolution_scale_y <= 7);
   load_constants.is_tiled_3d_endian_scale =
       uint32_t(texture_key.tiled) | (uint32_t(is_3d_tiling) << 1) |
       (uint32_t(texture_key.endianness) << 2) |
@@ -1669,10 +1674,10 @@ bool VulkanTextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
       level_height = std::max(height >> level, UINT32_C(1));
       level_depth = std::max(depth >> level, UINT32_C(1));
     }
-    load_constants.size_blocks[0] = (level_width + (block_width - 1)) /
-                                    block_width * texture_resolution_scale_x;
-    load_constants.size_blocks[1] = (level_height + (block_height - 1)) /
-                                    block_height * texture_resolution_scale_y;
+    load_constants.size_blocks[0] = texture_scale.TextureSize(
+        (level_width + (block_width - 1)) / block_width);
+    load_constants.size_blocks[1] = texture_scale.TextureSize(
+        (level_height + (block_height - 1)) / block_height);
     load_constants.size_blocks[2] = level_depth;
     load_constants.height_texels = level_height;
 
@@ -1762,9 +1767,9 @@ bool VulkanTextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
                                          level, level_offset_blocks_x,
                                          level_offset_blocks_y, level_offset_z);
         uint32_t level_offset_host_blocks_x =
-            texture_resolution_scale_x * level_offset_blocks_x;
+            texture_scale.ToHost(level_offset_blocks_x);
         uint32_t level_offset_host_blocks_y =
-            texture_resolution_scale_y * level_offset_blocks_y;
+            texture_scale.ToHost(level_offset_blocks_y);
         if (!host_format.block_compressed) {
           level_offset_host_blocks_x *= block_width;
           level_offset_host_blocks_y *= block_height;
@@ -1779,10 +1784,10 @@ bool VulkanTextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
       // Same clamp the copy applies - the mip extent is scale-then-reduce while
       // the scratch footprint is reduce-then-scale.
       uint32_t level_texels_x = std::min(
-          std::max((width * texture_resolution_scale_x) >> level, UINT32_C(1)),
+          std::max(texture_scale.TextureSize(width) >> level, UINT32_C(1)),
           level_host_layout.x_pitch_blocks * host_block_width);
       uint32_t level_texels_y = std::min(
-          std::max((height * texture_resolution_scale_y) >> level, UINT32_C(1)),
+          std::max(texture_scale.TextureSize(height) >> level, UINT32_C(1)),
           level_host_layout.y_pitch_blocks * host_block_height);
       if ((level_texels_x % host_block_width) ||
           (level_texels_y % host_block_height)) {
@@ -2014,9 +2019,9 @@ bool VulkanTextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
                                          level, level_offset_blocks_x,
                                          level_offset_blocks_y, level_offset_z);
         uint32_t level_offset_host_blocks_x =
-            texture_resolution_scale_x * level_offset_blocks_x;
+            texture_scale.ToHost(level_offset_blocks_x);
         uint32_t level_offset_host_blocks_y =
-            texture_resolution_scale_y * level_offset_blocks_y;
+            texture_scale.ToHost(level_offset_blocks_y);
         if (!host_format.block_compressed) {
           level_offset_host_blocks_x *= block_width;
           level_offset_host_blocks_y *= block_height;
@@ -2045,10 +2050,10 @@ bool VulkanTextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
       // can be a row or column larger than the buffer holds. Clamp the copy
       // extent to the footprint so the GPU never reads past the buffer.
       copy_region.imageExtent.width = std::min(
-          std::max((width * texture_resolution_scale_x) >> level, UINT32_C(1)),
+          std::max(texture_scale.TextureSize(width) >> level, UINT32_C(1)),
           copy_region.bufferRowLength);
       copy_region.imageExtent.height = std::min(
-          std::max((height * texture_resolution_scale_y) >> level, UINT32_C(1)),
+          std::max(texture_scale.TextureSize(height) >> level, UINT32_C(1)),
           copy_region.bufferImageHeight);
       copy_region.imageExtent.depth = std::max(depth >> level, UINT32_C(1));
     }
@@ -2057,12 +2062,12 @@ bool VulkanTextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
   // Generate mip levels for scaled resolve textures via blit.
   if (level_last_for_blit_gen > 0) {
     command_processor_.InsertDebugMarker(
-        "Mip Generation: %ux%u levels 1-%u", width * texture_resolution_scale_x,
-        height * texture_resolution_scale_y, level_last_for_blit_gen);
+        "Mip Generation: %ux%u levels 1-%u", texture_scale.TextureSize(width),
+        texture_scale.TextureSize(height), level_last_for_blit_gen);
 
     VkImage image = vulkan_texture.image();
-    uint32_t scaled_width = width * texture_resolution_scale_x;
-    uint32_t scaled_height = height * texture_resolution_scale_y;
+    uint32_t scaled_width = texture_scale.TextureSize(width);
+    uint32_t scaled_height = texture_scale.TextureSize(height);
 
     // Generate each mip level by blitting from the previous level.
     for (uint32_t level = 1; level <= level_last_for_blit_gen; ++level) {
@@ -2355,10 +2360,10 @@ VkImageView VulkanTextureCache::VulkanTexture::GetOrCreate3DAs2DImageView(
     image_create_info.extent.width = key().GetWidth();
     image_create_info.extent.height = key().GetHeight();
     if (key().scaled_resolve) {
-      image_create_info.extent.width *=
-          vulkan_texture_cache.draw_resolution_scale_x();
-      image_create_info.extent.height *=
-          vulkan_texture_cache.draw_resolution_scale_y();
+      image_create_info.extent.width =
+          draw_resolution_scale.TextureSize(image_create_info.extent.width);
+      image_create_info.extent.height =
+          draw_resolution_scale.TextureSize(image_create_info.extent.height);
     }
     image_create_info.extent.depth = 1;
     image_create_info.mipLevels = 1;
@@ -3171,7 +3176,8 @@ bool VulkanTextureCache::Initialize() {
         load_pipelines_scaled_[i] = ui::vulkan::util::CreateComputePipeline(
             vulkan_device, load_pipeline_layout_,
             current_load_shader_code_scaled.first,
-            current_load_shader_code_scaled.second);
+            current_load_shader_code_scaled.second,
+            GetDrawResolutionScaleSpecialization());
         if (load_pipelines_scaled_[i] == VK_NULL_HANDLE) {
           XELOGE(
               "VulkanTextureCache: Failed to create the resolution-scaled "

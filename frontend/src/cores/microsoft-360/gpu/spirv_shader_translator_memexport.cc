@@ -18,6 +18,79 @@
 namespace xe {
 namespace gpu {
 
+spv::Id SpirvShaderTranslator::SnapToHostPixels(spv::Id position_xyz,
+                                                spv::Id position_w) {
+  const auto binary = [this](spv::Op op, spv::Id a, spv::Id b) {
+    return builder_->createNoContractionBinOp(op, type_float_, a, b);
+  };
+  const auto constant = [this](float value) {
+    return builder_->makeFloatConstant(value);
+  };
+  id_vector_temp_.clear();
+  id_vector_temp_.push_back(
+      builder_->makeIntConstant(kSystemConstantPointScreenDiameterToNdcRadius));
+  const spv::Id guest_pixel_radius = builder_->createLoad(
+      builder_->createAccessChain(spv::StorageClassUniform,
+                                  uniform_system_constants_, id_vector_temp_),
+      spv::NoPrecision);
+  const spv::Id snap = builder_->createBinOp(
+      spv::OpINotEqual, type_bool_,
+      builder_->createBinOp(
+          spv::OpBitwiseAnd, type_uint_, main_system_constant_flags_,
+          builder_->makeUintConstant(kSysFlag_SnapToHostPixels)),
+      const_uint_0_);
+  const spv::Id ratio = constant(draw_resolution_scale_.Ratio());
+  spv::Id components[3];
+  for (uint32_t i = 0; i < 2; ++i) {
+    const spv::Id original =
+        builder_->createCompositeExtract(position_xyz, type_float_, i);
+    const spv::Id guest_pixel_size =
+        binary(spv::OpFMul,
+               builder_->createCompositeExtract(guest_pixel_radius, type_float_, i),
+               constant(2.0f));
+    const spv::Id guest_position = binary(
+        spv::OpFDiv,
+        binary(spv::OpFAdd, binary(spv::OpFDiv, original, position_w),
+               const_float_1_),
+        guest_pixel_size);
+    const spv::Id guest_pixel = builder_->createUnaryBuiltinCall(
+        type_float_, ext_inst_glsl_std_450_, GLSLstd450Floor,
+        binary(spv::OpFAdd, guest_position, constant(0.5f)));
+    const spv::Id host_pixel = builder_->createUnaryBuiltinCall(
+        type_float_, ext_inst_glsl_std_450_, GLSLstd450Ceil,
+        binary(spv::OpFSub, binary(spv::OpFMul, guest_pixel, ratio),
+               constant(0.5f + 0.125f / float(draw_resolution_scale_.guest))));
+    const spv::Id snapped_guest_position =
+        binary(spv::OpFAdd, binary(spv::OpFDiv, host_pixel, ratio),
+               binary(spv::OpFSub, guest_position, guest_pixel));
+    components[i] = builder_->createTriOp(
+        spv::OpSelect, type_float_, snap,
+        binary(spv::OpFMul,
+               binary(spv::OpFSub,
+                      binary(spv::OpFMul, snapped_guest_position,
+                             guest_pixel_size),
+                      const_float_1_),
+               position_w),
+        original);
+  }
+  components[2] = builder_->createCompositeExtract(position_xyz, type_float_, 2);
+  id_vector_temp_.clear();
+  id_vector_temp_.insert(id_vector_temp_.end(), components, components + 3);
+  return builder_->createCompositeConstruct(type_float3_, id_vector_temp_);
+}
+
+spv::Id SpirvShaderTranslator::LoadHostPixel(uint32_t axis) {
+  id_vector_temp_.clear();
+  id_vector_temp_.push_back(builder_->makeIntConstant(int(axis)));
+  return builder_->createUnaryOp(
+      spv::OpConvertFToU, type_uint_,
+      builder_->createLoad(
+          builder_->createAccessChain(spv::StorageClassInput,
+                                      input_fragment_coordinates_,
+                                      id_vector_temp_),
+          spv::NoPrecision));
+}
+
 void SpirvShaderTranslator::ExportToMemory(uint8_t export_eM) {
   if (!export_eM) {
     return;
@@ -35,53 +108,23 @@ void SpirvShaderTranslator::ExportToMemory(uint8_t export_eM) {
 
   // For pixel shaders with resolution scaling, only allow memory export from
   // the center host pixel to avoid duplicate exports.
-  if (is_pixel_shader() && (GetCurrentDrawResolutionScaleX() > 1 ||
-                            GetCurrentDrawResolutionScaleY() > 1)) {
+  if (is_pixel_shader() && draw_resolution_scale_.IsScaled()) {
     assert_true(input_fragment_coordinates_ != spv::NoResult);
 
-    // Check if we're at the center pixel (scale/2 for both X and Y).
-    spv::Id is_center_pixel = builder_->makeBoolConstant(true);
-
-    // Check X coordinate.
-    if (GetCurrentDrawResolutionScaleX() > 1) {
-      id_vector_temp_.clear();
-      id_vector_temp_.push_back(const_int_0_);
-      spv::Id pixel_x = builder_->createUnaryOp(
-          spv::OpConvertFToU, type_uint_,
-          builder_->createLoad(
-              builder_->createAccessChain(spv::StorageClassInput,
-                                          input_fragment_coordinates_,
-                                          id_vector_temp_),
-              spv::NoPrecision));
-      spv::Id pixel_x_remainder = builder_->createBinOp(
-          spv::OpUMod, type_uint_, pixel_x,
-          builder_->makeUintConstant(GetCurrentDrawResolutionScaleX()));
-      is_center_pixel = builder_->createBinOp(
-          spv::OpLogicalAnd, type_bool_, is_center_pixel,
-          builder_->createBinOp(spv::OpIEqual, type_bool_, pixel_x_remainder,
-                                builder_->makeUintConstant(
-                                    GetCurrentDrawResolutionScaleX() >> 1)));
-    }
-
-    // Check Y coordinate.
-    if (GetCurrentDrawResolutionScaleY() > 1) {
-      id_vector_temp_.clear();
-      id_vector_temp_.push_back(builder_->makeIntConstant(1));
-      spv::Id pixel_y = builder_->createUnaryOp(
-          spv::OpConvertFToU, type_uint_,
-          builder_->createLoad(
-              builder_->createAccessChain(spv::StorageClassInput,
-                                          input_fragment_coordinates_,
-                                          id_vector_temp_),
-              spv::NoPrecision));
-      spv::Id pixel_y_remainder = builder_->createBinOp(
-          spv::OpUMod, type_uint_, pixel_y,
-          builder_->makeUintConstant(GetCurrentDrawResolutionScaleY()));
-      is_center_pixel = builder_->createBinOp(
-          spv::OpLogicalAnd, type_bool_, is_center_pixel,
-          builder_->createBinOp(spv::OpIEqual, type_bool_, pixel_y_remainder,
-                                builder_->makeUintConstant(
-                                    GetCurrentDrawResolutionScaleY() >> 1)));
+    DrawResolutionScaleSpirv scale = GetDrawResolutionScale();
+    spv::Id is_center_pixel = spv::NoResult;
+    for (uint32_t i = 0; i < 2; ++i) {
+      const spv::Id host_pixel = LoadHostPixel(i);
+      const uint32_t layout_scale = draw_resolution_scale_.Layout();
+      const spv::Id is_axis_center = builder_->createBinOp(
+          spv::OpIEqual, type_bool_, host_pixel,
+          scale.LayoutToHost(
+              scale.AddConstant(scale.Multiply(scale.ToGuest(host_pixel), layout_scale),
+                        layout_scale >> 1)));
+      is_center_pixel =
+          i ? builder_->createBinOp(spv::OpLogicalAnd, type_bool_,
+                                    is_center_pixel, is_axis_center)
+            : is_axis_center;
     }
 
     // Combine with existing memexport_allowed condition.

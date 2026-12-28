@@ -39,7 +39,7 @@ struct ResolveDestInfo {
     uint sample_select;
 };
 
-ResolveDestInfo resolve_dest_info(uvec2 scale) {
+ResolveDestInfo resolve_dest_info() {
     ResolveDestInfo info;
     uint dest_bits = constants.dest_info;
     uint coordinates = constants.dest_coordinate_info;
@@ -52,7 +52,7 @@ ResolveDestInfo resolve_dest_info(uvec2 scale) {
     info.swap = (dest_bits & (1u << 24u)) != 0u;
     info.row_pitch_macro_tiles = coordinates & 1023u;
     info.slice_pitch_macro_tiles = ((coordinates >> 10u) & 1023u) << 1u;
-    info.offset = scaled_pixels(((uvec2(coordinates) >> uvec2(20u, 24u)) & 15u) << 3u, scale);
+    info.offset = (((uvec2(coordinates) >> uvec2(20u, 24u)) & 15u) << 3u) * LAYOUT_SCALE;
     info.sample_select = (coordinates >> 28u) & 7u;
     return info;
 }
@@ -69,9 +69,27 @@ uint first_sample_index(uint sample_select) {
     return sample_select == SAMPLE_SELECT_23 ? 2u : 0u;
 }
 
+uvec2 source_pixel(ResolveInfo info, uvec2 pixel_index) {
+    uvec2 source_origin = uvec2(constants.source_origin & 0xFFFFu, constants.source_origin >> 16u);
+    uvec2 dest_origin = uvec2(constants.dest_origin & 0xFFFFu, constants.dest_origin >> 16u);
+    uvec2 size = uvec2(info.width_div_8 << 3u, gl_NumWorkGroups.y << 3u);
+#ifdef RESOLVE_GUEST_ROWS
+    size.x /= LAYOUT_SCALE;
+#else
+    size /= LAYOUT_SCALE;
+#endif
+    uvec2 host = layout_to_host(pixel_index + dest_origin * LAYOUT_SCALE);
+    if (info.fill_half_pixel) {
+        host = max(host, guest_to_host(dest_origin) + HALF_PIXEL_HOST);
+    }
+    uvec2 shift_down = guest_to_host(max(dest_origin, source_origin) - source_origin);
+    uvec2 shift_up = guest_to_host(max(dest_origin, source_origin) - dest_origin);
+    host = clamp(host + shift_up, shift_down + guest_to_host(source_origin), shift_down + guest_to_host(source_origin + size) - 1u) - shift_down;
+    return host_to_layout(host) - source_origin * LAYOUT_SCALE;
+}
+
 uint source_address(ResolveInfo info, uvec2 pixel_index, uint sample_index, bool is_depth) {
-    uvec2 filled = uvec2(pixel_index.x, max(pixel_index.y, info.half_pixel_fill.y));
-    return scaled_edram_address(filled + info.edram_offset, info.edram_base_tiles, info.edram_pitch_tiles,
+    return scaled_edram_address(source_pixel(info, pixel_index) + info.edram_offset, info.edram_base_tiles, info.edram_pitch_tiles,
         info.edram_msaa_samples, is_depth, info.edram_format_ints_log2, sample_index, info.scale);
 }
 
@@ -82,11 +100,6 @@ uint load_edram(uint address) {
 uvec2 load_edram_2(uint address) {
     uint index = address >> 2u;
     return uvec2(edram.data[index], edram.data[index + 1u]);
-}
-
-uvec4 load_edram_4(uint address) {
-    uint index = address >> 2u;
-    return uvec4(edram.data[index], edram.data[index + 1u], edram.data[index + 2u], edram.data[index + 3u]);
 }
 
 void store_dest_2(uint address, uvec2 value) {
@@ -102,14 +115,3 @@ void store_dest_4(uint address, uvec4 value) {
     dest.data[index + 2u] = value.z;
     dest.data[index + 3u] = value.w;
 }
-
-#define FILL_HALF_PIXEL(info, pixel_index, pixel_0, pixel_1, pixel_2, pixel_3) \
-    if (pixel_index.x == 0u && info.half_pixel_fill.x != 0u) { \
-        if (info.half_pixel_fill.x >= 2u) { \
-            if (info.half_pixel_fill.x >= 3u) { \
-                pixel_2 = pixel_3; \
-            } \
-            pixel_1 = pixel_2; \
-        } \
-        pixel_0 = pixel_1; \
-    }

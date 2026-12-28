@@ -27,25 +27,10 @@ DEFINE_bool(log_texture_loads, false,
             "shader the backend picked for it.",
             "GPU.Debug");
 
-DEFINE_int32(
-    draw_resolution_scale_x, 1,
-    "Integer pixel width scale used for scaling the rendering resolution "
-    "opaquely to the game.\n"
-    "Values from 1 to 7 may be supported, depending on device capabilities. "
-    "Requires sparse binding (Vulkan) or tiled resources (D3D12) for scales "
-    "above 1x1. The emulator will automatically clamp to the maximum supported "
-    "scale if the requested value exceeds device limits.\n"
-    "Various effects and parts of game rendering pipelines may work "
-    "incorrectly as pixels become ambiguous from the game's perspective and "
-    "because half-pixel offset (which normally doesn't affect coverage when "
-    "MSAA isn't used) becomes full-pixel.",
-    "GPU");
-DEFINE_int32(
-    draw_resolution_scale_y, 1,
-    "Integer pixel width scale used for scaling the rendering resolution "
-    "opaquely to the game.\n"
-    "See draw_resolution_scale_x for more information.",
-    "GPU");
+DEFINE_uint32(draw_resolution_height, 720,
+              "Host pixels that 720 guest rows are drawn with, both axes are "
+              "scaled by the same ratio.",
+              "GPU");
 DEFINE_uint32(
     texture_cache_memory_limit_soft, 384,
     "Maximum host texture memory usage (in megabytes) above which old textures "
@@ -125,15 +110,13 @@ TextureCache::TextureCache(const RegisterFile& register_file,
     : register_file_(register_file),
       shared_memory_(shared_memory),
       draw_resolution_scale_x_(draw_resolution_scale_x),
-      draw_resolution_scale_y_(draw_resolution_scale_y),
-      draw_resolution_scale_x_divisor_(draw_resolution_scale_x),
-      draw_resolution_scale_y_divisor_(draw_resolution_scale_y) {
+      draw_resolution_scale_y_(draw_resolution_scale_y) {
   assert_true(draw_resolution_scale_x >= 1);
   assert_true(draw_resolution_scale_x <= kMaxDrawResolutionScaleAlongAxis);
   assert_true(draw_resolution_scale_y >= 1);
   assert_true(draw_resolution_scale_y <= kMaxDrawResolutionScaleAlongAxis);
 
-  if (draw_resolution_scale_x > 1 || draw_resolution_scale_y > 1) {
+  if (IsDrawResolutionScaled()) {
     constexpr uint32_t kScaledResolvePageDwordCount =
         SharedMemory::kBufferSize / 4096 / 32;
     scaled_resolve_pages_ =
@@ -152,20 +135,6 @@ TextureCache::~TextureCache() {
   if (scaled_resolve_global_watch_handle_) {
     shared_memory().UnregisterGlobalWatch(scaled_resolve_global_watch_handle_);
   }
-}
-
-bool TextureCache::GetConfigDrawResolutionScale(uint32_t& x_out,
-                                                uint32_t& y_out) {
-  uint32_t config_x =
-      uint32_t(std::max(INT32_C(1), cvars::draw_resolution_scale_x));
-  uint32_t config_y =
-      uint32_t(std::max(INT32_C(1), cvars::draw_resolution_scale_y));
-
-  uint32_t clamped_x = std::min(kMaxDrawResolutionScaleAlongAxis, config_x);
-  uint32_t clamped_y = std::min(kMaxDrawResolutionScaleAlongAxis, config_y);
-  x_out = clamped_x;
-  y_out = clamped_y;
-  return clamped_x == config_x && clamped_y == config_y;
 }
 
 bool TextureCache::ClampDrawResolutionScaleToMaxSupported(
@@ -796,8 +765,8 @@ TextureCache::Texture* TextureCache::FindOrCreateTexture(TextureKey key) {
   uint32_t host_width = key.GetWidth();
   uint32_t host_height = key.GetHeight();
   if (key.scaled_resolve) {
-    host_width *= draw_resolution_scale_x();
-    host_height *= draw_resolution_scale_y();
+    host_width = draw_resolution_scale.TextureSize(host_width);
+    host_height = draw_resolution_scale.TextureSize(host_height);
   }
   // With 3x resolution scaling, a 2D texture may become bigger than the
   // Direct3D 11 limit, and with 2x, a 3D one as well.

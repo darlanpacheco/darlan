@@ -1,5 +1,11 @@
 const shaders = @import("shaders");
 
+export const host_depth_store_1xmsaa_cs align(4) = shaders.host_depth_store_1xmsaa_comp;
+export const host_depth_store_1xmsaa_cs_size: usize = shaders.host_depth_store_1xmsaa_comp.len;
+export const host_depth_store_2xmsaa_cs align(4) = shaders.host_depth_store_2xmsaa_comp;
+export const host_depth_store_2xmsaa_cs_size: usize = shaders.host_depth_store_2xmsaa_comp.len;
+export const host_depth_store_4xmsaa_cs align(4) = shaders.host_depth_store_4xmsaa_comp;
+export const host_depth_store_4xmsaa_cs_size: usize = shaders.host_depth_store_4xmsaa_comp.len;
 export const resolve_clear_32bpp_scaled_cs align(4) = shaders.resolve_clear_32bpp_scaled_comp;
 export const resolve_clear_32bpp_scaled_cs_size: usize = shaders.resolve_clear_32bpp_scaled_comp.len;
 export const resolve_clear_64bpp_scaled_cs align(4) = shaders.resolve_clear_64bpp_scaled_comp;

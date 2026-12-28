@@ -10,6 +10,12 @@ namespace vulkan {
 namespace shaders {
 
 extern "C" {
+extern const uint32_t host_depth_store_1xmsaa_cs[];
+extern const size_t host_depth_store_1xmsaa_cs_size;
+extern const uint32_t host_depth_store_2xmsaa_cs[];
+extern const size_t host_depth_store_2xmsaa_cs_size;
+extern const uint32_t host_depth_store_4xmsaa_cs[];
+extern const size_t host_depth_store_4xmsaa_cs_size;
 extern const uint32_t resolve_clear_32bpp_scaled_cs[];
 extern const size_t resolve_clear_32bpp_scaled_cs_size;
 extern const uint32_t resolve_clear_64bpp_scaled_cs[];

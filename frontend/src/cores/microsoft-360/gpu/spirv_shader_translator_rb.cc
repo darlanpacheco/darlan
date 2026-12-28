@@ -792,8 +792,8 @@ void SpirvShaderTranslator::CompleteFragmentShaderInMain() {
       fsi_const_int_1 = builder_->makeIntConstant(1);
       // Apply resolution scaling to EDRAM size.
       fsi_const_edram_size_dwords = builder_->makeUintConstant(
-          xenos::kEdramTileWidthSamples * draw_resolution_scale_x_ *
-          xenos::kEdramTileHeightSamples * draw_resolution_scale_y_ *
+          xenos::kEdramTileWidthSamples * draw_resolution_scale_.Layout() *
+          xenos::kEdramTileHeightSamples * draw_resolution_scale_.Layout() *
           xenos::kEdramTileCount);
       for (uint32_t i = 0; i < fsi_sample_count; ++i) {
         fsi_samples_covered[i] = builder_->createBinOp(
@@ -1797,8 +1797,8 @@ void SpirvShaderTranslator::FSI_LoadEdramOffsets() {
   xenos::MsaaSamples msaa_samples = FSI_GetMsaaSamples();
   bool msaa_is_4x = msaa_samples >= xenos::MsaaSamples::k4X;
   bool msaa_is_2x_or_4x = msaa_samples >= xenos::MsaaSamples::k2X;
-  const uint32_t resolution_scale[2] = {draw_resolution_scale_x_,
-                                        draw_resolution_scale_y_};
+  const uint32_t resolution_scale[2] = {draw_resolution_scale_.Layout(),
+                                        draw_resolution_scale_.Layout()};
   spv::Id guest_pixel[2], guest_subpixel[2];
   for (uint32_t i = 0; i < 2; ++i) {
     id_vector_temp_.clear();
@@ -1874,10 +1874,10 @@ void SpirvShaderTranslator::FSI_LoadEdramOffsets() {
   // dividing by 40, not by 80.
   // Apply resolution scaling to tile dimensions.
   uint32_t tile_width =
-      xenos::kEdramTileWidthSamples * draw_resolution_scale_x_;
+      xenos::kEdramTileWidthSamples * draw_resolution_scale_.Layout();
   spv::Id const_tile_half_width = builder_->makeUintConstant(tile_width >> 1);
   uint32_t tile_height =
-      xenos::kEdramTileHeightSamples * draw_resolution_scale_y_;
+      xenos::kEdramTileHeightSamples * draw_resolution_scale_.Layout();
   spv::Id const_tile_height = builder_->makeUintConstant(tile_height);
   spv::Id tile_half_index[2], tile_half_sample_coordinates[2];
   for (uint32_t i = 0; i < 2; ++i) {
@@ -1993,11 +1993,11 @@ spv::Id SpirvShaderTranslator::FSI_AddSampleOffset(spv::Id sample_0_address,
   // +2 sample columns from sample 0, 2 dwords wide each for 64bpp, and the
   // vertical sample bit is +2 sample rows, all at the guest scale.
   uint32_t tile_width =
-      xenos::kEdramTileWidthSamples * draw_resolution_scale_x_;
+      xenos::kEdramTileWidthSamples * draw_resolution_scale_.Layout();
   uint32_t sample_row_offset =
-      2 * draw_resolution_scale_y_ * tile_width * (sample_index >> 1);
+      2 * draw_resolution_scale_.Layout() * tile_width * (sample_index >> 1);
   uint32_t sample_column_offset_32bpp =
-      2 * draw_resolution_scale_x_ * (sample_index & 1);
+      2 * draw_resolution_scale_.Layout() * (sample_index & 1);
   spv::Id sample_offset;
   if ((sample_index & 1) && is_64bpp != spv::NoResult) {
     sample_offset = builder_->createTriOp(
@@ -4310,19 +4310,13 @@ spv::Id SpirvShaderTranslator::FSI_AlphaToMaskThresholdOffset(
   // The 2-bit offset at index (x & 1) | ((y & 1) << 1) of the guest pixel.
   spv::Id frag_coord =
       builder_->createLoad(input_fragment_coordinates_, spv::NoPrecision);
-  const uint32_t resolution_scale[2] = {GetCurrentDrawResolutionScaleX(),
-                                        GetCurrentDrawResolutionScaleY()};
   spv::Id const_uint_1 = builder_->makeUintConstant(1);
   spv::Id quad_bits[2];
   for (uint32_t i = 0; i < 2; ++i) {
     spv::Id pixel = builder_->createUnaryOp(
         spv::OpConvertFToU, type_uint_,
         builder_->createCompositeExtract(frag_coord, type_float_, i));
-    if (resolution_scale[i] > 1) {
-      spv::Id const_scale = builder_->makeUintConstant(resolution_scale[i]);
-      pixel =
-          builder_->createBinOp(spv::OpUDiv, type_uint_, pixel, const_scale);
-    }
+    pixel = GetDrawResolutionScale().ToGuest(pixel);
     quad_bits[i] = builder_->createBinOp(spv::OpBitwiseAnd, type_uint_, pixel,
                                          const_uint_1);
   }

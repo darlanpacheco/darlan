@@ -129,12 +129,11 @@ struct XenosZPDReport {
   }
 
   // Divides host counts by the draw scale area, rounding to nearest.
-  XenosZPDReport Normalized(uint32_t scale_area) const {
+  XenosZPDReport Normalized(double scale_area) const {
     auto normalize = [scale_area](uint64_t count) {
-      return scale_area <= 1 || !count
-                 ? count
-                 : std::max<uint64_t>(1,
-                                      (count + (scale_area >> 1)) / scale_area);
+      return count ? std::max<uint64_t>(1, uint64_t(double(count) / scale_area +
+                                                   0.5))
+                   : count;
     };
     XenosZPDReport report;
     report.z_fail = normalize(z_fail);

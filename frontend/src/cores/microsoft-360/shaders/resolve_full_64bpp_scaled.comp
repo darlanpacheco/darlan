@@ -25,7 +25,7 @@ uvec4 pack_64bpp(vec4 pixel_0, vec4 pixel_1, uint format, uint num_format) {
 
 void main() {
     ResolveInfo info = resolve_info();
-    ResolveDestInfo dest_info = resolve_dest_info(info.scale);
+    ResolveDestInfo dest_info = resolve_dest_info();
     uvec2 pixel_index = gl_GlobalInvocationID.xy << uvec2(2u, 0u);
     if (pixel_index.x >= info.width_div_8 << 3u) {
         return;
@@ -34,7 +34,6 @@ void main() {
     mat4 pixels = load_colors(info, dest_info, pixel_index);
     uvec4 bits_01 = pack_64bpp(pixels[0], pixels[1], dest_info.format, dest_info.num_format);
     uvec4 bits_23 = pack_64bpp(pixels[2], pixels[3], dest_info.format, dest_info.num_format);
-    FILL_HALF_PIXEL(info, pixel_index, bits_01.xy, bits_01.zw, bits_23.xy, bits_23.zw)
 
     uint address = dest_address(info, dest_info, pixel_index, 3u);
     store_dest_4(address, endian_swap_64(bits_01, dest_info.endian));

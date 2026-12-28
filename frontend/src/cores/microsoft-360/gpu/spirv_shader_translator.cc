@@ -3236,6 +3236,9 @@ void SpirvShaderTranslator::CompleteVertexOrTessEvalShaderInMain() {
       spv::OpVectorTimesScalar, type_float3_, ndc_offset, position_w);
   position_xyz = builder_->createNoContractionBinOp(
       spv::OpFAdd, type_float3_, position_xyz, ndc_offset_mul_w);
+  if (draw_resolution_scale_.guest != 1) {
+    position_xyz = SnapToHostPixels(position_xyz, position_w);
+  }
 
   // Apply vertex killing requested via the kill flag (oPts.z) - bits 0:30 of
   // the value being non-zero kills. Done after the NDC transform since the kill
@@ -4036,13 +4039,7 @@ void SpirvShaderTranslator::StartFragmentShaderInMain() {
   bool guest_pixel_center_fetch = IsGuestPixelCenterFetchNeeded();
   if (guest_pixel_center_fetch) {
     assert_true(input_fragment_coordinates_ != spv::NoResult);
-    uint32_t pixel_scales[] = {GetCurrentDrawResolutionScaleX(),
-                               GetCurrentDrawResolutionScaleY()};
     for (uint32_t i = 0; i < 2; ++i) {
-      if (pixel_scales[i] <= 1) {
-        guest_pixel_center_offsets[i] = const_float_0_;
-        continue;
-      }
       id_vector_temp_.clear();
       id_vector_temp_.push_back(builder_->makeIntConstant(int(i)));
       spv::Id host_position = builder_->createLoad(
@@ -4050,16 +4047,15 @@ void SpirvShaderTranslator::StartFragmentShaderInMain() {
                                       input_fragment_coordinates_,
                                       id_vector_temp_),
           spv::NoPrecision);
-      spv::Id pixel_scale = builder_->makeFloatConstant(float(pixel_scales[i]));
+      spv::Id pixel_scale = builder_->makeFloatConstant(draw_resolution_scale_.Ratio());
       // (floor(position / scale) + 0.5) * scale - position.
       spv::Id guest_center = builder_->createNoContractionBinOp(
           spv::OpFMul, type_float_,
           builder_->createNoContractionBinOp(
               spv::OpFAdd, type_float_,
-              builder_->createUnaryBuiltinCall(
-                  type_float_, ext_inst_glsl_std_450_, GLSLstd450Floor,
-                  builder_->createNoContractionBinOp(
-                      spv::OpFDiv, type_float_, host_position, pixel_scale)),
+              builder_->createUnaryOp(
+                  spv::OpConvertUToF, type_float_,
+                  GetDrawResolutionScale().ToGuest(LoadHostPixel(i))),
               builder_->makeFloatConstant(0.5f)),
           pixel_scale);
       guest_pixel_center_offsets[i] = builder_->createNoContractionBinOp(
@@ -4242,11 +4238,10 @@ void SpirvShaderTranslator::StartFragmentShaderInMain() {
                                             id_vector_temp_),
                 spv::NoPrecision)));
     // Apply resolution scale inversion after truncating.
-    if (GetCurrentDrawResolutionScaleX() > 1) {
+    if (draw_resolution_scale_.IsScaled()) {
       param_gen_x = builder_->createBinOp(
           spv::OpFMul, type_float_, param_gen_x,
-          builder_->makeFloatConstant(1.0f /
-                                      float(GetCurrentDrawResolutionScaleX())));
+          builder_->makeFloatConstant(1.0f / draw_resolution_scale_.Ratio()));
     }
     param_gen_x =
         builder_->createBinOp(spv::OpFAdd, type_float_, param_gen_x,
@@ -4288,11 +4283,10 @@ void SpirvShaderTranslator::StartFragmentShaderInMain() {
                                             id_vector_temp_),
                 spv::NoPrecision)));
     // Apply resolution scale inversion after truncating.
-    if (GetCurrentDrawResolutionScaleY() > 1) {
+    if (draw_resolution_scale_.IsScaled()) {
       param_gen_y = builder_->createBinOp(
           spv::OpFMul, type_float_, param_gen_y,
-          builder_->makeFloatConstant(1.0f /
-                                      float(GetCurrentDrawResolutionScaleY())));
+          builder_->makeFloatConstant(1.0f / draw_resolution_scale_.Ratio()));
     }
     param_gen_y =
         builder_->createBinOp(spv::OpFAdd, type_float_, param_gen_y,

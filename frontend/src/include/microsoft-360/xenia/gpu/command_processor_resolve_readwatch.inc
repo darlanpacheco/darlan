@@ -603,7 +603,6 @@ bool GetScaledResolveReadbackInfo(uint32_t address, uint32_t length,
               scale_x <= TextureCache::kMaxDrawResolutionScaleAlongAxis);
   assert_true(scale_y >= 1 &&
               scale_y <= TextureCache::kMaxDrawResolutionScaleAlongAxis);
-  assert_true(scale_x > 1 || scale_y > 1);
   uint32_t readback_length = tile_count * tile_size_1x;
   uint32_t scale_area = scale_x * scale_y;
   uint64_t scaled_start = uint64_t(address) * scale_area;

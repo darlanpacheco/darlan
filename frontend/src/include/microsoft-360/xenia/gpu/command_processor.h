@@ -453,7 +453,7 @@ class CommandProcessor {
   // Host query segment open for the ZPD report and/or VIZ ID currently being
   // measured. Both read the same resolve.
   struct ActiveQuerySegment {
-    uint32_t scale_area = 0;
+    double scale_area = 0;
     bool segment_active = false;
     bool segment_pending_begin = false;
     bool count_total = false;
@@ -533,13 +533,13 @@ class CommandProcessor {
   // changes so each segment normalizes with one scale and counts one set of
   // draws, and when the VIZ ID or survey state changes. Also opens a pending
   // segment, once per draw.
-  void UpdateQuerySegment(uint32_t scale_area, bool count_total, bool survey);
+  void UpdateQuerySegment(double scale_area, bool count_total, bool survey);
 
   // Called by backends when a host query resolve completes.
   // Accumulates the normalized sample counts into the report.
   void OnZPDQueryResolved(ReportHandle report_handle,
                           const XenosZPDReport& raw_counts,
-                          uint32_t scale_area);
+                          double scale_area);
   // Queued or current report, nullptr once retired. Handles are issued in
   // order, so the queue is indexed by the front handle.
   ZPDReport* FindZPDReport(ReportHandle report_handle);
@@ -735,14 +735,13 @@ class CommandProcessor {
   uint64_t zpd_pending_retire_start_ms_ = 0;
 
   // Set by the backend when resolution scale changes.
-  uint32_t zpd_draw_resolution_scale_x_ = 1;
-  uint32_t zpd_draw_resolution_scale_y_ = 1;
+  double zpd_draw_scale_area_ = 1;
 
   // Scale area for the segment being closed.
-  uint32_t GetZPDScaleArea() const {
+  double GetZPDScaleArea() const {
     return active_segment_.scale_area
                ? active_segment_.scale_area
-               : zpd_draw_resolution_scale_x_ * zpd_draw_resolution_scale_y_;
+               : zpd_draw_scale_area_;
   }
 
   ZPDStats zpd_stats_;

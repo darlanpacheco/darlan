@@ -18,6 +18,7 @@
 
 #include "xenia/base/assert.h"
 #include "xenia/base/math.h"
+#include "xenia/gpu/draw_resolution_scale_spirv.h"
 #include "xenia/gpu/render_target_cache.h"
 #include "xenia/gpu/spirv_builder.h"
 #include "xenia/gpu/spirv_compatibility.h"
@@ -757,13 +758,13 @@ std::vector<uint32_t> BuildEdramTransferShaderSpirv(
   // depth source always has the destination's scale since native render
   // targets don't track host depth.
   uint32_t dest_scale_x =
-      key.dest_scale_native ? 1 : options.resolution_scale_x;
+      key.dest_scale_native ? 1 : options.resolution_scale.Layout();
   uint32_t dest_scale_y =
-      key.dest_scale_native ? 1 : options.resolution_scale_y;
+      key.dest_scale_native ? 1 : options.resolution_scale.Layout();
   uint32_t source_scale_x =
-      key.source_scale_native ? 1 : options.resolution_scale_x;
+      key.source_scale_native ? 1 : options.resolution_scale.Layout();
   uint32_t source_scale_y =
-      key.source_scale_native ? 1 : options.resolution_scale_y;
+      key.source_scale_native ? 1 : options.resolution_scale.Layout();
   uint32_t dest_tile_width_samples =
       xenos::kEdramTileWidthSamples * dest_scale_x;
   uint32_t dest_tile_height_samples =
@@ -790,8 +791,9 @@ std::vector<uint32_t> BuildEdramTransferShaderSpirv(
           spv::NoPrecision, type_float2,
           builder.createLoad(input_fragment_coord, spv::NoPrecision),
           uint_vector_temp));
-  spv::Id dest_pixel_x =
-      builder.createCompositeExtract(dest_pixel_coord, type_uint, 0);
+  DrawResolutionScaleSpirv resolution_scale(builder, options.resolution_scale);
+  spv::Id dest_pixel_x = resolution_scale.HostToLayout(
+      builder.createCompositeExtract(dest_pixel_coord, type_uint, 0));
   spv::Id const_dest_tile_width_pixels = builder.makeUintConstant(
       dest_tile_width_samples >>
       (uint32_t(dest_is_64bpp) +
@@ -800,8 +802,8 @@ std::vector<uint32_t> BuildEdramTransferShaderSpirv(
       spv::OpUDiv, type_uint, dest_pixel_x, const_dest_tile_width_pixels);
   spv::Id dest_tile_pixel_x = builder.createBinOp(
       spv::OpUMod, type_uint, dest_pixel_x, const_dest_tile_width_pixels);
-  spv::Id dest_pixel_y =
-      builder.createCompositeExtract(dest_pixel_coord, type_uint, 1);
+  spv::Id dest_pixel_y = resolution_scale.HostToLayout(
+      builder.createCompositeExtract(dest_pixel_coord, type_uint, 1));
   spv::Id const_dest_tile_height_pixels = builder.makeUintConstant(
       dest_tile_height_samples >>
       uint32_t(key.dest_msaa_samples >= xenos::MsaaSamples::k2X));
@@ -1023,28 +1025,29 @@ std::vector<uint32_t> BuildEdramTransferShaderSpirv(
     source_tile_index_x = builder.createBinOp(
         spv::OpUMod, type_uint, source_tile_index, source_pitch_tiles);
   }
-  // Finally calculate the source texture coordinates.
-  spv::Id source_pixel_x_int = builder.createUnaryOp(
-      spv::OpBitcast, type_int,
+  spv::Id source_pixel_x = builder.createBinOp(
+      spv::OpIAdd, type_uint,
       builder.createBinOp(
-          spv::OpIAdd, type_uint,
-          builder.createBinOp(
-              spv::OpIMul, type_uint,
-              builder.makeUintConstant(source_tile_width_samples >>
-                                       source_pixel_width_dwords_log2),
-              source_tile_index_x),
-          source_tile_pixel_x));
-  spv::Id source_pixel_y_int = builder.createUnaryOp(
-      spv::OpBitcast, type_int,
+          spv::OpIMul, type_uint,
+          builder.makeUintConstant(source_tile_width_samples >>
+                                   source_pixel_width_dwords_log2),
+          source_tile_index_x),
+      source_tile_pixel_x);
+  spv::Id source_pixel_y = builder.createBinOp(
+      spv::OpIAdd, type_uint,
       builder.createBinOp(
-          spv::OpIAdd, type_uint,
-          builder.createBinOp(
-              spv::OpIMul, type_uint,
-              builder.makeUintConstant(
-                  source_tile_height_samples >>
-                  uint32_t(key.source_msaa_samples >= xenos::MsaaSamples::k2X)),
-              source_tile_index_y),
-          source_tile_pixel_y));
+          spv::OpIMul, type_uint,
+          builder.makeUintConstant(
+              source_tile_height_samples >>
+              uint32_t(key.source_msaa_samples >= xenos::MsaaSamples::k2X)),
+          source_tile_index_y),
+      source_tile_pixel_y);
+  spv::Id source_pixel_x_int =
+      builder.createUnaryOp(spv::OpBitcast, type_int,
+                            resolution_scale.LayoutToHost(source_pixel_x));
+  spv::Id source_pixel_y_int =
+      builder.createUnaryOp(spv::OpBitcast, type_int,
+                            resolution_scale.LayoutToHost(source_pixel_y));
 
   // Load the source.
 
@@ -1070,8 +1073,9 @@ std::vector<uint32_t> BuildEdramTransferShaderSpirv(
   if (source_load_is_two_32bpp_halves) {
     id_vector_temp.clear();
     id_vector_temp.push_back(
-        builder.createBinOp(spv::OpIAdd, type_int, source_pixel_x_int,
-                            builder.makeIntConstant(int32_t(source_scale_x))));
+        builder.createUnaryOp(spv::OpBitcast, type_int,
+                              resolution_scale.LayoutToHost(resolution_scale.AddConstant(
+                                  source_pixel_x, source_scale_x))));
     id_vector_temp.push_back(source_pixel_y_int);
     source_coordinates[1] =
         builder.createCompositeConstruct(type_int2, id_vector_temp);
@@ -1969,7 +1973,7 @@ std::vector<uint32_t> BuildEdramTransferShaderSpirv(
             // Finally calculate the host depth source texture coordinates.
             spv::Id host_depth_source_pixel_x_int = builder.createUnaryOp(
                 spv::OpBitcast, type_int,
-                builder.createBinOp(
+                resolution_scale.LayoutToHost(builder.createBinOp(
                     spv::OpIAdd, type_uint,
                     builder.createBinOp(
                         spv::OpIMul, type_uint,
@@ -1978,10 +1982,10 @@ std::vector<uint32_t> BuildEdramTransferShaderSpirv(
                             uint32_t(key.host_depth_source_msaa_samples >=
                                      xenos::MsaaSamples::k4X)),
                         host_depth_source_tile_index_x),
-                    host_depth_source_tile_pixel_x));
+                    host_depth_source_tile_pixel_x)));
             spv::Id host_depth_source_pixel_y_int = builder.createUnaryOp(
                 spv::OpBitcast, type_int,
-                builder.createBinOp(
+                resolution_scale.LayoutToHost(builder.createBinOp(
                     spv::OpIAdd, type_uint,
                     builder.createBinOp(
                         spv::OpIMul, type_uint,
@@ -1990,7 +1994,7 @@ std::vector<uint32_t> BuildEdramTransferShaderSpirv(
                             uint32_t(key.host_depth_source_msaa_samples >=
                                      xenos::MsaaSamples::k2X)),
                         host_depth_source_tile_index_y),
-                    host_depth_source_tile_pixel_y));
+                    host_depth_source_tile_pixel_y)));
             // Load the host depth source.
             spv::Builder::TextureParameters
                 host_depth_source_texture_parameters = {};
