@@ -1318,8 +1318,7 @@ bool VulkanPipelineCache::GetCurrentStateDescription(
         // the draw is resolution-scaled. Without geometry shaders, lines stay
         // thin rather than being dropped.
         if (device_properties.geometryShader &&
-            (render_target_cache_.GetDrawScaleX() > 1 ||
-             render_target_cache_.GetDrawScaleY() > 1)) {
+            draw_resolution_scale.host > draw_resolution_scale.guest) {
           geometry_shader = PipelineGeometryShader::kLineList;
         }
         primitive_topology = primitive_processing_result.host_primitive_type ==

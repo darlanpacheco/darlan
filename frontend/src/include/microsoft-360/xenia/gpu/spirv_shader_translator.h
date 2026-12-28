@@ -155,11 +155,7 @@ class SpirvShaderTranslator : public ShaderTranslator {
       // (occlusion_query_full_counters), so count the coverage before the
       // depth/stencil test into the ZPD counter's Total lane.
       uint32_t fsi_no_blending_or_zpd_total : 1;
-      // PsParamGen and the memexport dedup must act like there's no resolution
-      // scaling. Doesn't affect fetch offsets, those follow texture scale, not
-      // from the draw. This is only set when the draw is native because of a
-      // set scale threshold (FBO only).
-      uint32_t resolution_scale_native : 1;
+      uint32_t fsi_last_color_format_bit : 1;
 
       // The host render target path's fields, assembled into one value so
       // the FSI path can carve them up without its own uses colliding. Safe
@@ -179,7 +175,7 @@ class SpirvShaderTranslator : public ShaderTranslator {
         return uint32_t(depth_stencil_mode) |
                (uint32_t(rt0_blend_rgb_factor_for_premult) << 3) |
                (uint32_t(rt0_blend_a_factor_for_premult) << 8) |
-               (color_targets_used << 13) | (resolution_scale_native << 17);
+               (color_targets_used << 13) | (fsi_last_color_format_bit << 17);
       }
       void set_fsi_bits(uint32_t bits) {
         assert_zero(bits >> kFsiBitCount);
@@ -188,7 +184,7 @@ class SpirvShaderTranslator : public ShaderTranslator {
             xenos::BlendFactor((bits >> 3) & 0x1F);
         rt0_blend_a_factor_for_premult = xenos::BlendFactor((bits >> 8) & 0x1F);
         color_targets_used = (bits >> 13) & 0xF;
-        resolution_scale_native = (bits >> 17) & 1;
+        fsi_last_color_format_bit = (bits >> 17) & 1;
         // Catches a field having been narrowed under the shifts above.
         assert_true(fsi_bits() == bits);
       }

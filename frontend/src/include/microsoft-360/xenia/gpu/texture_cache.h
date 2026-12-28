@@ -80,8 +80,8 @@ class TextureCache {
   uint32_t draw_resolution_scale_x() const { return draw_resolution_scale_x_; }
   uint32_t draw_resolution_scale_y() const { return draw_resolution_scale_y_; }
 
-  bool IsDrawResolutionScaled() const {
-    return draw_resolution_scale.IsScaled();
+  bool IsScaledResolveInSharedMemory() const {
+    return draw_resolution_scale.Layout() == 1;
   }
 
   virtual void ClearCache();
@@ -725,6 +725,7 @@ class TextureCache {
   bool ScaledResolveMipsNeedGeneration(const Texture& texture) {
     const TextureKey& key = texture.key();
     return key.scaled_resolve && key.mip_max_level != 0 &&
+           !IsScaledResolveInSharedMemory() &&
            !IsRangeScaledResolved(key.mip_page << 12,
                                   texture.GetGuestMipsSize());
   }

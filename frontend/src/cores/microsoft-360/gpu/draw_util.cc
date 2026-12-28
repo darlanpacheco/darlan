@@ -1902,7 +1902,8 @@ ResolveCopyShaderIndex ResolveInfo::GetCopyShader(
       !is_depth && xenos::ColorRenderTargetFormat(color_edram_info.format) ==
                        xenos::ColorRenderTargetFormat::k_8_8_8_8_GAMMA;
   if (rb_copy_control.copy_command == xenos::CopyCommand::kConvertTo1111) {
-    assert_true(draw_resolution_scale_x == 1 && draw_resolution_scale_y == 1);
+    draw_resolution_scale_x = 1;
+    draw_resolution_scale_y = 1;
     assert_true(xenos::IsSingleCopySampleSelected(
         copy_dest_coordinate_info.copy_sample_select));
     shader = ResolveCopyShaderIndex::kDXT3AAs1111;
@@ -1951,6 +1952,8 @@ ResolveCopyShaderIndex ResolveInfo::GetCopyShader(
   constants_out.dest_relative.coordinate_info = coordinate_info;
   constants_out.dest_relative.dest_info = copy_dest_info;
   constants_out.dest_relative.dest_coordinate_info = copy_dest_coordinate_info;
+  constants_out.source_origin = source_origin[0] | source_origin[1] << 16;
+  constants_out.dest_origin = dest_origin[0] | dest_origin[1] << 16;
   constants_out.dest_base = copy_dest_base;
   constants_out.copy_func = rb_copy_func;
   constants_out.copy_ref = rb_copy_ref;

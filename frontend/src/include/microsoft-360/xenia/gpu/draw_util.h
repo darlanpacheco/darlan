@@ -781,23 +781,16 @@ extern const ResolveCopyShaderInfo
     resolve_copy_shader_info[size_t(ResolveCopyShaderIndex::kCount)];
 
 struct ResolveCopyShaderConstants {
-  // When the destination base is not needed (not binding the entire shared
-  // memory buffer - with resoluion scaling, for instance), only the
-  // DestRelative part may be passed to the shader to use less constants.
   struct DestRelative {
     ResolveEdramInfo edram_info;
     ResolveCoordinateInfo coordinate_info;
     reg::RB_COPY_DEST_INFO dest_info;
     ResolveCopyDestCoordinateInfo dest_coordinate_info;
   };
-  struct Scaled {
-    DestRelative dest_relative;
-    uint32_t source_origin;
-    uint32_t dest_origin;
-  };
   DestRelative dest_relative;
+  uint32_t source_origin;
+  uint32_t dest_origin;
   uint32_t dest_base;
-  // kConvertTo1111 constants follow dest_base in the unscaled shader.
   // RB_COPY_FUNC, a 3 bit CompareFunction per component in bits 0, 4, 8, 12.
   uint32_t copy_func;
   // RB_COPY_REF.

@@ -30,21 +30,24 @@ uvec2 layout_to_host(uvec2 position) {
     return mix(min(first + (position - guest * LAYOUT_SCALE), end - 1u), nearest, equal(first, end));
 }
 
+uint tiled_offset_in_group(uvec2 position, uint group_bytes_log2, uint bytes_per_block_log2) {
+    uint inner_bytes = ((((position.y >> 1u) & 7u) << 3u) | (position.x & 7u)) << bytes_per_block_log2;
+    uint offset = (inner_bytes & 15u) | ((position.y & 1u) << 4u) | (((inner_bytes >> 4u) & 1u) << 5u) | (((position.x >> 3u) & 1u) << 6u);
+    return offset & ((1u << group_bytes_log2) - 1u);
+}
+
 ScaledGroup scaled_texture_group(uvec2 position, uvec2 scale, uint bytes_per_block_log2) {
     uvec2 group_blocks_log2 = uvec2(bytes_per_block_log2 >= 3u ? 5u - bytes_per_block_log2 : 4u, 3u - min(bytes_per_block_log2, 2u));
-    uint group_width_bytes_log2 = group_blocks_log2.x + bytes_per_block_log2;
+    uint group_bytes_log2 = group_blocks_log2.x + group_blocks_log2.y + bytes_per_block_log2;
 
     uvec2 host_group = position >> group_blocks_log2;
     uvec2 guest_group = host_group / scale;
     uvec2 host_group_in_guest = host_group - scale * guest_group;
     uint host_group_index = host_group_in_guest.x * scale.y + host_group_in_guest.y;
-    uvec2 position_in_group = position & ((uvec2(1u) << group_blocks_log2) - 1u);
 
     ScaledGroup group;
     group.guest_origin = guest_group << group_blocks_log2;
-    group.host_offset_bytes = (host_group_index << (group_width_bytes_log2 + group_blocks_log2.y)) |
-        (position_in_group.y << group_width_bytes_log2) |
-        (position_in_group.x << bytes_per_block_log2);
+    group.host_offset_bytes = (host_group_index << group_bytes_log2) | tiled_offset_in_group(position, group_bytes_log2, bytes_per_block_log2);
     return group;
 }
 

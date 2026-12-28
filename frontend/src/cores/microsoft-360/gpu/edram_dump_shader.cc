@@ -100,8 +100,6 @@ constexpr uint32_t ResolutionScaledGroupBlocksYLog2(
 
 std::vector<uint32_t> BuildEdramDumpShaderSpirv(
     EdramDumpShaderKey key, const EdramDumpShaderOptions& options) {
-  bool draw_resolution_scaled = options.resolution_scale.IsScaled();
-
   std::vector<spv::Id> id_vector_temp;
 
   SpirvBuilder builder(options.spirv_version,
@@ -509,14 +507,8 @@ std::vector<uint32_t> BuildEdramDumpShaderSpirv(
   };
 
   // Tile geometry and the per-dispatch constants, shared by both paths.
-  // native_layout means the destination - the EDRAM buffer when dumping, the
-  // resolve destination when resolving directly - is the plain 1x1 layout,
-  // which is what a fully native resolve writes whatever the draw scale is.
-  uint32_t layout_scale_x = key.native_layout ? 1 : options.resolution_scale.Layout();
-  uint32_t layout_scale_y = key.native_layout ? 1 : options.resolution_scale.Layout();
-  // Whether the destination is the group-packed resolution-scaled layout, the
-  // host bytes of a guest block packed together after it.
-  bool dest_scaled = !key.native_layout && draw_resolution_scaled;
+  uint32_t layout_scale_x = options.resolution_scale.Layout();
+  uint32_t layout_scale_y = options.resolution_scale.Layout();
   uint32_t tile_width =
       (xenos::kEdramTileWidthSamples >> uint32_t(format_is_64bpp)) *
       layout_scale_x;
@@ -718,7 +710,7 @@ std::vector<uint32_t> BuildEdramDumpShaderSpirv(
             builder.createBinOp(spv::OpBitwiseAnd, type_uint, canonical_v,
                                 const_uint_1));
       }
-      if (!key.source_scale_native && layout_scaled) {
+      if (layout_scaled) {
         // Scaled source in the scaled layout. Restore the subpixel position.
         source_pixel_x = builder.createBinOp(
             spv::OpIAdd, type_uint,
@@ -731,18 +723,6 @@ std::vector<uint32_t> BuildEdramDumpShaderSpirv(
                                 const_layout_scale_y),
             subpixel_y);
       }
-      // With a native source and a scaled layout, the guest pixel position
-      // comes directly from the source texture position, and all the scaled
-      // sample slots covering one guest sample receive its value.
-    } else if (key.source_scale_native && dest_scaled) {
-      // Native single sampled source dumped to the scaled EDRAM layout.
-      // Duplicate each pixel into all the scaled sample slots covering it.
-      source_pixel_x = builder.createBinOp(
-          spv::OpUDiv, type_uint, source_pixel_x,
-          builder.makeUintConstant(options.resolution_scale.Layout()));
-      source_pixel_y = builder.createBinOp(
-          spv::OpUDiv, type_uint, source_pixel_y,
-          builder.makeUintConstant(options.resolution_scale.Layout()));
     }
 
     source_pixel_x = resolution_scale.LayoutToHost(source_pixel_x);
@@ -1163,7 +1143,7 @@ std::vector<uint32_t> BuildEdramDumpShaderSpirv(
     // offset within the group. The run of pixels a thread stores stays inside
     // one host group: it starts group-aligned and is no wider than the group.
     spv::Id host_byte_offset_in_guest_group = spv::NoResult;
-    if (dest_scaled) {
+    {
       uint32_t group_blocks_x_log2 =
           ResolutionScaledGroupBlocksXLog2(bytes_per_block_log2);
       uint32_t group_blocks_y_log2 =
@@ -1182,17 +1162,23 @@ std::vector<uint32_t> BuildEdramDumpShaderSpirv(
       spv::Id host_group_index =
           add(scale_up(host_group_in_guest_x, layout_scale_y),
               host_group_in_guest_y);
-      uint32_t group_width_bytes_log2 =
-          group_blocks_x_log2 + bytes_per_block_log2;
-      uint32_t group_blocks_x_mask = (uint32_t(1) << group_blocks_x_log2) - 1;
-      uint32_t group_blocks_y_mask = (uint32_t(1) << group_blocks_y_log2) - 1;
+      const uint32_t group_bytes_log2 =
+          group_blocks_x_log2 + group_blocks_y_log2 + bytes_per_block_log2;
+      spv::Id inner_bytes = shift_left(
+          bitwise_or(
+              shift_left(bitwise_and(shift_right(tiled_y, 1), 0x7), 3),
+              bitwise_and(tiled_x, 0x7)),
+          bytes_per_block_log2);
+      spv::Id offset_in_group = bitwise_or(
+          bitwise_or(bitwise_and(inner_bytes, 0xF),
+                     shift_left(bitwise_and(tiled_y, 1), 4)),
+          bitwise_or(
+              shift_left(bitwise_and(shift_right(inner_bytes, 4), 1), 5),
+              shift_left(bitwise_and(shift_right(tiled_x, 3), 1), 6)));
       host_byte_offset_in_guest_group = bitwise_or(
-          bitwise_or(shift_left(host_group_index,
-                                group_width_bytes_log2 + group_blocks_y_log2),
-                     shift_left(bitwise_and(tiled_y, group_blocks_y_mask),
-                                group_width_bytes_log2)),
-          shift_left(bitwise_and(tiled_x, group_blocks_x_mask),
-                     bytes_per_block_log2));
+          shift_left(host_group_index, group_bytes_log2),
+          bitwise_and(offset_in_group,
+                      (uint32_t(1) << group_bytes_log2) - 1));
       tiled_x = shift_left(guest_group_x, group_blocks_x_log2);
       tiled_y = shift_left(guest_group_y, group_blocks_y_log2);
     }
@@ -1271,24 +1257,17 @@ std::vector<uint32_t> BuildEdramDumpShaderSpirv(
                                                << kResolveDestInfoIsArrayShift),
             const_uint_0),
         address_3d, address_2d);
-    if (dest_scaled) {
-      dest_address =
-          add(scale_up(dest_address, layout_scale_x * layout_scale_y),
-              host_byte_offset_in_guest_group);
-    } else {
-      dest_address =
-          add(dest_address,
-              load_push_constant(kEdramDumpShaderPushConstantResolveDestBase));
-    }
+    dest_address =
+        add(add(scale_up(dest_address, layout_scale_x * layout_scale_y),
+                host_byte_offset_in_guest_group),
+            load_push_constant(kEdramDumpShaderPushConstantResolveDestBase));
 
     for (uint32_t block = 0; block < 2; ++block) {
       spv::Id block_address =
           block ? add(dest_address,
                       builder.makeUintConstant(
-                          dest_scaled
-                              ? pixels_per_store << bytes_per_block_log2
-                              : TiledAddressXInMacroXor(pixels_per_store,
-                                                        bytes_per_block_log2)))
+                          TiledAddressXInMacroXor(pixels_per_store,
+                                                  bytes_per_block_log2)))
                 : dest_address;
       spv::Id block_index = shift_right(block_address, 4);
       // Four dwords either way - four 32bpp pixels, or two 64bpp ones.

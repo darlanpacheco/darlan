@@ -12,6 +12,8 @@
 #define COLOR_2_10_10_10_AS_10_10_10_10 10u
 #define COLOR_2_10_10_10_FLOAT_AS_16_16_16_16 12u
 
+#define NEXT_STORE_BYTES 32u
+
 #define SAMPLE_SELECT_3 3u
 #define SAMPLE_SELECT_01 4u
 #define SAMPLE_SELECT_23 5u
@@ -58,7 +60,7 @@ ResolveDestInfo resolve_dest_info() {
 }
 
 uint dest_address(ResolveInfo info, ResolveDestInfo dest_info, uvec2 pixel_index, uint bytes_per_pixel_log2) {
-    return scaled_texture_address(uvec3(pixel_index + dest_info.offset, dest_info.slice), dest_info.is_array,
+    return constants.dest_base + scaled_texture_address(uvec3(pixel_index + dest_info.offset, dest_info.slice), dest_info.is_array,
         dest_info.row_pitch_macro_tiles, dest_info.slice_pitch_macro_tiles, info.scale, bytes_per_pixel_log2);
 }
 

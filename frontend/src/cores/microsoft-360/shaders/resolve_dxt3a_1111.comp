@@ -1,0 +1,51 @@
+#version 460 core
+#extension GL_GOOGLE_include_directive : enable
+
+#define RESOLVE_GROUP_SIZE_X 32
+#define RESOLVE_GROUP_SIZE_Y 2
+#define RESOLVE_GUEST_ROWS
+
+#include "resolve_copy.glsl"
+
+uint compare_component(uint pixel, uint component) {
+    uint shift = component << 3u;
+    uint component_mask = (constants.compare_mask >> shift) & 0xFFu;
+    uint value = (pixel >> shift) & component_mask;
+    uint reference = (constants.compare_reference >> shift) & component_mask;
+    uint relation = value < reference ? 4u : (value == reference ? 2u : 1u);
+    return ((constants.compare_functions >> (component << 2u)) & relation) != 0u ? 1u << component : 0u;
+}
+
+uint compare_pixel(ResolveInfo info, uvec2 guest_pixel, uint sample_index) {
+    uvec2 layout_pixel = guest_pixel * LAYOUT_SCALE + (LAYOUT_SCALE >> 1u);
+    uint pixel = load_edram(source_address(info, layout_pixel, sample_index, false));
+    return compare_component(pixel, 0u) | compare_component(pixel, 1u) | compare_component(pixel, 2u) | compare_component(pixel, 3u);
+}
+
+uint compare_row(ResolveInfo info, uvec2 guest_pixel, uint sample_index) {
+    uint row = 0u;
+    for (uint i = 0u; i < 4u; ++i) {
+        row |= compare_pixel(info, guest_pixel + uvec2(i, 0u), sample_index) << (i << 2u);
+    }
+    return row;
+}
+
+uvec2 compare_block(ResolveInfo info, uvec2 guest_pixel, uint sample_index) {
+    return uvec2(compare_row(info, guest_pixel, sample_index) | (compare_row(info, guest_pixel + uvec2(0u, 1u), sample_index) << 16u),
+        compare_row(info, guest_pixel + uvec2(0u, 2u), sample_index) | (compare_row(info, guest_pixel + uvec2(0u, 3u), sample_index) << 16u));
+}
+
+void main() {
+    ResolveInfo info = resolve_info();
+    ResolveDestInfo dest_info = resolve_dest_info();
+    if (gl_GlobalInvocationID.x >= info.width_div_8 / LAYOUT_SCALE) {
+        return;
+    }
+
+    uvec2 guest_pixel = gl_GlobalInvocationID.xy << uvec2(3u, 2u);
+    uint sample_index = first_sample_index(dest_info.sample_select);
+    uvec4 blocks = uvec4(compare_block(info, guest_pixel, sample_index), compare_block(info, guest_pixel + uvec2(4u, 0u), sample_index));
+    uvec2 block = uvec2(gl_GlobalInvocationID.x << 1u, gl_GlobalInvocationID.y) + (dest_info.offset / LAYOUT_SCALE >> 2u);
+    uint address = constants.dest_base + uint(tiled_address_2d(ivec2(block), dest_info.row_pitch_macro_tiles, 3u));
+    store_dest_4(address, endian_swap_64(blocks, dest_info.endian));
+}

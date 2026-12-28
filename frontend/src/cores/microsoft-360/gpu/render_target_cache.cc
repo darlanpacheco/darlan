@@ -160,16 +160,6 @@ DEFINE_bool(
     "into account for render-to-texture, for more correct shadow filtering, "
     "bloom, etc., in some cases.",
     "GPU");
-DEFINE_uint32(
-    draw_resolution_scale_threshold, 0,
-    "Surface pitch in pixels at or below render targets skip being upscaled "
-    "by draw_resolution_scale_x/y. 0 disables it.\n"
-    "Small offscreen surfaces like bloom or depth of field buffers often "
-    "break when upscaled and keeping them native avoids that. The pitch "
-    "is compared after alignment to 80 pixel EDRAM tiles, so prefer "
-    "conservative values, only as high as the broken effects need.\n"
-    "Host render targets only.",
-    "GPU");
 DEFINE_bool(
     gamma_render_target_as_unorm16, true,
     "When the host can't write 8 bits per component pixels with piecewise "
@@ -566,18 +556,6 @@ void RenderTargetCache::InitializeCommon() {
       std::piecewise_construct, std::forward_as_tuple(uint32_t(0)),
       std::forward_as_tuple(xenos::kEdramTileCount, RenderTargetKey(),
                             RenderTargetKey(), RenderTargetKey()));
-
-  if (cvars::draw_resolution_scale_threshold) {
-    if (GetPath() != Path::kHostRenderTargets) {
-      XELOGW(
-          "draw_resolution_scale_threshold is only supported by the host "
-          "render target path - ignoring");
-    } else if (!IsDrawResolutionScaled()) {
-      XELOGW(
-          "draw_resolution_scale_threshold has no effect without "
-          "draw_resolution_scale_x/y above 1 - ignoring");
-    }
-  }
 }
 
 void RenderTargetCache::DestroyAllRenderTargets(bool shutting_down) {
@@ -676,37 +654,6 @@ int32_t RenderTargetCache::GetWindowOffsetTiles(
   return window_offset_tiles;
 }
 
-bool RenderTargetCache::IsScaleNativeForPitch(
-    uint32_t pitch_tiles_at_32bpp, xenos::MsaaSamples msaa_samples) const {
-  uint32_t threshold = cvars::draw_resolution_scale_threshold;
-  if (!threshold || !IsDrawResolutionScaled() ||
-      GetPath() != Path::kHostRenderTargets) {
-    return false;
-  }
-  // Pitch is the only guest surface dimension that's reliably known since host
-  // render target heights are overestimated to cover all EDRAM, and draw height
-  // estimates would flip the same surface between classes and churn transfers.
-  // Pitch and MSAA are also shared by every surface of a draw so depth and
-  // color always land in the same class.
-  uint32_t pitch_pixels_tile_aligned =
-      RenderTargetKey::GetWidth(pitch_tiles_at_32bpp, msaa_samples);
-  return pitch_pixels_tile_aligned != 0 &&
-         pitch_pixels_tile_aligned <= threshold;
-}
-
-bool RenderTargetCache::IsDrawScaleNative() const {
-  auto rb_surface_info = register_file().Get<reg::RB_SURFACE_INFO>();
-  // Same pitch normalization as in Update.
-  uint32_t msaa_samples_x_log2 =
-      uint32_t(rb_surface_info.msaa_samples >= xenos::MsaaSamples::k4X);
-  uint32_t pitch_tiles_at_32bpp =
-      ((rb_surface_info.surface_pitch << msaa_samples_x_log2) +
-       (xenos::kEdramTileWidthSamples - 1)) /
-      xenos::kEdramTileWidthSamples;
-  return IsScaleNativeForPitch(pitch_tiles_at_32bpp,
-                               rb_surface_info.msaa_samples);
-}
-
 // Whether blending reads the render target's current contents. A channel the
 // draw doesn't write can't store a blend result, so its factor says nothing.
 // The operation doesn't matter, the Xenos applies the factors to MIN and MAX
@@ -756,8 +703,6 @@ bool RenderTargetCache::Update(bool is_rasterization_done,
   uint32_t pitch_tiles_at_32bpp = ((pitch_pixels << msaa_samples_x_log2) +
                                    (xenos::kEdramTileWidthSamples - 1)) /
                                   xenos::kEdramTileWidthSamples;
-  // Scale class of all the surfaces of this draw.
-  bool scale_native = IsScaleNativeForPitch(pitch_tiles_at_32bpp, msaa_samples);
   if (!interlock_barrier_only) {
     uint32_t pitch_pixels_tile_aligned_scaled =
         draw_resolution_scale.RenderTargetSize(
@@ -1002,7 +947,6 @@ bool RenderTargetCache::Update(bool is_rasterization_done,
     depth_key.msaa_samples = msaa_samples;
     depth_key.is_depth = 1;
     depth_key.resource_format = resource_formats[0];
-    depth_key.scale_native = uint32_t(scale_native);
   }
 
   // Sorted by EDRAM base and then by index in the pipeline - for simplicity,
@@ -1099,7 +1043,6 @@ bool RenderTargetCache::Update(bool is_rasterization_done,
     rt_key.msaa_samples = msaa_samples;
     rt_key.is_depth = rt_bit_index == 0;
     rt_key.resource_format = resource_formats[rt_bit_index];
-    rt_key.scale_native = uint32_t(scale_native);
     uint32_t rt_is_64bpp = (rts_are_64bpp >> rt_bit_index) & 1;
     uint32_t range_start_tiles = 0;
     uint32_t range_end_tiles = 0;
@@ -1550,27 +1493,6 @@ void RenderTargetCache::GetResolveCopyRectanglesToDump(
   }
 }
 
-bool RenderTargetCache::IsResolveSourceNativeOnly(uint32_t base,
-                                                  uint32_t row_length,
-                                                  uint32_t rows,
-                                                  uint32_t pitch) const {
-  if (!IsDrawResolutionScaled() || GetPath() != Path::kHostRenderTargets) {
-    return false;
-  }
-  std::vector<ResolveCopyDumpRectangle> rectangles;
-  GetResolveCopyRectanglesToDump(base, row_length, rows, pitch, rectangles);
-  if (rectangles.empty()) {
-    return false;
-  }
-  for (const ResolveCopyDumpRectangle& rectangle : rectangles) {
-    assert_not_null(rectangle.render_target);
-    if (!rectangle.render_target->key().scale_native) {
-      return false;
-    }
-  }
-  return true;
-}
-
 RenderTargetCache::DirectResolveEligibility
 RenderTargetCache::GetDirectResolveEligibility(
     const draw_util::ResolveInfo& resolve_info,
@@ -1688,7 +1610,6 @@ bool RenderTargetCache::PrepareHostRenderTargetsResolveClear(
   uint32_t pitch_pixels =
       pitch_tiles_at_32bpp *
       (xenos::kEdramTileWidthSamples >> msaa_samples_x_log2);
-  bool scale_native = IsScaleNativeForPitch(pitch_tiles_at_32bpp, msaa_samples);
   uint32_t pitch_pixels_scaled =
       draw_resolution_scale.RenderTargetSize(pitch_pixels);
   uint32_t max_render_target_width = GetMaxRenderTargetWidth();
@@ -1806,7 +1727,6 @@ bool RenderTargetCache::PrepareHostRenderTargetsResolveClear(
     depth_render_target_key.is_depth = 1;
     depth_render_target_key.resource_format =
         resolve_info.depth_edram_info.format;
-    depth_render_target_key.scale_native = uint32_t(scale_native);
     depth_render_target = GetOrCreateRenderTarget(depth_render_target_key);
     if (!depth_render_target) {
       // Failed to create the depth render target, don't clear it.
@@ -1823,7 +1743,6 @@ bool RenderTargetCache::PrepareHostRenderTargetsResolveClear(
     color_render_target_key.is_depth = 0;
     color_render_target_key.resource_format = uint32_t(GetColorResourceFormat(
         xenos::ColorRenderTargetFormat(resolve_info.color_edram_info.format)));
-    color_render_target_key.scale_native = uint32_t(scale_native);
     color_render_target = GetOrCreateRenderTarget(color_render_target_key);
     if (!color_render_target) {
       // Failed to create the color render target, don't clear it.
@@ -1855,7 +1774,7 @@ bool RenderTargetCache::PrepareHostRenderTargetsResolveClear(
 }
 
 bool RenderTargetCache::InitializeTraceSubmitDownloads() {
-  if (IsDrawResolutionScaled()) {
+  if (draw_resolution_scale.IsScaled()) {
     // Scaled EDRAM has no 1:1 mapping to a guest snapshot.
     return false;
   }
@@ -2237,14 +2156,8 @@ void RenderTargetCache::ChangeOwnership(
   if (length_tiles == 0) {
     return;
   }
-  // Native scale render targets are kept out of host depth tracking entirely
-  // so the host depth buffer region only ever holds data at the global scale
-  // and transfers never read host depth across scale classes. Ranges keep
-  // their old scaled host owners, which is fine. Host depth is only used where
-  // it still round trips to guest depth. Sub threshold depth just loses
-  // float32 precision on round trips anyways.
   bool host_depth_encoding_different =
-      dest.is_depth && !dest.scale_native &&
+      dest.is_depth &&
       GetPath() == Path::kHostRenderTargets &&
       IsHostDepthEncodingDifferent(dest.GetDepthFormat());
   // Depth targets and ordinary color writes replace the tracked depth bits.

@@ -142,10 +142,6 @@ uint64_t GuestSpirvShaderCache::GetPixelShaderModification(
   // render target path state, left at their defaults on the FSI path.
   if (render_target_cache_.GetPath() ==
       RenderTargetCache::Path::kHostRenderTargets) {
-    // Whether this draw is native res due to a scale threshold.
-    modification.pixel.resolution_scale_native =
-        uint32_t(render_target_cache_.IsDrawScaleNative());
-
     using DepthStencilMode =
         SpirvShaderTranslator::Modification::DepthStencilMode;
     if (host_.depth_float24_convert_in_pixel_shader() &&

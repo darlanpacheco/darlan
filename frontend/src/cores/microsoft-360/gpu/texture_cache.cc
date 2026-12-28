@@ -116,17 +116,15 @@ TextureCache::TextureCache(const RegisterFile& register_file,
   assert_true(draw_resolution_scale_y >= 1);
   assert_true(draw_resolution_scale_y <= kMaxDrawResolutionScaleAlongAxis);
 
-  if (IsDrawResolutionScaled()) {
-    constexpr uint32_t kScaledResolvePageDwordCount =
-        SharedMemory::kBufferSize / 4096 / 32;
-    scaled_resolve_pages_ =
-        std::unique_ptr<uint32_t[]>(new uint32_t[kScaledResolvePageDwordCount]);
-    std::memset(scaled_resolve_pages_.get(), 0,
-                kScaledResolvePageDwordCount * sizeof(uint32_t));
-    std::memset(scaled_resolve_pages_l2_, 0, sizeof(scaled_resolve_pages_l2_));
-    scaled_resolve_global_watch_handle_ = shared_memory.RegisterGlobalWatch(
-        ScaledResolveGlobalWatchCallbackThunk, this);
-  }
+  constexpr uint32_t kScaledResolvePageDwordCount =
+      SharedMemory::kBufferSize / 4096 / 32;
+  scaled_resolve_pages_ =
+      std::unique_ptr<uint32_t[]>(new uint32_t[kScaledResolvePageDwordCount]);
+  std::memset(scaled_resolve_pages_.get(), 0,
+              kScaledResolvePageDwordCount * sizeof(uint32_t));
+  std::memset(scaled_resolve_pages_l2_, 0, sizeof(scaled_resolve_pages_l2_));
+  scaled_resolve_global_watch_handle_ = shared_memory.RegisterGlobalWatch(
+      ScaledResolveGlobalWatchCallbackThunk, this);
 }
 
 TextureCache::~TextureCache() {
@@ -283,7 +281,7 @@ void TextureCache::MarkRangeAsResolved(uint32_t start_unscaled,
   start_unscaled &= 0x1FFFFFFF;
   length_unscaled = std::min(length_unscaled, 0x20000000 - start_unscaled);
 
-  if (IsDrawResolutionScaled()) {
+  {
     uint32_t page_first = start_unscaled >> 12;
     uint32_t page_last = (start_unscaled + length_unscaled - 1) >> 12;
     uint32_t block_first = page_first >> 5;
@@ -328,7 +326,7 @@ void TextureCache::MarkRangeAsResolved(uint32_t start_unscaled,
 
 void TextureCache::MarkScaledResolveMirrored(uint32_t start_unscaled,
                                              uint32_t length_unscaled) {
-  if (!IsDrawResolutionScaled() || !length_unscaled) {
+  if (!length_unscaled) {
     return;
   }
   start_unscaled &= 0x1FFFFFFF;
@@ -746,8 +744,7 @@ void TextureCache::DestroyAllTextures(bool from_destructor) {
 TextureCache::Texture* TextureCache::FindOrCreateTexture(TextureKey key) {
   SCOPE_profile_cpu_f("gpu");
   // Check if the texture is a scaled resolve texture.
-  if (IsDrawResolutionScaled() && key.tiled &&
-      IsScaledResolveSupportedForFormat(key)) {
+  if (key.tiled && IsScaledResolveSupportedForFormat(key)) {
     texture_util::TextureGuestLayout scaled_resolve_guest_layout =
         key.GetGuestLayout();
     if ((scaled_resolve_guest_layout.base.level_data_extent_bytes &&
@@ -1235,10 +1232,6 @@ void TextureCache::UpdateTexturesTotalHostMemoryUsage(uint64_t add,
 
 bool TextureCache::IsRangeScaledResolved(uint32_t start_unscaled,
                                          uint32_t length_unscaled) {
-  if (!IsDrawResolutionScaled()) {
-    return false;
-  }
-
   start_unscaled = std::min(start_unscaled, SharedMemory::kBufferSize);
   length_unscaled =
       std::min(length_unscaled, SharedMemory::kBufferSize - start_unscaled);
@@ -1295,7 +1288,6 @@ void TextureCache::ScaledResolveGlobalWatchCallbackThunk(
 void TextureCache::ScaledResolveGlobalWatchCallback(
     const global_unique_lock_type& global_lock, uint32_t address_first,
     uint32_t address_last, bool invalidated_by_gpu) {
-  assert_true(IsDrawResolutionScaled());
   if (invalidated_by_gpu) {
     // Resolves themselves do exactly the opposite of what this should do.
     return;

@@ -1041,7 +1041,11 @@ bool VulkanTextureCache::IsScaledResolveSupportedForFormat(
     TextureKey key) const {
   // Check if the format has a valid host format pair, meaning we can handle it
   const HostFormatPair& host_format_pair = GetHostFormatPair(key);
-  return host_format_pair.format_unsigned.format != VK_FORMAT_UNDEFINED;
+  const LoadShaderIndex load_shader =
+      host_format_pair.format_unsigned.load_shader;
+  return host_format_pair.format_unsigned.format != VK_FORMAT_UNDEFINED &&
+         load_shader != kLoadShaderIndexUnknown &&
+         load_pipelines_scaled_[load_shader] != VK_NULL_HANDLE;
 }
 
 bool VulkanTextureCache::IsSignedVersionSeparateForFormat(
@@ -1240,7 +1244,9 @@ bool VulkanTextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
   // range across first. A no-op for normal textures and non-memexport ranges.
   // Scaled-resolve textures read from separate scaled buffers, not shared
   // memory, so they are unaffected.
-  if (!texture_key.scaled_resolve) {
+  const bool source_in_shared_memory =
+      !texture_key.scaled_resolve || IsScaledResolveInSharedMemory();
+  if (source_in_shared_memory) {
     if (load_base) {
       command_processor_.EnsureMemexportRangeInDeviceBuffer(
           texture_key.base_page << 12, vulkan_texture.GetGuestBaseSize());
@@ -1396,7 +1402,7 @@ bool VulkanTextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
   // scaled buffers, so they always use transient descriptors.
   const bool use_persistent_source =
       shared_memory_persistent_descriptor_set_ != VK_NULL_HANDLE &&
-      !texture_key.scaled_resolve;
+      source_in_shared_memory;
   std::array<VkWriteDescriptorSet, 3> write_descriptor_sets;
   uint32_t write_descriptor_set_count = 0;
   VkDescriptorSet descriptor_set_dest =
@@ -1443,7 +1449,7 @@ bool VulkanTextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
         return false;
       }
     }
-    if (texture_key.scaled_resolve) {
+    if (!source_in_shared_memory) {
       // For scaled textures, read from scaled resolve buffers
       uint32_t guest_address = texture_key.base_page << 12;
       uint32_t guest_size = vulkan_texture.GetGuestBaseSize();
@@ -1531,7 +1537,7 @@ bool VulkanTextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
       if (!descriptor_set_source_mips) {
         return false;
       }
-      if (texture_key.scaled_resolve) {
+      if (!source_in_shared_memory) {
         // Scaled resolved mips live in the scaled buffer, like the base.
         uint32_t guest_address = texture_key.mip_page << 12;
         uint32_t guest_size = vulkan_texture.GetGuestMipsSize();
@@ -3080,78 +3086,75 @@ bool VulkanTextureCache::Initialize() {
                      sizeof(shaders::texture_load_depth_float_cs));
   std::pair<const uint32_t*, size_t> load_shader_code_scaled[kLoadShaderCount] =
       {};
-  if (IsDrawResolutionScaled()) {
-    load_shader_code_scaled[kLoadShaderIndex8bpb] =
-        std::make_pair(shaders::texture_load_8bpb_scaled_cs,
-                       shaders::texture_load_8bpb_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndex16bpb] =
-        std::make_pair(shaders::texture_load_16bpb_scaled_cs,
-                       shaders::texture_load_16bpb_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndex32bpb] =
-        std::make_pair(shaders::texture_load_32bpb_scaled_cs,
-                       shaders::texture_load_32bpb_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndex64bpb] =
-        std::make_pair(shaders::texture_load_64bpb_scaled_cs,
-                       shaders::texture_load_64bpb_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndex128bpb] =
-        std::make_pair(shaders::texture_load_128bpb_scaled_cs,
-                       shaders::texture_load_128bpb_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndexR5G5B5A1ToB5G5R5A1] =
-        std::make_pair(
-            shaders::texture_load_r5g5b5a1_b5g5r5a1_scaled_cs,
-            shaders::texture_load_r5g5b5a1_b5g5r5a1_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndexR5G6B5ToB5G6R5] =
-        std::make_pair(shaders::texture_load_r5g6b5_b5g6r5_scaled_cs,
-                       shaders::texture_load_r5g6b5_b5g6r5_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndexR5G5B6ToB5G6R5WithRBGASwizzle] =
-        std::make_pair(
-            shaders::texture_load_r5g5b6_b5g6r5_swizzle_rbga_scaled_cs,
-            shaders::texture_load_r5g5b6_b5g6r5_swizzle_rbga_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndexRGBA4ToARGB4] = std::make_pair(
-        shaders::texture_load_r4g4b4a4_a4r4g4b4_scaled_cs,
-        shaders::texture_load_r4g4b4a4_a4r4g4b4_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndexR10G11B11ToRGBA16] = std::make_pair(
-        shaders::texture_load_r10g11b11_rgba16_scaled_cs,
-        shaders::texture_load_r10g11b11_rgba16_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndexR10G11B11ToRGBA16SNorm] =
-        std::make_pair(
-            shaders::texture_load_r10g11b11_rgba16_snorm_scaled_cs,
-            shaders::texture_load_r10g11b11_rgba16_snorm_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndexR11G11B10ToRGBA16] = std::make_pair(
-        shaders::texture_load_r11g11b10_rgba16_scaled_cs,
-        shaders::texture_load_r11g11b10_rgba16_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndexR11G11B10ToRGBA16SNorm] =
-        std::make_pair(
-            shaders::texture_load_r11g11b10_rgba16_snorm_scaled_cs,
-            shaders::texture_load_r11g11b10_rgba16_snorm_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndexR16UNormToFloat] =
-        std::make_pair(shaders::texture_load_r16_unorm_float_scaled_cs,
-                       shaders::texture_load_r16_unorm_float_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndexR16SNormToFloat] =
-        std::make_pair(shaders::texture_load_r16_snorm_float_scaled_cs,
-                       shaders::texture_load_r16_snorm_float_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndexRG16UNormToFloat] = std::make_pair(
-        shaders::texture_load_rg16_unorm_float_scaled_cs,
-        shaders::texture_load_rg16_unorm_float_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndexRG16SNormToFloat] = std::make_pair(
-        shaders::texture_load_rg16_snorm_float_scaled_cs,
-        shaders::texture_load_rg16_snorm_float_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndexRGBA16UNormToFloat] =
-        std::make_pair(
-            shaders::texture_load_rgba16_unorm_float_scaled_cs,
-            shaders::texture_load_rgba16_unorm_float_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndexRGBA16SNormToFloat] =
-        std::make_pair(
-            shaders::texture_load_rgba16_snorm_float_scaled_cs,
-            shaders::texture_load_rgba16_snorm_float_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndexDepthUnorm] =
-        std::make_pair(shaders::texture_load_depth_unorm_scaled_cs,
-                       shaders::texture_load_depth_unorm_scaled_cs_size);
-    load_shader_code_scaled[kLoadShaderIndexDepthFloat] =
-        std::make_pair(shaders::texture_load_depth_float_scaled_cs,
-                       shaders::texture_load_depth_float_scaled_cs_size);
-  }
-
+  load_shader_code_scaled[kLoadShaderIndex8bpb] =
+      std::make_pair(shaders::texture_load_8bpb_scaled_cs,
+                     shaders::texture_load_8bpb_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndex16bpb] =
+      std::make_pair(shaders::texture_load_16bpb_scaled_cs,
+                     shaders::texture_load_16bpb_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndex32bpb] =
+      std::make_pair(shaders::texture_load_32bpb_scaled_cs,
+                     shaders::texture_load_32bpb_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndex64bpb] =
+      std::make_pair(shaders::texture_load_64bpb_scaled_cs,
+                     shaders::texture_load_64bpb_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndex128bpb] =
+      std::make_pair(shaders::texture_load_128bpb_scaled_cs,
+                     shaders::texture_load_128bpb_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndexR5G5B5A1ToB5G5R5A1] =
+      std::make_pair(
+          shaders::texture_load_r5g5b5a1_b5g5r5a1_scaled_cs,
+          shaders::texture_load_r5g5b5a1_b5g5r5a1_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndexR5G6B5ToB5G6R5] =
+      std::make_pair(shaders::texture_load_r5g6b5_b5g6r5_scaled_cs,
+                     shaders::texture_load_r5g6b5_b5g6r5_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndexR5G5B6ToB5G6R5WithRBGASwizzle] =
+      std::make_pair(
+          shaders::texture_load_r5g5b6_b5g6r5_swizzle_rbga_scaled_cs,
+          shaders::texture_load_r5g5b6_b5g6r5_swizzle_rbga_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndexRGBA4ToARGB4] = std::make_pair(
+      shaders::texture_load_r4g4b4a4_a4r4g4b4_scaled_cs,
+      shaders::texture_load_r4g4b4a4_a4r4g4b4_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndexR10G11B11ToRGBA16] = std::make_pair(
+      shaders::texture_load_r10g11b11_rgba16_scaled_cs,
+      shaders::texture_load_r10g11b11_rgba16_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndexR10G11B11ToRGBA16SNorm] =
+      std::make_pair(
+          shaders::texture_load_r10g11b11_rgba16_snorm_scaled_cs,
+          shaders::texture_load_r10g11b11_rgba16_snorm_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndexR11G11B10ToRGBA16] = std::make_pair(
+      shaders::texture_load_r11g11b10_rgba16_scaled_cs,
+      shaders::texture_load_r11g11b10_rgba16_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndexR11G11B10ToRGBA16SNorm] =
+      std::make_pair(
+          shaders::texture_load_r11g11b10_rgba16_snorm_scaled_cs,
+          shaders::texture_load_r11g11b10_rgba16_snorm_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndexR16UNormToFloat] =
+      std::make_pair(shaders::texture_load_r16_unorm_float_scaled_cs,
+                     shaders::texture_load_r16_unorm_float_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndexR16SNormToFloat] =
+      std::make_pair(shaders::texture_load_r16_snorm_float_scaled_cs,
+                     shaders::texture_load_r16_snorm_float_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndexRG16UNormToFloat] = std::make_pair(
+      shaders::texture_load_rg16_unorm_float_scaled_cs,
+      shaders::texture_load_rg16_unorm_float_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndexRG16SNormToFloat] = std::make_pair(
+      shaders::texture_load_rg16_snorm_float_scaled_cs,
+      shaders::texture_load_rg16_snorm_float_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndexRGBA16UNormToFloat] =
+      std::make_pair(
+          shaders::texture_load_rgba16_unorm_float_scaled_cs,
+          shaders::texture_load_rgba16_unorm_float_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndexRGBA16SNormToFloat] =
+      std::make_pair(
+          shaders::texture_load_rgba16_snorm_float_scaled_cs,
+          shaders::texture_load_rgba16_snorm_float_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndexDepthUnorm] =
+      std::make_pair(shaders::texture_load_depth_unorm_scaled_cs,
+                     shaders::texture_load_depth_unorm_scaled_cs_size);
+  load_shader_code_scaled[kLoadShaderIndexDepthFloat] =
+      std::make_pair(shaders::texture_load_depth_float_scaled_cs,
+                     shaders::texture_load_depth_float_scaled_cs_size);
   for (size_t i = 0; i < kLoadShaderCount; ++i) {
     if (!load_shaders_needed[i]) {
       continue;
@@ -3169,22 +3172,20 @@ bool VulkanTextureCache::Initialize() {
           i);
       return false;
     }
-    if (IsDrawResolutionScaled()) {
-      const std::pair<const uint32_t*, size_t>&
-          current_load_shader_code_scaled = load_shader_code_scaled[i];
-      if (current_load_shader_code_scaled.first) {
-        load_pipelines_scaled_[i] = ui::vulkan::util::CreateComputePipeline(
-            vulkan_device, load_pipeline_layout_,
-            current_load_shader_code_scaled.first,
-            current_load_shader_code_scaled.second,
-            GetDrawResolutionScaleSpecialization());
-        if (load_pipelines_scaled_[i] == VK_NULL_HANDLE) {
-          XELOGE(
-              "VulkanTextureCache: Failed to create the resolution-scaled "
-              "texture loading pipeline for shader {}",
-              i);
-          return false;
-        }
+    const std::pair<const uint32_t*, size_t>&
+        current_load_shader_code_scaled = load_shader_code_scaled[i];
+    if (current_load_shader_code_scaled.first) {
+      load_pipelines_scaled_[i] = ui::vulkan::util::CreateComputePipeline(
+          vulkan_device, load_pipeline_layout_,
+          current_load_shader_code_scaled.first,
+          current_load_shader_code_scaled.second,
+          GetDrawResolutionScaleSpecialization());
+      if (load_pipelines_scaled_[i] == VK_NULL_HANDLE) {
+        XELOGE(
+            "VulkanTextureCache: Failed to create the resolution-scaled "
+            "texture loading pipeline for shader {}",
+            i);
+        return false;
       }
     }
   }
@@ -3746,7 +3747,7 @@ xenos::ClampMode VulkanTextureCache::NormalizeClampMode(
 bool VulkanTextureCache::EnsureScaledResolveMemoryCommitted(
     uint32_t start_unscaled, uint32_t length_unscaled,
     uint32_t length_scaled_alignment_log2) {
-  if (!IsDrawResolutionScaled()) {
+  if (IsScaledResolveInSharedMemory()) {
     return true;
   }
 
@@ -3872,7 +3873,7 @@ bool VulkanTextureCache::EnsureScaledResolveMemoryCommitted(
 bool VulkanTextureCache::MakeScaledResolveRangeCurrent(
     uint32_t start_unscaled, uint32_t length_unscaled,
     uint32_t length_scaled_alignment_log2) {
-  if (!IsDrawResolutionScaled()) {
+  if (IsScaledResolveInSharedMemory()) {
     return false;
   }
 
@@ -3970,7 +3971,7 @@ std::array<size_t, 2> VulkanTextureCache::GetPossibleScaledResolveBufferIndices(
 }
 
 bool VulkanTextureCache::InitializeSparseScaledResolve() {
-  if (!IsDrawResolutionScaled()) {
+  if (IsScaledResolveInSharedMemory()) {
     return true;
   }
 

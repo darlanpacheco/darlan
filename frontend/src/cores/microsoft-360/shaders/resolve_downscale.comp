@@ -1,0 +1,65 @@
+#version 460 core
+#extension GL_GOOGLE_include_directive : enable
+
+#include "scaled_address.glsl"
+
+layout(local_size_x = 128, local_size_y = 1, local_size_z = 1) in;
+
+layout(push_constant) uniform DownscaleConstants {
+    uint scale_x;
+    uint scale_y;
+    uint pixel_size_log2;
+    uint tile_count;
+    uint source_offset;
+    uint half_pixel_offset;
+} constants;
+
+layout(std430, set = 0, binding = 0) readonly buffer DownscaleSource {
+    uint data[];
+} source;
+
+layout(std430, set = 0, binding = 1) writeonly buffer DownscaleDest {
+    uint data[];
+} dest;
+
+uvec2 position_in_group(uint block) {
+    switch (constants.pixel_size_log2) {
+        case 0u:
+            return uvec2((block & 7u) | (((block >> 6u) & 1u) << 3u), ((block >> 4u) & 1u) | (((block >> 3u) & 1u) << 1u) | (((block >> 5u) & 1u) << 2u));
+        case 1u:
+            return uvec2((block & 7u) | (((block >> 5u) & 1u) << 3u), (block >> 3u) & 3u);
+        case 2u:
+            return uvec2((block & 3u) | (((block >> 3u) & 3u) << 2u), (block >> 2u) & 1u);
+    }
+    return uvec2((block & 1u) | (((block >> 2u) & 1u) << 1u), (block >> 1u) & 1u);
+}
+
+uint source_address(uint tile_address, uint offset) {
+    uvec2 scale = uvec2(constants.scale_x, constants.scale_y);
+    uint group_bytes_log2 = constants.pixel_size_log2 <= 2u ? 7u : 6u;
+    uint offset_in_group = offset & ((1u << group_bytes_log2) - 1u);
+    uvec2 center = constants.half_pixel_offset != 0u ? scale >> 1u : uvec2(0u);
+    uvec2 position = position_in_group(offset_in_group >> constants.pixel_size_log2) * scale + center;
+    return tile_address + ((offset >> group_bytes_log2) * scale.x * scale.y << group_bytes_log2) +
+        scaled_texture_group(position, scale, constants.pixel_size_log2).host_offset_bytes;
+}
+
+void main() {
+    uint tile = gl_WorkGroupID.x;
+    if (tile >= constants.tile_count) {
+        return;
+    }
+
+    uint tile_bytes = 1024u << constants.pixel_size_log2;
+    uint tile_address = constants.source_offset + tile * tile_bytes * constants.scale_x * constants.scale_y;
+    uint pixel_bytes = 1u << constants.pixel_size_log2;
+    uint pixel_mask = pixel_bytes >= 4u ? ~0u : (1u << (pixel_bytes << 3u)) - 1u;
+    for (uint offset = gl_LocalInvocationID.x << 2u; offset < tile_bytes; offset += 512u) {
+        uint value = 0u;
+        for (uint i = 0u; i < 4u; i += min(pixel_bytes, 4u)) {
+            uint address = source_address(tile_address, offset + i) + ((offset + i) & (pixel_bytes - 1u));
+            value |= ((source.data[address >> 2u] >> ((address & 3u) << 3u)) & pixel_mask) << (i << 3u);
+        }
+        dest.data[(tile * tile_bytes + offset) >> 2u] = value;
+    }
+}

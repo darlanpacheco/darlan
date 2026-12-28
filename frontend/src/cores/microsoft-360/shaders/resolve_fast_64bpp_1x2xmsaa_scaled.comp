@@ -1,6 +1,0 @@
-#version 460 core
-#extension GL_GOOGLE_include_directive : enable
-
-#define RESOLVE_FAST_1X2XMSAA
-
-#include "resolve_fast_64bpp.glsl"

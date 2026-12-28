@@ -178,10 +178,6 @@ union EdramTransferShaderKey {
     // Decode (not bit-reinterpret) a 7e3 -> plain 8_8_8_8 reuse. See
     // IsTransferValueConverted7e3And8888.
     uint32_t value_convert : 1;
-    // Scale classes of the two sides. The shader bakes each side's tile
-    // size and conversion between the scale spaces.
-    uint32_t dest_scale_native : 1;
-    uint32_t source_scale_native : 1;
 
     // Last bits because this affects the pipeline layout - after sorting,
     // only change it as fewer times as possible. Depth buffers have an

@@ -292,10 +292,8 @@ class VulkanRenderTargetCache final : public RenderTargetCache {
   };
 
   struct ResolveCopyShaderCode {
-    const uint32_t* unscaled;
-    size_t unscaled_size_bytes;
-    const uint32_t* scaled;
-    size_t scaled_size_bytes;
+    const uint32_t* code;
+    size_t size_bytes;
   };
 
   static void GetEdramBufferUsageMasks(EdramBufferUsage usage,
@@ -348,13 +346,6 @@ class VulkanRenderTargetCache final : public RenderTargetCache {
       kResolveCopyShaders[size_t(draw_util::ResolveCopyShaderIndex::kCount)];
   std::array<VkPipeline, size_t(draw_util::ResolveCopyShaderIndex::kCount)>
       resolve_copy_pipelines_{};
-  // Unscaled variants for fully native resolves. Only created with resolution
-  // scaling, otherwise the main set is already unscaled. A separate set
-  // because the scaled shaders can't just run at 1x1, their push constants
-  // and destination address space assume the scaled resolve buffer.
-  VkPipelineLayout resolve_copy_native_pipeline_layout_ = VK_NULL_HANDLE;
-  std::array<VkPipeline, size_t(draw_util::ResolveCopyShaderIndex::kCount)>
-      resolve_copy_native_pipelines_{};
 
   // On the fragment shader interlock path, the render pass key is used purely
   // for passing parameters to pipeline setup - there's always only one render
@@ -686,8 +677,7 @@ class VulkanRenderTargetCache final : public RenderTargetCache {
   // ResolveInfo::GetCopyEdramTileSpan to edram_buffer_ - with the plain 1x1
   // tile layout if native_layout is set.
   void DumpRenderTargets(uint32_t dump_base, uint32_t dump_row_length_used,
-                         uint32_t dump_rows, uint32_t dump_pitch,
-                         bool native_layout);
+                         uint32_t dump_rows, uint32_t dump_pitch);
 
   void DumpAllRenderTargetsToEdram() override;
   bool BeginEdramSnapshotReadback() override;

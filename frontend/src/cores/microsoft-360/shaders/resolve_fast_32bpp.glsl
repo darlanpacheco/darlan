@@ -42,5 +42,5 @@ void main() {
 
     uint address = dest_address(info, dest_info, pixel_index, 2u);
     store_dest_4(address, endian_swap_32(pixels_0123, dest_info.endian));
-    store_dest_4(address + 16u, endian_swap_32(pixels_4567, dest_info.endian));
+    store_dest_4(address + NEXT_STORE_BYTES, endian_swap_32(pixels_4567, dest_info.endian));
 }

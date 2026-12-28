@@ -19,6 +19,7 @@
 #include "xenia/base/math.h"
 #include "xenia/base/profiling.h"
 #include "xenia/gpu/draw_util.h"
+#include "xenia/gpu/scaled_shaders.h"
 #include "xenia/gpu/gpu_flags.h"
 #include "xenia/gpu/packet_disassembler.h"
 #include "xenia/gpu/registers.h"
@@ -69,7 +70,6 @@ namespace shaders {
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/apply_gamma_table_fxaa_luma_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/fxaa_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/fxaa_extreme_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_downscale_cs.h"
 }  // namespace shaders
 
 constexpr VkDescriptorPoolSize
@@ -1384,7 +1384,7 @@ bool VulkanCommandProcessor::SetupContext() {
     VkShaderModule resolve_downscale_shader_module =
         ui::vulkan::util::CreateShaderModule(
             vulkan_device, shaders::resolve_downscale_cs,
-            sizeof(shaders::resolve_downscale_cs));
+            shaders::resolve_downscale_cs_size);
     if (resolve_downscale_shader_module == VK_NULL_HANDLE) {
       XELOGE("Failed to create the resolve downscale shader module");
       return false;
