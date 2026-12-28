@@ -502,7 +502,7 @@ before the size count, because it removes code and dependencies.
    A core that hands over a CPU picture also exports `core_renders_3d`, or the frontend leaves its picture as it is.
    2D cores ignore the option. Check: the size of the picture at 480, 720, 1080 and one odd height (900), and the picture
    looked at.
-   TODO: `microsoft-360`, `nintendo-64`, `sony-ps1` and `sony-ps4` draw at a whole multiple, and `nintendo-switch` draws
+   TODO: `nintendo-64`, `sony-ps1` and `sony-ps4` draw at a whole multiple, and `nintendo-switch` draws
    the game at its own size and only scales the final picture. Not done: each renderer has to be changed. To close: one
    core at a time, checking `sony-ps2` too.
 8. **Save states.** The core imports `state` (`src/libs/state`), gives each module a `serialize` that lists its
@@ -664,7 +664,7 @@ Run the grep when you finish a core and when you start a session.
   the Zig cores have no `sources.zon`, so their `src/libs` use is checked by hand.
 - TODO: bring back the optimizations cut before the first rule of "Rules" (owner, 2026-12-25): idle loop skipping (CPS3 and GBA done on 2026-12-26, `FBNEO.md`, `MGBA.md`) and the threaded renderer (`MEDNAFEN_SUPAFAUST.md`), and review the cut lists of the other cores for more. Not done: only the rule was changed. To close: port one at a time and measure each against the original; per game tables (`cps3_speedup_*`) stay forbidden until the owner decides.
 - TODO: `dport check` still fails a core deeper than 3 folders and the `Code` rules call that an aim. Not done: only the documents were changed. To close: make the depth a warning in `dport.py`, and check `docs/CODE.md` and the core documents for the old `comptime` and empty `cpu/` folder rules.
-- TODO: `RESOLUTION` above the size the game draws at in `sony-ps4` is experimental (up to 4x, `SHADPS4.md`; every other 3D core has any height). Not done: images of other sizes and shaders that address pixels are not scaled. To close: scale them.
+- TODO: `RESOLUTION` above the size the game draws at in `sony-ps4` is experimental (up to 4x, `SHADPS4.md`). Not done: images of other sizes and shaders that address pixels are not scaled. To close: scale them.
 - TODO: every core at least as fast as its original ("Rules"). Not done: some are slower; each core document has the numbers and its own TODO. To close: the N64 frame time first, then the others.
 - TODO: save states in `nintendo-switch` and `sony-ps4` (`nintendo-switch-2` has no core yet). Not
   done: the state of these machines is mostly host objects. To close: see "Save state" in `XENIA.md`, `EDEN.md` and

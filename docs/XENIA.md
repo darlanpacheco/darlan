@@ -11,7 +11,7 @@ Cleanup done: the 360 files no source includes were deleted; the UI data (ImGui 
 Layout (done 2026-12-24): the core folder holds only code, with `cpu/x86_64` (the x64 backend) and `platforms/linux` (the `*_posix.cc` and `system_gnulinux.cc` files); headers are in `src/include/microsoft-360`, third party sources in `src/libs/microsoft-360`. In `sources.zon` the two folders are `-I`, never `-isystem`: with `-isystem` the system `glslang` headers win over ours. `dport check -k microsoft-360` lists only the libraries that also exist elsewhere. Dark Souls reaches the autosave notice with the new layout; the other games were not run.
 
 Next, in this order:
-1. The rest of the generated shader bytecode as GLSL in `shaders/` (the 32 shaders of the internal resolution are done, see "Internal resolution"), and one copy of the libraries that also exist elsewhere.
+1. The rest of the generated shader bytecode as GLSL in `shaders/` (the ones of the internal resolution are done, see "Internal resolution"), and one copy of the libraries that also exist elsewhere.
 2. Cuts that change behavior and need a decision (the kernel calls them): network (`asio`, `libjuice`, `miniupnp`, `mbedtls`, `secp256k1`, `xenia/net`, about 13 MB; answer "offline" in `xam_net`, `xsession`, `xam_live`), ImGui and the UI dialogs (`imgui`, `imgui_*dialog`, `profile_dialogs`), `microprofile`, `tomlplusplus`.
 3. Video: done on 2026-12-28 (see "Video" below).
 4. Saves: built and used with Dark Souls; restoring a save into an empty folder is still to check (see "Save" below).
@@ -43,15 +43,21 @@ Next, in this order:
 - Buttons (`core_get_keybinds`): A B X Y, BACK, START, UP DOWN LEFT RIGHT, LB RB, LT RT (digital), L-STICK R-STICK; left stick analog, right stick by `core_set_stick_right`. Defaults are the ones of `BINDS.md` (A is Z / pad A, B is X / pad B, X is A / pad X, Y is S / pad Y).
 
 ## Internal resolution
-Xenia scales by whole numbers only (`draw_resolution_scale_x` and `_y`), so the core draws at the smallest multiple of 720
-lines that reaches `RESOLUTION` and the frontend keeps one pixel of each point of the height asked for: 480 is drawn at
-720, 1080 at 1440. The picture has the size asked for (checked at 480 and 1080 on 2026-12-26 with Street Fighter IV), with
-the cost of the bigger drawing.
+The core draws at exactly the height of `RESOLUTION`, any from 120 to 4320, with the width in proportion: 1080 is 1920x1080, 1500 is 2667x1500, 480 is 853x480. Nothing is drawn bigger and reduced afterwards.
 
-The 32 compute shaders that run only with scaling (11 `resolve_*_scaled`, 21 `texture_load_*_scaled`) are GLSL in `shaders/`.
-The build compiles them with `glslc` through the `shaders` line of `.modules` in `sources.zon`, `gpu/scaled_shaders.zig`
-exports the SPIR-V and its size, and `xenia/gpu/scaled_shaders.h` declares them for the C++. Everything that depends on the
-scale is in `shaders/scaled_address.glsl`. The unscaled shaders are still compiled headers in `shaders_bytecode_vulkan_spirv`.
+One pipeline serves every height, 720 included. The scale is the fraction height / 720 (`draw_resolution_scale.h`):
+- A host pixel belongs to the guest pixel its center falls in. Images, viewports, scissors, clears, transfers and resolves all use that one mapping (`ToHost`, `ToGuest`). A whole scale gives the usual square blocks.
+- EDRAM and resolved data in buffers keep a grid of `Layout()` x `Layout()` cells per guest pixel, the scale rounded up. Below 720 that is one cell, which holds the nearest host pixel.
+- The cells of a group are in the order of the console's tiled memory. With one cell (720 and below) the resolved data is byte for byte guest memory, so it is written there and the processor, vertex fetch and linear textures read it directly. Above 720 it has its own memory and a reduced copy goes to guest memory (`resolve_downscale.comp`).
+- The shaders receive the fraction as specialization constants 0 and 1. Everything that depends on it is in `shaders/scaled_address.glsl` and, for generated SPIR-V, `draw_resolution_scale_spirv.h`.
+- A screen rectangle with MSAA is moved to whole host pixels (`SnapToHostPixels`), or a height that is not a multiple of 720 shows a line at its edge.
+
+The resolve, clear, host depth and scaled texture load shaders are GLSL in `shaders/`. The build compiles them with `glslc` through the `shaders` line of `.modules` in `sources.zon`, and `gpu/scaled_shaders.zig` exports them to the C++. Textures the processor wrote have no scale and still use the compiled headers in `shaders_bytecode_vulkan_spirv`, the same at every height.
+
+Limits:
+- 2160 does not fit in 6 GB of video memory: Dark Souls runs out in game and the picture breaks. It was the same before this pipeline.
+- Below 720 a guest pixel without a host pixel of its own is not drawn, so a pixel shader that exports to memory skips it.
+- Between two render targets that share EDRAM at different positions, a height that is not a multiple of 720 can move the data by up to one host pixel.
 
 ## Save state
 
