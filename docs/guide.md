@@ -8,7 +8,7 @@ Programs and libraries of the system. A program is an **executable** `bin/x.py`;
 | `dtop` | system monitor: cpu, gpu, mem, disks, net, processes |
 | `deditor` | modal editor modeled on my Neovim setup: `deditor -i FILE [-i FILE...]` or `-i FOLDER` (Find Files there) |
 | `dmenu` | app launcher |
-| `arcadia` | library launcher (games, music, video) with gamepad support: `arcadia -i LIBRARY [-C list.json]` |
+| `arcadia` | library launcher (games, music, video) with gamepad support: `arcadia -i LIBRARY [-s SOURCES] [-r ROMSETS] [-C list.json]` |
 | `dview` | opens files in the `frontend`, each in the core that reads its extension: `dview -i FILE\|FOLDER\|- [-n] [-j] [--core NAME]` (`-` reads paths from stdin: `find . -name '*.cbz' \| dview -i -`). the frontend opens once; a core that reads many files (the image viewer) gets them all, and Ctrl+L is the next content and Ctrl+J the previous one, changing run in the same window at the ends |
 | `dexplorer` | 3-column file browser: `dexplorer -i FOLDER`, prints the chosen paths (`x=$(dexplorer -i .)`) |
 | `dmixer` | volume mixer: each output device, each microphone, and each program playing or recording |
@@ -281,7 +281,7 @@ A file opens in the core of its extension. PlayStation discs are `.chd` files na
 A running game shows on the right of the border as `▶ 2  1/60` (games open, position). With a controller, `Home` or `Select+Start` closes the game. The help is cut with `…` when the terminal is narrow (it needs about 170 columns).
 
 Every tab is a tree of folders in the one list window, named on its border (`roms/nintendo-64`): `l` goes into a folder,
-`j` comes back. `all/` lists every file of the tab at once; in `sources`, each source is a folder.
+`j` comes back. `all/` lists every file of the tab at once; `sources` is the `-s` folder, read like any other tab, where `s` searches a source and downloads into its folder. The `-r` folder holds the romsets the `minerva` source copies from and is never a tab.
 Every folder and file on disk is listed, empty folders too; `Enter` on a file arcadia cannot open shows its path. A search (`/`) looks
 in everything below the current folder. With a controller, the d-pad walks the tree and `LB` / `RB` change the tab.
 

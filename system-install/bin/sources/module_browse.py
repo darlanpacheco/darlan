@@ -38,9 +38,9 @@ def source_of(path):
 
 
 class Browser:
-    def __init__(self, library):
-        self.root = Path(library)
-        self.factories = discover(self.root.parent)  # root is <library>/sources
+    def __init__(self, sources, library=None, romsets=None):
+        self.root = Path(sources)  # where downloads are saved
+        self.factories = discover(library, romsets)
         self.live = {}      # source name -> instance (one session each)
         self.queries = {}   # search path -> (source name, text)
         self.found = {}     # search path -> [Result]

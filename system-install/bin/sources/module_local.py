@@ -1,7 +1,8 @@
 """A source that is a folder already on a disk (a dump): nothing is downloaded, the file is copied.
 
 Declared in sources/sites/<name>.json with a "local" block (see sites/minerva.json):
-    "local": {"root": "...", "cores": "...",   (relative paths start at the library)
+    "local": {"romsets": "...",  (folder under the -r one)
+              "cores": "...",    (a relative path starts at the library)
               "platforms": {"<platform>": {"folder": "<under root>", "as": ".ext", "extract": "ext", "sets": true}}}
 
   as       extension the frontend runs; for a zip kept as it is, the zip is only renamed to it
@@ -48,12 +49,12 @@ def complete(path, wanted):
 class LocalSource(Source):
     searchable = True
 
-    def __init__(self, spec, library=None):
+    def __init__(self, spec, library=None, romsets=None):
         self.name = spec["name"]
         self.description = spec.get("description", "")
         local = spec["local"]
         base = Path(library or ".")
-        self.root = base / Path(local["root"]).expanduser()  # an absolute path stays as it is
+        self.root = Path(romsets) / local["romsets"] if romsets else None  # given with -r
         self.cores = base / Path(local.get("cores", "")).expanduser()
         self.platforms = local["platforms"]
         self.session = Session()  # the copy is a file:// read, which Session.download handles like any url
@@ -82,6 +83,8 @@ class LocalSource(Source):
     def names_locked(self, platform):
         if platform not in self.index:
             rule = self.platforms[platform]
+            if self.root is None:
+                raise RuntimeError(f"{self.name}: start arcadia with -r <romsets folder>")
             folder = self.root / rule["folder"]
             if not folder.is_dir():
                 raise RuntimeError(f"{self.name}: {folder} not found")

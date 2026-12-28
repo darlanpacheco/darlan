@@ -1,11 +1,11 @@
-"""Command line of the sources (arcadia.py -i <library> --sources ...), built on the shared `cli` module."""
+"""Command line of the sources (arcadia.py -i <library> -s <folder> --sources ...), built on the shared `cli` module."""
 import argparse
 import dataclasses
 import json
 
 import module_cli
 
-from . import discover, folder
+from . import discover
 from .module_net import show
 
 
@@ -18,9 +18,9 @@ def pick(files, args):
     return chosen
 
 
-def run(root, argv):
-    sources = discover(root)
-    parser = module_cli.Parser("Browse and download from a source.", "json", "dry-run", prog="arcadia.py -i <library> --sources")
+def run(library, folder, romsets, argv):
+    sources = discover(library, romsets)
+    parser = module_cli.Parser("Browse and download from a source.", "json", "dry-run", prog="arcadia.py -i <library> -s <folder> --sources")
     parser.add_argument("source", nargs="?", choices=sorted(sources))
     parser.add_argument("action", nargs="?", choices=["list", "files", "get"])
     parser.add_argument("url", nargs="?")
@@ -37,7 +37,7 @@ def run(root, argv):
         return
     source = sources[args.source]()
     try:
-        execute(root, args, source)
+        execute(folder, args, source)
     except OSError as error:  # URLError and HTTPError are OSErrors
         hint = " (rate limited, wait a bit and retry)" if getattr(error, "code", 0) == 429 else ""
         module_cli.die(f"{error}{hint}")
@@ -45,7 +45,7 @@ def run(root, argv):
         module_cli.die(str(error))
 
 
-def execute(root, args, source):
+def execute(folder, args, source):
     if args.action == "list":
         results = source.list(platform=args.platform, tag=args.tag, genre=args.genre, page=args.page)
         if args.json:
@@ -69,10 +69,10 @@ def execute(root, args, source):
     if len(chosen) != 1:
         module_cli.die(f"{len(chosen)} files match; narrow with --file N or --platform")
     file = chosen[0]
-    target = source.destination(folder(root), result, file)
+    target = source.destination(folder, result, file)
     module_cli.info(f"{file.name} -> {target}")
     if args.dry_run:
         return
-    source.fetch(folder(root), result, file, show, lambda text: module_cli.info(f"\n{text}"))
+    source.fetch(folder, result, file, show, lambda text: module_cli.info(f"\n{text}"))
     print()
     print(target)

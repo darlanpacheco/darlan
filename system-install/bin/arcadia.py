@@ -25,11 +25,11 @@ import module_system
 import module_trash
 import module_ui
 import module_viewer
-from sources import discover as source_names, folder as sources_folder
+from sources import discover as source_names
 from sources.module_browse import ROOT as SOURCES_TAB, Browser, is_virtual, source_of
 
 TAB_ORDER = ["roms", "musics", "animes", "movies"]
-IGNORED_FOLDERS = {"projects", "sources"}  # "sources" is the tab of the download sources
+IGNORED_FOLDERS = {"projects"}  # the -s and -r folders are left out too, wherever they are
 
 EMULATOR = Path("projects/darlan/builds/linux/frontend")
 CORES = Path("projects/darlan/builds/linux/cores")
@@ -458,7 +458,7 @@ def file_entry(root, tab, path):
     kind, core_name = rule
     folder = path.parent.relative_to(tab).as_posix()
     label = "" if folder == "." else folder
-    name, needs = path.stem, None
+    name, needs = path.name, None
     if kind == CORE:
         needs = root / CORES / f"{core_name}.so"
         command = ["mangohud", str(root / EMULATOR), "--core", str(needs), str(path)]
@@ -507,14 +507,19 @@ def load_entries(root, tab):
     return entries
 
 
-def load_tabs(root):
+def load_tabs(root, sources=None, romsets=None):
+    """The tabs of the library. sources: the folder of the sources tab (no tab without it). romsets: never a tab."""
+    skipped = {p for p in (sources, romsets) if p}
     order = {name: i for i, name in enumerate(TAB_ORDER)}
     tabs = {}
     for folder in module_files.children(root):
-        if folder.is_dir() and folder.name not in IGNORED_FOLDERS:
+        if folder.is_dir() and folder.name not in IGNORED_FOLDERS and folder.resolve() not in skipped:
             tabs[folder] = load_entries(root, folder)  # an empty folder is still a tab
     folders = sorted(tabs, key=lambda d: (order.get(d.name, len(order)), module_files.natural_key(d.name)))
-    return [*(Entry(d.name, d, True) for d in folders), Entry("sources", SOURCES_TAB, True, kind=SOURCE)], tabs
+    categories = [Entry(d.name, d, True) for d in folders]
+    if sources:
+        categories.append(Entry("sources", SOURCES_TAB, True, kind=SOURCE))
+    return categories, tabs
 
 
 def source_entry(node):
@@ -555,16 +560,16 @@ def key_action(key):
 
 
 class App:
-    def __init__(self, c, root):
+    def __init__(self, c, root, sources=None, romsets=None):
         self.c = c
         self.root = root
-        self.sources = sources_folder(root)
+        self.sources, self.romsets = sources, romsets
         self.lists = {}
         self.running_attr = module_ui.style("success")
         self.tabs = module_ui.ListView(horizontal=True)  # the categories
         self.list_top, self.list_rows = 4, 10  # first row and height of the list, set when drawing
         self.trees = {}  # folder -> (the flat list it came from, its rows)
-        self.source_names = list(source_names())  # the folders of the sources tab
+        self.source_names = list(source_names()) if sources else []  # the folders of the sources tab that can search
         self.stack = []
         self.cat = 0
         self.vim = module_modal.Modal(insert_keys=("/",))  # insert mode = the search field
@@ -579,9 +584,9 @@ class App:
         self.config = load_config()
         self.sounds = Sounds(self.config.get("sound", True))
         self.pads = module_input.Gamepads(self.config, save_config)
-        self.categories, self.cache = load_tabs(root)
-        self.browser = Browser(self.sources)
-        for name in self.browser.factories:  # a source that keeps an index on disk (local) builds it in the background now
+        self.categories, self.cache = load_tabs(root, sources, romsets)
+        self.browser = Browser(sources, root, romsets) if sources else None
+        for name in self.source_names:  # a source that keeps an index on disk (local) builds it in the background now
             warm = getattr(self.browser.source(name), "warm", None)
             if warm:
                 threading.Thread(target=warm, daemon=True).start()
@@ -628,15 +633,15 @@ class App:
 
     def load_virtual(self, path, quiet=False):
         """Fill the rows of a sources folder. False, with a message, if it fails."""
-        if len(path.parts) == 1:  # the tab: everything saved, each source a group like the folders of the other tabs
-            self.cache[path] = [e for name in sorted(self.source_names) for e in self.source_folder(name)]
+        if len(path.parts) == 1:  # the tab: its folder, read like any other tab (each source has its folder there)
+            for name in self.source_names:
+                (self.sources / name).mkdir(parents=True, exist_ok=True)
+            self.cache[path] = load_entries(self.root, self.sources)
             return True
         if len(path.parts) == 2:  # <source>: the real folder on disk
             self.cache[path] = self.source_folder(path.parts[1])
             return True
         try:
-            if self.browser is None:
-                self.browser = Browser(self.sources)
             nodes = self.browser.children(path)
         except Exception as error:
             if not quiet:
@@ -682,14 +687,14 @@ class App:
         path = path or self.cwd
         if path.name == ALL:
             return self.entries(path.parent)
-        if path == SOURCES_TAB:  # every source is a folder, also the ones with nothing saved yet
-            return [self.everything(path), *(Entry(name, path / name, True, kind=SOURCE)
-                                             for name in sorted(self.source_names))]
+        if path == SOURCES_TAB:  # the folder on disk, like any other tab
+            flat = self.entries(path)
+            return [self.everything(path), *self.tree(self.sources, flat)]
         if is_virtual(path):
             if len(path.parts) == 2:  # <source>: what was saved from it, a folder on disk
                 return self.tree(self.sources / path.parts[1], self.entries(path))
             return self.entries(path)  # search results and what is inside them
-        if self.sources in path.parents:  # deeper inside what a source saved
+        if self.sources in path.parents:  # deeper inside the sources folder
             name = path.relative_to(self.sources).parts[0]
             return self.tree(path, self.entries(SOURCES_TAB / name))
         if not self.categories:
@@ -715,8 +720,9 @@ class App:
         path = self.cwd
         if is_virtual(path):
             name = source_of(path)
-            return "" if name == ALL else name
-        return path.relative_to(self.sources).parts[0] if self.sources in path.parents else ""
+        else:
+            name = path.relative_to(self.sources).parts[0] if self.sources in path.parents else ""
+        return name if name in self.source_names else ""
 
     def crumb(self):
         """Where we are, in words: roms/nintendo-64."""
@@ -791,7 +797,7 @@ class App:
             command += [f"--{key.lower()}={value}" for key, value in overrides.items()]
 
         LOG_DIR.mkdir(parents=True, exist_ok=True)
-        log = LOG_DIR / f"{entry.label}-{entry.path.name}.log"
+        log = LOG_DIR / f"{entry.label.replace(os.sep, '-')}-{entry.path.name}.log"
         try:
             with open(log, "wb") as out:
                 proc = subprocess.Popen(
@@ -933,7 +939,7 @@ class App:
                 if entry.favorite and not is_sel:  # the star, in the accent color
                     c_.put(y, x + 3, "☆" if entry.kind == MISSING else "★", module_ui.style("accent"))
                 label_attr = module_ui.style(entry.color or "dim", bold=True)
-                c_.put(y, x + w_ - label_w - 2, f"{entry.label:>{label_w}}", label_attr)
+                c_.put(y, x + w_ - label_w - 2, f"{module_ui.clip(entry.label, label_w):>{label_w}}", label_attr)
 
             self.listview.draw(c, self.list_top, 1, self.list_rows, w - 2, items, paint)
 
@@ -1104,7 +1110,7 @@ class App:
             return
         self.cache.pop(SOURCES_TAB / self.source_name(), None)
         self.cache.pop(SOURCES_TAB, None)
-        self.categories, tabs = load_tabs(self.root)
+        self.categories, tabs = load_tabs(self.root, self.sources, self.romsets)
         self.cache.update(tabs)
         self.message = f"✓ moved to {target}"
         self.sounds.play("connect")
@@ -1186,13 +1192,14 @@ class App:
         if self.category == "sources":
             name = self.source_name()
             current = self.selected(self.visible())
-            if not name and current and current.kind == SOURCE:  # at the top: the selected source
+            if not name and current and current.is_dir and current.name in self.source_names:  # at the top: the selected source
                 name = current.name
+        if not self.sources:
+            self.fail("No search: quit (:q) and start arcadia with -s <sources folder>")
+            return
         if not name:
             self.fail("Pick a source first (sources tab, select its folder)")
             return
-        if self.browser is None:
-            self.browser = Browser(self.sources)
         if not self.browser.can_search(name):
             self.fail(f"{name} has no search")
             return
@@ -1305,7 +1312,7 @@ class App:
             self.sounds.play("back")
 
     def reload(self):
-        self.categories, self.cache = load_tabs(self.root)
+        self.categories, self.cache = load_tabs(self.root, self.sources, self.romsets)
         self.cat = min(self.cat, max(0, len(self.categories) - 1))
         self.stack = [p for p in self.stack
                       if p.name == ALL or p.is_dir() or (is_virtual(p) and len(p.parts) == 2)]
@@ -1600,18 +1607,26 @@ def compare(root, list_file):
 
 def main():
     parser = module_cli.Parser("ROM launcher for a library folder.", "input", "compare", "favorites", required=("input",))
+    parser.add("-s", "--sources-dir", metavar="DIR", help="folder of the sources tab: search, download and keep there")
+    parser.add("-r", "--romsets-dir", metavar="DIR", help="romsets the minerva source copies from (never a tab)")
     parser.add("--sources", nargs=argparse.REMAINDER, metavar="ARGS",
                help="downloads, must come last: [name list|files|get [url]] (no name lists the sources)")
     args = parser.parse()
     root = module_cli.path(args.input, "dir").resolve()
+    sources = Path(args.sources_dir).expanduser().resolve() if args.sources_dir else None  # created when missing
+    romsets = module_cli.path(args.romsets_dir, "dir").resolve() if args.romsets_dir else None
     if args.sources is not None:
+        if not sources:
+            module_cli.die("--sources needs -s DIR")
         from sources.module_commands import run
-        return run(root, args.sources)
+        return run(root, sources, romsets, args.sources)
     if args.compare:
         return compare(root, args.compare)
     if args.favorites:
         FAVORITES.update(load_favorites(args.favorites))
-    module_ui.run(lambda c: App(c, root).run(), pads=False)  # the App reads the controllers itself
+    if sources:
+        sources.mkdir(parents=True, exist_ok=True)
+    module_ui.run(lambda c: App(c, root, sources, romsets).run(), pads=False)  # the App reads the controllers itself
 
 
 if __name__ == "__main__":

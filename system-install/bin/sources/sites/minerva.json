@@ -3,7 +3,7 @@
   "description": "Minerva dump on disk (copied, not downloaded)",
 
   "local": {
-    "root": "romsets/Minerva_Myrient",
+    "romsets": "Minerva_Myrient",
     "cores": "projects/darlan/frontend/src/cores",
     "platforms": {
       "capcom-cps1": { "folder": "FinalBurn Neo/arcade", "as": ".cps1", "sets": true },

@@ -14,16 +14,12 @@ import module_cli
 LOG = module_cli.cache_dir("arcadia") / "sources.log"  # what the pipeline ran and what it printed when it failed
 
 
-def folder(library):
-    """Where the sources save: <library>/sources/<source>/<item>/<file>."""
-    return Path(library) / "sources"
-
 _SKIP = {"module_base", "module_net", "module_cli", "module_engine", "module_browse", "module_local", "module_pipeline", "module_commands"}
 
 
-def discover(library=None):
+def discover(library=None, romsets=None):
     """Returns {name: factory}; calling a factory builds the source. library: what a local source's relative
-    paths start from."""
+    paths start from. romsets: the folder a local source reads its dump from."""
     from .module_engine import JsonSource
     from .module_local import LocalSource
     found = {}
@@ -36,7 +32,7 @@ def discover(library=None):
     for file in sorted((Path(__file__).parent / "sites").glob("*.json")):
         spec = json.loads(file.read_text())
         if "local" in spec:
-            found[spec["name"]] = lambda spec=spec: LocalSource(spec, library)
+            found[spec["name"]] = lambda spec=spec: LocalSource(spec, library, romsets)
         else:
             found[spec["name"]] = lambda spec=spec: JsonSource(spec)
     return found
