@@ -414,7 +414,17 @@ def check_core(core, options):
         problems.append("%d libraries also exist elsewhere (dport clean -s): %s" % (len(shared), ", ".join(item[0] for item in shared[:10])))
     check_layout(dirs["core"], problems)
     check_hosts(dirs["core"], problems)
+    check_comments(dirs, problems)
     return problems
+
+
+def check_comments(dirs, problems):
+    folders = [path for path in dirs.values() if os.path.isdir(path)]
+    jobs = [(path, False, False, False) for path in collect(folders)]
+    with ThreadPoolExecutor(os.cpu_count() or 4) as pool:
+        commented = [path for path, status, _, _, _ in pool.map(process, jobs) if status == "changed"]
+    if commented:
+        problems.append("%d files with comments (dport strip -k), e.g. %s" % (len(commented), os.path.relpath(commented[0], ROOT)))
 
 
 def check_hosts(base, problems):
