@@ -1084,6 +1084,7 @@
                 "src/cores/microsoft-360/ui/vulkan/vulkan_descriptor_pool_chain.cc",
                 "src/cores/microsoft-360/ui/vulkan/vulkan_device.cc",
                 "src/cores/microsoft-360/ui/vulkan/vulkan_gpu_completion_timeline.cc",
+                "src/cores/microsoft-360/ui/vulkan/vulkan_external.cc",
                 "src/cores/microsoft-360/ui/vulkan/vulkan_immediate_drawer.cc",
                 "src/cores/microsoft-360/ui/vulkan/vulkan_instance.cc",
                 "src/cores/microsoft-360/ui/vulkan/vulkan_mem_alloc.cc",

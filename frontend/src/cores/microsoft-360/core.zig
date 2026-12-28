@@ -6,12 +6,14 @@ extern fn xenia_set_players(count: u32) void;
 extern fn xenia_get_audio(frames: *u32) ?[*]const i16;
 extern fn xenia_run_frame() bool;
 extern fn xenia_set_options(height: u32) void;
-extern fn xenia_get_pixels(width: *u32, height: *u32) ?[*]const u32;
+extern fn xenia_get_vulkan_needs(instance: ?*anyopaque, physical_device: ?*anyopaque, get_instance_proc_addr: ?*const anyopaque, needs: *Needs) void;
+extern fn xenia_set_vulkan(context: *const Context) void;
+extern fn xenia_get_vulkan_frame(frame: *VulkanFrame) void;
 extern fn xenia_unload() void;
 extern fn xenia_get_state(size: *usize) ?[*]const u8;
 extern fn xenia_set_state(data: [*]const u8, size: usize) bool;
 
-pub const VIDEO_MODE_SOFTWARE: u32 = 0;
+pub const VIDEO_MODE_VULKAN: u32 = 1;
 
 pub const Info = extern struct {
     name: [*:0]const u8,
@@ -33,6 +35,31 @@ pub const Video = extern struct {
     width: u32,
     height: u32,
     pitch: u32,
+};
+
+pub const Needs = extern struct {
+    extensions: ?[*]const [*:0]const u8,
+    extensions_count: u32,
+    features: ?*const anyopaque,
+};
+
+pub const Context = extern struct {
+    instance: ?*anyopaque,
+    physical_device: ?*anyopaque,
+    device: ?*anyopaque,
+    queue: ?*anyopaque,
+    queue_family: u32,
+    features: u32,
+    get_instance_proc_addr: ?*const anyopaque,
+    queue_secondary: ?*anyopaque,
+};
+
+pub const VulkanFrame = extern struct {
+    image: ?*anyopaque,
+    view: ?*anyopaque,
+    format: u32,
+    width: u32,
+    height: u32,
 };
 
 pub const Audio = extern struct {
@@ -59,7 +86,7 @@ export fn core_get_info(info: *Info) void {
     info.* = .{
         .name = "Xbox 360",
         .extension = "iso",
-        .video_mode = VIDEO_MODE_SOFTWARE,
+        .video_mode = VIDEO_MODE_VULKAN,
         .width = 1280,
         .height = 720,
         .aspect = 16.0 / 9.0,
@@ -100,13 +127,19 @@ export fn core_run_frame() void {
     _ = xenia_run_frame();
 }
 
+export fn core_get_vulkan_needs(instance: ?*anyopaque, physical_device: ?*anyopaque, get_instance_proc_addr: ?*const anyopaque, needs: *Needs) void {
+    xenia_get_vulkan_needs(instance, physical_device, get_instance_proc_addr, needs);
+}
+
+export fn core_set_vulkan(context: *const Context) void {
+    xenia_set_vulkan(context);
+}
+
+export fn core_get_vulkan_frame(frame: *VulkanFrame) void {
+    xenia_get_vulkan_frame(frame);
+}
+
 export fn core_get_video(target: *Video) void {
-    var width: u32 = 0;
-    var height: u32 = 0;
-    if (xenia_get_pixels(&width, &height)) |pixels| {
-        target.* = .{ .pixels = pixels, .width = width, .height = height, .pitch = width };
-        return;
-    }
     target.* = .{ .pixels = &empty_pixel, .width = 1, .height = 1, .pitch = 1 };
 }
 

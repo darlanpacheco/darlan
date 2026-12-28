@@ -8,6 +8,7 @@
  */
 
 #include "xenia/ui/vulkan/vulkan_presenter.h"
+#include "xenia/ui/vulkan/vulkan_external.h"
 
 #include <cstdint>
 
@@ -136,6 +137,8 @@ bool VulkanPresenter::PaintContext::Submission::Initialize() {
 }
 
 VulkanPresenter::~VulkanPresenter() {
+  ReleasePublishedImages();
+
   // Destroy the swapchain after its images are not used for drawing anymore.
   // This is a confusing part in Vulkan, as vkQueuePresentKHR doesn't signal a
   // fence clearly indicating when it's safe to destroy a swapchain, so we
@@ -969,6 +972,10 @@ bool VulkanPresenter::RefreshGuestOutputImpl(
         "VulkanPresenter: Failed to submit the guest output image refresh "
         "fence signal: {}",
         vk::to_string(vk::Result(submit_result)));
+  }
+  if (refresher_succeeded && GetExternal().device) {
+    PublishImage(vulkan_device_, image_instance.image->image(),
+                 frontbuffer_width, frontbuffer_height);
   }
   return refresher_succeeded;
 }

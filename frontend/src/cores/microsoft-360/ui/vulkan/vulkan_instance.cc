@@ -8,6 +8,7 @@
  */
 
 #include "xenia/ui/vulkan/vulkan_instance.h"
+#include "xenia/ui/vulkan/vulkan_external.h"
 
 #include <cstdlib>
 #include <sstream>
@@ -51,6 +52,10 @@ namespace vulkan {
 
 std::unique_ptr<VulkanInstance> VulkanInstance::Create(
     const bool with_surface, const int validation_level) {
+  if (GetExternal().instance) {
+    return Wrap();
+  }
+
   std::unique_ptr<VulkanInstance> vulkan_instance(new VulkanInstance());
 
   // Load the RenderDoc API if connected.
@@ -629,7 +634,9 @@ VulkanInstance::~VulkanInstance() {
           instance_, debug_utils_messenger_, nullptr);
     }
 
-    functions_.vkDestroyInstance(instance_, nullptr);
+    if (instance_ != GetExternal().instance) {
+      functions_.vkDestroyInstance(instance_, nullptr);
+    }
   }
 
 #if XE_PLATFORM_LINUX

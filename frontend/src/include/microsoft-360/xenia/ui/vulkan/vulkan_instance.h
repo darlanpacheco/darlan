@@ -31,6 +31,8 @@ class VulkanInstance {
   static std::unique_ptr<VulkanInstance> Create(bool with_surface,
                                                 int validation_level);
 
+  static std::unique_ptr<VulkanInstance> Wrap();
+
   VulkanInstance(const VulkanInstance&) = delete;
   VulkanInstance& operator=(const VulkanInstance&) = delete;
   VulkanInstance(VulkanInstance&&) = delete;

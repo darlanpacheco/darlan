@@ -740,6 +740,10 @@ extern "C" bool xenia_run_frame() {
   if (!state_in.empty() && test_frame >= kStateLoadCall) {
     LoadPendingState();
   }
+  const char* dump = getenv("XENIA_TEST_DUMP");
+  if (!dump || test_frame % 300 != 0) {
+    return true;
+  }
   xe::ui::Presenter* presenter = emulator->graphics_system()->presenter();
   xe::ui::RawImage image;
   if (!presenter || !presenter->CaptureGuestOutput(image)) {
@@ -756,30 +760,17 @@ extern "C" bool xenia_run_frame() {
           uint32_t(row[x * 4 + 2]);
     }
   }
-  if (const char* dump = getenv("XENIA_TEST_DUMP")) {
-    if (test_frame % 300 == 0) {
-      std::string name = std::string(dump) + std::to_string(test_frame) + ".ppm";
-      FILE* file = fopen(name.c_str(), "wb");
-      if (file) {
-        fprintf(file, "P6\n%u %u\n255\n", pixel_width, pixel_height);
-        for (uint32_t value : pixels) {
-          uint8_t rgb[3] = {uint8_t(value >> 16), uint8_t(value >> 8), uint8_t(value)};
-          fwrite(rgb, 1, 3, file);
-        }
-        fclose(file);
-      }
+  std::string name = std::string(dump) + std::to_string(test_frame) + ".ppm";
+  FILE* file = fopen(name.c_str(), "wb");
+  if (file) {
+    fprintf(file, "P6\n%u %u\n255\n", pixel_width, pixel_height);
+    for (uint32_t value : pixels) {
+      uint8_t rgb[3] = {uint8_t(value >> 16), uint8_t(value >> 8), uint8_t(value)};
+      fwrite(rgb, 1, 3, file);
     }
+    fclose(file);
   }
   return true;
-}
-
-extern "C" const uint32_t* xenia_get_pixels(uint32_t* width, uint32_t* height) {
-  if (pixels.empty()) {
-    return nullptr;
-  }
-  *width = pixel_width;
-  *height = pixel_height;
-  return pixels.data();
 }
 
 extern "C" const uint8_t* xenia_get_save(size_t* size, bool* changed) {

@@ -8,6 +8,7 @@
  */
 
 #include "xenia/ui/vulkan/vulkan_device.h"
+#include "xenia/ui/vulkan/vulkan_external.h"
 
 #include "xenia/base/assert.h"
 #include "xenia/base/logging.h"
@@ -34,6 +35,7 @@ struct VulkanFeatures {
     supported_features_2.pNext = &supported;
     enabled.pNext = const_cast<void*>(device_create_info.pNext);
     device_create_info.pNext = &enabled;
+    AddNeedsStructure(&enabled, sizeof(Structure));
   }
 };
 
@@ -644,7 +646,8 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
                  device->queue_families_[device->queue_family_sparse_binding_]
                      .queues.size()));
   }
-  device->queue_family_transfer_ = first_queue_family_transfer;
+  device->queue_family_transfer_ =
+      GetExternal().instance ? UINT32_MAX : first_queue_family_transfer;
   if (device->queue_family_transfer_ != UINT32_MAX) {
     device->queue_families_[device->queue_family_transfer_].queues.resize(
         std::max(size_t(1),
@@ -1037,8 +1040,18 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
 
   // Create the device.
 
-  const VkResult device_create_result = ifn.vkCreateDevice(
-      physical_device, &device_create_info, nullptr, &device->device_);
+  const External& external = GetExternal();
+  if (external.needs_only) {
+    KeepNeeds(device_create_info);
+    return nullptr;
+  }
+  VkResult device_create_result = VK_SUCCESS;
+  if (external.device) {
+    device->device_ = external.device;
+  } else {
+    device_create_result = ifn.vkCreateDevice(
+        physical_device, &device_create_info, nullptr, &device->device_);
+  }
   if (device_create_result != VK_SUCCESS) {
     XELOGE(
         "Failed to create a Vulkan logical device from the physical device "
@@ -1151,9 +1164,11 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
     QueueFamily& queue_family = device->queue_families_[queue_family_index];
     for (size_t queue_index = 0; queue_index < queue_family.queues.size();
          ++queue_index) {
-      VkQueue queue;
-      dfn.vkGetDeviceQueue(device->device_, uint32_t(queue_family_index),
-                           uint32_t(queue_index), &queue);
+      VkQueue queue = external.queue;
+      if (!external.device) {
+        dfn.vkGetDeviceQueue(device->device_, uint32_t(queue_family_index),
+                             uint32_t(queue_index), &queue);
+      }
       queue_family.queues[queue_index] = std::make_unique<Queue>(queue);
     }
   }
@@ -1208,7 +1223,7 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
 }
 
 VulkanDevice::~VulkanDevice() {
-  if (device_) {
+  if (device_ && device_ != GetExternal().device) {
     vulkan_instance_->functions().vkDestroyDevice(device_, nullptr);
   }
 }

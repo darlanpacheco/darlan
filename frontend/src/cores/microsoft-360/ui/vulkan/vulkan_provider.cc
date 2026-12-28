@@ -8,6 +8,7 @@
  */
 
 #include "xenia/ui/vulkan/vulkan_provider.h"
+#include "xenia/ui/vulkan/vulkan_external.h"
 
 #include <vector>
 
@@ -47,6 +48,10 @@ std::unique_ptr<VulkanProvider> VulkanProvider::Create(
 
   std::vector<VkPhysicalDevice> physical_devices;
   provider->vulkan_instance_->EnumeratePhysicalDevices(physical_devices);
+
+  if (GetExternal().physical_device) {
+    physical_devices.assign(1, GetExternal().physical_device);
+  }
 
   if (physical_devices.empty()) {
     XELOGW("No Vulkan physical devices available");
