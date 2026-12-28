@@ -1,41 +1,56 @@
-## Goal
-
-**Every core is at least as compatible and as fast as its original. Everything else is cut.**
-
-- **A feature goes:** something the player sees, chooses or turns on (menus, options, cheats, filters, netplay).
-- **An optimization stays:** what only makes the same game run faster (idle loop skipping, a renderer on another thread,
-  a recompiler), even when the original calls it an option or a hack. It is built in, always on, with no setting.
-
 The repository holds `frontend/`, `system-install/`, `terminal/` and `docs/`. Paths in the documents of the frontend are relative to `frontend/`, and its commands run from there. `dport` (porting tools) and `dgame` (game files) are in `system-install/bin`, on the `PATH`; `tmp/` (clones of the upstream sources, not in git) is at the repository root.
 A Zig frontend that runs cores. The frontend owns the platform, the files, the input and every image effect; each core
 only emulates its machine or reads its kind of file. The frontend reads no file format itself: comics, images and
 video are cores too.
 
-## Code
-- Shaders are GLSL.
-- **Linux only.** The frontend and every core run on Linux and nothing else: Android, Windows, macOS and FreeBSD files
-  and code are deleted from the cores. The hosts are x86_64, arm64 and riscv64 (every other architecture is deleted), so the architecture
-  backends stay (see "Host CPU").
-- **The same rules for every core**, whatever its language (Zig, C or C++). C and C++ sources are compiled with
-  `zig cc` and `zig c++`.
+## Rules
+Every rule of a core is in this section and nowhere else; the other sections and documents say how to meet them.
+
+### What every core delivers
+The list a core is checked against; each core document says which lines it does not meet yet.
+1. **At least as compatible and as fast as its original.** What only makes the same game run faster (idle loop skipping,
+   a renderer on another thread, a recompiler) stays, built in and always on, even when the original calls it an option.
+2. **Video:** the raw picture. A 3D core renders with the frontend's Vulkan device, with no CPU readback.
+3. **No filter of any kind, pixel perfect:** everything is sampled with nearest and nothing is smoothed, even when the game
+   asks for it (anti-aliasing and anisotropic filtering are examples). Only the frontend may filter the picture.
+4. **A 3D core renders at exactly the height the frontend asks for,** any height from 120 to 4320.
+5. **Audio** goes to the frontend; the core never plays it.
+6. **Input and keybinds** come from the frontend, which has up to 16 players; a core takes as many as its console does.
+7. **Saves and states** are read and written by the frontend, which chooses their paths; the core only receives and
+   returns bytes. The content, the system files and the options also come from the frontend: the core opens no file of
+   the user, window or device.
+8. **Auto save state and auto load state** return to the same place.
+9. **Nothing beyond emulating the machine.** Interface, options, per-game patches, cheats, network or logs are examples
+   of what goes, not the whole list. A per-game table is allowed only for what the game file cannot say about itself
+   (the save type, the hardware on the cartridge), never for timing, speed or compatibility. Where the original had a
+   choice, the core keeps the most compatible behavior hardcoded, and among equally compatible ones the fastest.
+10. **No BIOS file** when an HLE replacement exists.
+11. **One kind of game file** per core.
+12. **Every feature of the original is listed and decided** ("Review of a core before it is complete").
+13. **It is finished only after it runs through Arcadia.**
+14. **One document and one license** per core. The document changes in the same change as the code.
+15. **The fewest libraries possible.** Before a core is finished: what no file uses is deleted, copies and versions of the
+    same library become one shared by the cores, and different libraries that do the same job become one
+    ("Third-party libraries").
+16. **It passes `dport check -k <core>`.**
+
+### Code
+What `dport check` enforces:
+- A core folder holds only code (`.c`, `.cpp`, `.zig` and their list files) and a `shaders/` folder with GLSL; headers
+  live in `src/include`, third-party sources in `src/libs`.
+- Code that depends on the host CPU is in `cpu/<arch>/`, code that depends on the host system in `platforms/<system>/`
+  (`platforms/linux`, `platforms/windows`). Only Linux on x86_64 is built today.
+- No comments, in any file we write.
+- A core with C or C++ has only `core.zig` and `sources.zon` as files in its root, and a depth of 3 is the aim.
+
+What it does not check:
 - Rules of the Zig language, for the code written in Zig: `comptime`, `inline` and `inline for` are allowed where they make
   the code faster (measured, see "Finishing a core"); no `anytype` or reflection, no compound
   assignment (`x = x + 1`, never `x += 1`), no `catch` and no `orelse` (use `if (value) |unwrapped| ... else ...`),
   no `while` (use a `for` with a fixed limit), no `std.log` and no `std.debug.panic` (use `@panic("<what> error")`).
-- **Layout of a core folder** (checked by `dport check -k <core>`). It is for the large emulators that stay in another language
-  (the cores with a `sources.zon`): the root holds only the files `core.zig` and `sources.zon`; everything else is a folder. A core
-  ported to Zig may keep its `.zig` files in the root. For the large ones, The folders of the root are `cpu/` (host CPU code,
-  see "Host CPU"), `platforms/` (the files that are specific to Linux: the only operating system we port to) and
-  `shaders/` (required when the core has shader files, and every shader file lives in it; a core with no shaders has none).
-  Keep the folders shallow: a depth of 3 counting the core folder (`core/x/x`) is the aim, not a reason to
-  hold back a port.
-- **A core folder holds only `.c`, `.cpp` and `.zig` files**, and a `shaders/` folder with its GLSL (the `.comp`,
-  `.vert`, `.frag` files and the `.h` files they include, which `glslc` needs next to them). A definition a shader needs is
-  written in the shader or in one of its `.h` files: the build passes no flags per file. Every other file is deleted or moved out: headers (`.h`, `.hpp`, `.inc`) of a core live in
-  `src/include/<core>/`, third-party headers in `src/include/<lib>/`, third-party sources in `src/libs/<lib>/`, and
-  what the running core reads at run time (like PCSX2's font and `GameIndex.yaml`) is built into the core's code.
-  Translations, user interface code and resources, icons, images, documentation, project files of other tools and
-  files of other operating systems are deleted.
+
+## Building
+C and C++ sources are compiled with `zig cc` and `zig c++`.
 - **The build script knows no core.** `builders/frontend/build.zig` finds the cores by itself: every folder of
   `src/cores` with a `core.zig` is built. A core with a `vk.zig` gets the `vulkan` module. Every `.vert`, `.frag` and
   `.comp` file of a `shaders/` folder is compiled with `glslc` and embedded in the `shaders` module of that core under
@@ -46,9 +61,6 @@ video are cores too.
   `.files` (paths from the project root) and `.libs` lists the system libraries (`"curl"`, or an absolute path to a
   `.so`); libc and libc++ are linked. A core with a `link.txt` (`-lname` or the path of an archive per line) links
   prebuilt libraries instead. The build graph is cached: after changing a `sources.zon`, change the build script once.
-- **No comments at all**, in any file we write: Zig, GLSL, build scripts, Python tools (`dport strip` removes them, see "Finishing a core"). When code is ported from another project,
-  every comment of the original is removed, including file headers. Licenses and notices live in `src/licenses`
-  and the origin of each core lives in its document in `docs`.
 
 ## Layers
 1. **platform** What the operating system gives: window, gpu, audio, input, files, libraries. One implementation per
@@ -63,7 +75,7 @@ The frontend reads everything and the core only receives. The core never opens a
 frontend -> core    content (the game, already read from disk)
 frontend -> core    saves (already read from disk)
 frontend -> core    input (keyboard and gamepads, already mapped)
-frontend -> core    options (resolution height and anisotropic filtering, read from options.ini)
+frontend -> core    options (resolution height, read from options.ini)
 core -> frontend    pixels (one frame at the machine's native resolution)
 core -> frontend    audio (samples at the machine's rate)
 core -> frontend    saves (the frontend writes them to disk)
@@ -80,29 +92,6 @@ core -> frontend    saves (the frontend writes them to disk)
   Vulkan layer and an overlay drawing on the frontend's queue.
 
 ## Cores
-A core does the basic and nothing else (see "Goal"): it emulates its machine as compatibly and as fast as the original.
-Everything else is cut.
-- **One kind of file per core.** A core reads the extensions of one kind of file (`.png`, `.jpg` and `.jpeg` for
-  an image core; a machine has just one) and the frontend refuses any other file before loading the core.
-- **Only the frontend's options.** Every option the original emulator has (BIOS choice, frame skip, color
-  correction, audio buffers, renderer settings...) is removed. Where the original had a choice, the core keeps the single
-  most compatible behavior hardcoded, and among equally compatible ones the fastest. Optimizations stay (see "Goal").
-- **No patches for specific games.** A core behaves the same for every game. A per-game table is allowed only for what
-  the file cannot say about itself (the save type, the hardware on the cartridge). It never holds timing, speed,
-  compatibility flags or any other change of behavior for one game.
-- **No user interface.** A core shows no window, menu, dialog, overlay or settings screen. The code of the original
-  emulator's own interface (Qt, ImGui menus, Android) is deleted. The frontend reads its configuration and passes
-  it to the core through the Core API. What a core still needs from the original's drawing code is listed in its
-  document.
-- **No extras.** No cheats, no save states yet (planned, see "Todo"), no rewind, no link cable or network, no debugger, no scripting, no
-  screenshots, no logging, no configuration files.
-- **No BIOS files.** If the machine needs a BIOS and an HLE replacement exists, the core uses the HLE replacement. If
-  no HLE replacement exists, the core names the file with `core_get_system` and the frontend reads it.
-- **One document per core.** `docs/<EMULATOR>.md` (named after the emulator it is based on, like `MGBA.md`)
-  lists the exact source it was ported from (repository, branch, commit, date, version), what the core kept, what
-  was cut and every decision taken while porting. It changes in the same change as
-  the code.
-
 ```
 core                        machine              file    based on    license    document
 nintendo-gba                Game Boy Advance     .gba    mGBA        MPL-2.0    MGBA.md
@@ -165,21 +154,18 @@ src/cores/<machine>/
 ## Host platform
 **The frontend executable is PIE** (`exe.pie = true` in `builders/frontend/build.zig`). A core that maps a fixed guest address space with `MAP_FIXED` (the PS4 core maps 0x400000 to 0x54FFFFFFFFFF) would overwrite a non-PIE executable linked at 0x1000000 and its heap. A guest thread must also not end with `pthread_exit`: it unwinds with the system `libgcc_s` while a C++ core carries the libunwind of `zig c++`, and the two mix; leave with `_longjmp` to a saved point.
 
-The host **operating system** is kept apart from the rest of the code the same way the host CPU is. Rule (no core follows it yet; `dport check` checks the folder name `platforms/`):
+The host **operating system** is kept apart from the rest of the code the same way the host CPU is. No core follows it yet:
 
 ```
 src/cores/<machine>/
   platforms/linux/     everything specific to Linux hosts
-  platforms/freebsd/   (example of a host that could be added later)
+  platforms/windows/   everything specific to Windows hosts
 ```
 
 - **A core with C or C++ code has a `platforms/` folder** (a Zig core does not need one), with one subfolder per host operating system. It holds the code that
   calls the operating system and is not the same on every one: virtual memory (`mmap`, `mprotect`, guard pages, reserving the guest
   address space), threads, priorities and affinity, thread-local storage and signals, timers and the high resolution clock, shared
   memory and file mappings, dynamic library loading, the `ioctl` of a device, anything behind `#ifdef __linux__`, `_WIN32` or `__APPLE__`.
-- Only `platforms/linux` exists today, because **the project is Linux only** (see "Code"): do not create the folder of a system that
-  nobody builds, and delete the files of Windows, macOS, Android and FreeBSD that an upstream brings. A system is added by creating
-  its folder, never by adding an `#ifdef` to shared code.
 - Every platform folder exposes the same API, and the rest of the core only talks to that API, never to a platform folder. A
   `#if defined(_WIN32)` or `__linux__` in a shared file moves to the platform folder.
 - `cpu/` and `platforms/` do not mix: `cpu/<arch>` is about the instruction set (the same on every system) and `platforms/<os>` is about
@@ -210,7 +196,7 @@ core_previous()                       optional: Ctrl+J, the same for the previou
 core_take_edge()                      optional, once per frame: returns 1 if the player asked for the next content when there is none
                                       in the core, -1 for the previous, else 0 (and clears it). The frontend then opens the next or
                                       the previous run. This lets a core change run with its own buttons
-core_set_options(options)             resolution height (0: the console's) and anisotropic level, before core_load
+core_set_options(options)             resolution height (0: the console's), before core_load
                                       (2D cores ignore them)
 core_set_input(port, buttons)         the buttons pressed on one port, as a bit mask
 core_set_players(count)               optional, before core_load and when it changes: the number of ports in use (the
@@ -348,8 +334,8 @@ format is implemented, cores with only a `CART` section receive and return it as
   `video_decode_queue`, `video_decode_h264` and `video_decode_h265`, and creates one queue in a decode family (a family other than the
   graphics one). A core that decodes video (`file-mp4`, `file-mkv`) reads `video_queue` and `video_queue_family` from the context; the decoded
   images are used by two families, so the core creates them with `VK_SHARING_MODE_CONCURRENT`.
-- Cores have no options of their own. 3D cores receive the resolution scale and the anisotropic filtering level from
-  the frontend and render with them. 2D cores ignore both.
+- Cores have no options of their own. 3D cores receive the resolution height from
+  the frontend and render with it. 2D cores ignore it.
 - A core never implements anti-aliasing, upscaling, sharpening, scaling filters, color adjustment, CRT or TV filters or
   frame generation: its `shaders/` folder holds only the passes that emulation needs (draw, format conversion, texture
   decoding, blending, interlace and merge). Every picture effect is in the frontend (`src/frontend/shaders`). The FSR
@@ -380,7 +366,7 @@ frontend --core <core.so> <content> [options]
 -f=on|off              short form of --fullscreen
 --<option>=<value>     any option of the next section, named in lower case: --upscaling=on,
                        --upscaling-sharpening=75%, --antialiasing=on, --resolution-scaled=on,
-                       --anisotropic=16x, --stretch=on, --fullscreen=on
+                       --stretch=on, --fullscreen=on
 --options              print every option and exit (format below); no window
 --set KEY=VALUE        validate one option, write it to options.ini and exit; no window
 ```
@@ -413,7 +399,6 @@ UPSCALING-SHARPENING = 100%
 ANTIALIASING = OFF
 RESOLUTION-SCALED = OFF
 RESOLUTION = 1080
-ANISOTROPIC = 16x
 STRETCH = OFF
 FULLSCREEN = OFF
 VSYNC = ON
@@ -429,7 +414,6 @@ ANTIALIASING       OFF, ON                   default OFF, ON is FXAA (the only m
 RESOLUTION-SCALED  OFF, ON                   default OFF, ON renders 3D cores at the height of RESOLUTION
 RESOLUTION         any height from 120 to 4320, default 1080, the height a 3D core renders at when RESOLUTION-SCALED = ON.
                    It has no list in the frontend; Arcadia has its own (480, 720, 1080) and keeps a height typed by hand
-ANISOTROPIC        OFF, 2x, 4x, 8x, 16x      default OFF, sent to 3D cores
 STRETCH            OFF, ON                   default OFF, ON fills the whole window ignoring the aspect ratio
 FULLSCREEN         OFF, ON                   default OFF, ON opens on the primary monitor at its video mode
 VSYNC              OFF, ON                   default ON, the swapchain waits for the display (FIFO); OFF presents at once
@@ -457,7 +441,7 @@ feature, who handles it (core or frontend), decision (remove, keep, decide), and
 - **Keep** the hardware controllers of the emulated machine that the game or BIOS talks to (the USB controller of the
   PS2, even with no device), because removing them changes how the machine behaves.
 - **Decide with the user** what changes the behavior of games: per-game patches, hacks and compatibility tables
-  (see the rules on patches), alternative renderers, and anything not clear.
+  (rule 9 of "Rules"), alternative renderers, and anything not clear.
 - **A `decide` line is settled by compatibility and performance** (owner, 2026-12-24): what changes which games run, how
   correctly or how fast is kept and ported; anything that is only a feature is removed. Only documented items are implemented.
 - After each removal the core is built and a game is run. The review is done when no feature of the original program
@@ -475,31 +459,16 @@ holds the numbers and the state of each step.
 document records the repository, the full commit and the date. A new core folder needs `core.zig` and a blank line in
 `builders/frontend/build.zig`.
 
-**2. Cuts.** Decided before measuring, and applied by deleting the code, not by turning it off. The emulator keeps only
-what the machine needs to run a game:
-- **Input.** The frontend maps keyboard and gamepad; the core only receives the button mask (`core_set_input`, the right
-  stick with `core_set_stick_right`, `core_get_keybinds`). Input drivers, SDL, hotkeys and controller settings are cut.
-- **Audio.** The core never plays sound: a sink that the emulator's mixer writes to and `core_get_audio` reads (stereo signed
-  16-bit at a fixed rate). Every audio backend (cubeb, SDL, OpenAL, ALSA) is cut.
-- **Video.** The core renders the raw picture and the frontend shows it. A 3D core renders with the frontend's Vulkan device
-  (`core_set_vulkan`, `core_get_vulkan_frame`); a hidden window only while the original needs a surface. CPU readback
-  (`core_get_video`) is allowed to get the first frame, and is replaced before the core is complete. Windows, swapchains,
-  overlays, FSR, FXAA, scaling filters, color adjustment and frame generation are cut.
-- **Options.** Stretch, full screen, anti-aliasing, upscaling, sharpening, vsync, frame limit, resolution scale and
-  anisotropic filtering come from the frontend (`Options`). The core receives only resolution scale and anisotropic level.
-  Every setting of the original stays in memory with one fixed, most compatible value; its screens and files are cut.
-- **Everything else the frontend or the user does**: user interface, game list, saves handling, save states, recording,
-  screenshots, achievements, updaters, networking to other services, language, logging, debuggers. The review table
-  ("Review of a core before it is complete") lists each feature and who handles it.
-- **Content comes from memory.** The game is the bytes the frontend maps; the core never receives a path. Keys, firmware and
-  BIOS are system files the frontend reads (`core_get_system`); HLE replaces them when it exists.
+**2. Cuts.** Decided before measuring, and applied by deleting the code, not by turning it off: everything the "Rules" leave
+out. Input drivers, audio backends, windows, swapchains, overlays, scaling filters, settings screens and files go; every
+setting of the original stays in memory with one fixed, most compatible value.
 
 **3. Size.** Before porting, count the lines that are left after the cuts: configure the upstream with CMake (Ninja, clang,
 `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`), list the headers of every source with `clang -M -MG`, add the lines of the sources and
 headers of each folder and subtract the cuts. The count goes in the core's document, by folder.
-- **30,000 lines or fewer:** the core is ported by hand to Zig, with the rules of "Code" (small cores: GBA, SNES, N64, arcade).
+- **30,000 lines or fewer:** the core is ported by hand to Zig, with the rules of "Rules" (small cores: GBA, SNES, N64, arcade).
 - **More than 30,000 lines:** the code is **not rewritten**. It stays C or C++ and is compiled by `zig cc` and `zig c++` (Eden,
-  PCSX2, Xenia), with no size limit. The core folder is cleaned to the rules of "Code": only `.c`, `.cpp` and `.zig` files,
+  PCSX2, Xenia), with no size limit. The core folder is cleaned to the rules of "Rules": only `.c`, `.cpp` and `.zig` files,
   a `shaders/` folder (created even if empty, for the GLSL the core needs), headers in `src/include`, third-party code in
   `src/include` and `src/libs`; CMake files, project files, documentation, translations, resources and tests are deleted. What
   we write is the glue (`<name>_core/glue.cpp`, 200 to 900 lines in the cores so far), `core.zig` and the cuts.
@@ -524,23 +493,25 @@ before the size count, because it removes code and dependencies.
    cache in `~/.config/frontend/cache/<core>`. Check: the picture, the sound and the buttons work in the frontend.
 4. **Cuts.** Fill the review table, ask about every "decide", delete area by area; after each deletion build and run a game.
 5. **Layout.** Headers to `src/include/<core>`, third-party code to `src/libs/<core>` and `src/include/<core>/<lib>`, the depth
-   rules of "Third-party libraries", host-CPU code to `cpu/x86_64` (other architectures deleted), no CMake, no non-Linux code, no comments.
+   rules of "Third-party libraries", host-CPU code to `cpu/x86_64` (other architectures deleted), no CMake, system code to `platforms/`, no comments.
 6. **Speed.** Measure with `FRONTEND_PROFILE=1` first, then fix (the frontend's Vulkan device instead of readback, no copies per
    frame). Performance vs precision: performance wins, unless the picture, the sound or the game logic visibly breaks.
 7. **Internal resolution (every core of a 3D machine).** `core_set_options` gives `resolution_height`: 0 means the console's
-   own, any other number is the height to draw at, not one of a list. No anti-aliasing and no filtering on the way. If the
-   renderer takes any factor, render at exactly that height (`sony-ps2`, `nintendo-switch`). If it only takes whole factors,
-   render at the smallest one that reaches the height (`nintendo-64`, `microsoft-360`); the frontend keeps one pixel of each
-   point. A core that hands over a CPU picture also exports `core_renders_3d`, or the frontend leaves its picture as it is.
+   own, any other number is the height to draw at, not one of a list. No anti-aliasing and no filtering on the way. The core
+   renders at exactly that height (owner, 2026-12-28): a renderer that only takes whole factors is changed to take any.
+   A core that hands over a CPU picture also exports `core_renders_3d`, or the frontend leaves its picture as it is.
    2D cores ignore the option. Check: the size of the picture at 480, 720, 1080 and one odd height (900), and the picture
-   looked at; what the core cannot do goes in its document.
+   looked at.
+   TODO: `microsoft-360`, `nintendo-64`, `sony-ps1` and `sony-ps4` draw at a whole multiple, and `nintendo-switch` draws
+   the game at its own size and only scales the final picture. Not done: each renderer has to be changed. To close: one
+   core at a time, checking `sony-ps2` too.
 8. **Save states.** The core imports `state` (`src/libs/state`), gives each module a `serialize` that lists its
    variables and declares the walk (`Snapshot.declare`). ROMs and computed tables are left out; a data pointer is
    refused by the compiler and is stored as a place in a known memory (`Stream.pointer`) or rebuilt after loading. Check:
    save in one process, load in another and compare picture and sound of the next frames, bit for bit, on every game.
 
 **5. Faithfulness.** Port the upstream's real design and keep game compatibility at 100%: no invented simplifications, no
-per-game patches (see "Cores"), no tests against another emulator while porting. Every deviation is listed in the core's
+per-game patches (see "Rules"), no tests against another emulator while porting. Every deviation is listed in the core's
 document. A feature that the frontend does is cut; a feature that the machine needs stays even if it looks unused.
 
 **6. Document.** `docs/<EMULATOR>.md`, changed in the same change as the code: source, size by folder, layout, build, state
@@ -574,7 +545,7 @@ measurement against the original (step 3).**
 
 **0. First import of a C or C++ core (once):** `dport import -u <clone> -b <cmake build> -k <core> ...` builds `src/cores/<core>`, `src/include/<core>` and `src/libs/<core>` and the `sources.zon` from `compile_commands.json` (flags `-s`, `-t`, `-x`, `-d`, `-a`, `-l`, see `--help`). It copies the upstream over every file, so it never runs again after the first edit (`--force` is the only way). The builder tracks `sources.zon` (`dependOnFileContents` in `addSources`), so editing it reconfigures.
 
-**0b. Numbers of a port (any time):** `dport check -k <core>` or `-p <folder>` (an upstream clone, a library). For each of the core's three folders it prints files, folders, different extensions, maximum depth, the count and lines of C/C++, headers, Zig and shaders, the commonest extensions and the deepest folders; for a core it adds the 30,000 line rule and lists what breaks the rules of "Code" (the layout of the core folder with its depth of 3, files that are not code, headers inside the core folder, include depth above 2, a folder with a single folder, libraries that exist elsewhere). It exits 1 while there is something to fix. It replaces `file_types.py` (`-p <folder> -a` prints every extension).
+**0b. Numbers of a port (any time):** `dport check -k <core>` or `-p <folder>` (an upstream clone, a library). For each of the core's three folders it prints files, folders, different extensions, maximum depth, the count and lines of C/C++, headers, Zig and shaders, the commonest extensions and the deepest folders; for a core it adds the 30,000 line rule and lists what breaks the rules of "Rules" (the layout of the core folder with its depth of 3, files that are not code, headers inside the core folder, include depth above 2, a folder with a single folder, libraries that exist elsewhere). It exits 1 while there is something to fix. It replaces `file_types.py` (`-p <folder> -a` prints every extension).
 
 **1. Cleanup of files and libraries:** `dport clean -k <core>`
 - `-l` lists the files that are not code: in the core folder anything that is not `.c`, `.cc`, `.cpp`, `.zig`, `.zon`,
@@ -691,13 +662,13 @@ Run the grep when you finish a core and when you start a session.
 - TODO: unused libraries. Done for `sony-ps2`, `sony-ps4` and `nintendo-switch` (2026-12-22). Still to check: `microsoft-360`
   and the frontend's own libraries (`glfw`, `miniaudio`, `plutovg`, `plutosvg`, `vulkan`, `libretro`) with `dport clean -u`;
   the Zig cores have no `sources.zon`, so their `src/libs` use is checked by hand.
-- TODO: bring back the optimizations cut before the rule of "Goal" (owner, 2026-12-25): idle loop skipping (CPS3 and GBA done on 2026-12-26, `FBNEO.md`, `MGBA.md`) and the threaded renderer (`MEDNAFEN_SUPAFAUST.md`), and review the cut lists of the other cores for more. Not done: only the rule was changed. To close: port one at a time and measure each against the original; per game tables (`cps3_speedup_*`) stay forbidden until the owner decides.
+- TODO: bring back the optimizations cut before the first rule of "Rules" (owner, 2026-12-25): idle loop skipping (CPS3 and GBA done on 2026-12-26, `FBNEO.md`, `MGBA.md`) and the threaded renderer (`MEDNAFEN_SUPAFAUST.md`), and review the cut lists of the other cores for more. Not done: only the rule was changed. To close: port one at a time and measure each against the original; per game tables (`cps3_speedup_*`) stay forbidden until the owner decides.
 - TODO: `dport check` still fails a core deeper than 3 folders and the `Code` rules call that an aim. Not done: only the documents were changed. To close: make the depth a warning in `dport.py`, and check `docs/CODE.md` and the core documents for the old `comptime` and empty `cpu/` folder rules.
 - TODO: `RESOLUTION` above the size the game draws at in `sony-ps4` is experimental (up to 4x, `SHADPS4.md`; every other 3D core has any height). Not done: images of other sizes and shaders that address pixels are not scaled. To close: scale them.
-- TODO: every core at least as fast as its original ("Goal"). Not done: some are slower; each core document has the numbers and its own TODO. To close: the N64 frame time first, then the others.
+- TODO: every core at least as fast as its original ("Rules"). Not done: some are slower; each core document has the numbers and its own TODO. To close: the N64 frame time first, then the others.
 - TODO: save states in `nintendo-switch` and `sony-ps4` (`nintendo-switch-2` has no core yet). Not
   done: the state of these machines is mostly host objects. To close: see "Save state" in `XENIA.md`, `EDEN.md` and
   `SHADPS4.md`.
-- TODO: antialiasing and texture filters in the emulator cores (owner, 2026-12-26): some may still smooth the picture or filter textures on their own. Not done: not surveyed yet. To close: go core by core, find every antialiasing, smoothing and texture filter the core adds by itself (not what the console's game asks of its hardware) and remove it, then look at each core in game.
+- TODO: antialiasing and texture filters in the emulator cores (owner, 2026-12-28): every sampler nearest, no anti-aliasing, no anisotropic filtering, also where the game asks for them ("What every core delivers"). `nintendo-switch` forces nearest already (`EDEN.md`). Not done: the other cores were not surveyed. To close: go core by core, force it and look at each core in game.
 - TODO: decide whether the draw rate is decoupled from the core's rate (a core at 60 on a 75 Hz display shows the same picture in 15 of every 75 draws) and whether the core run is paced by the display when VSYNC = ON. Not done because it needs a measurement on a second display; `FRONTEND_PROFILE=1` prints the numbers.
 - TODO: apply the platform rule to the cores that exist. Today the code that talks to the operating system is mixed in the shared folders of the Switch, PS2, 360 and PS4 cores (and no arm64 or riscv64 code is written). Not done now because only the rule was asked for. To close: list the OS calls of each core (`grep -rn "mmap\|pthread\|__linux__\|_WIN32\|sigaction\|futex"`), move them into `platforms/linux`, and update the "Layout" of each core document. The PS4 core has the most: the memory manager, the signal handlers and the guest threads.
