@@ -2130,6 +2130,16 @@ void VulkanCommandProcessor::IssueSwap(uint32_t frontbuffer_ptr,
 
   auto aspect = graphics_system_->GetScaledAspectRatio();
 
+  FrontBuffer& front_buffer = front_buffers_[frontbuffer_ptr];
+  const bool outdated = front_buffer.drawn && !front_buffer.drawn_since_swap &&
+                        frontbuffer_ptr != shown_front_buffer_;
+  front_buffer.drawn_since_swap = false;
+  if (outdated) {
+    EndSubmission(true);
+    return;
+  }
+  shown_front_buffer_ = frontbuffer_ptr;
+
   presenter->RefreshGuestOutput(
       frontbuffer_width_scaled, frontbuffer_height_scaled, aspect.first,
       aspect.second,
@@ -4942,6 +4952,13 @@ bool VulkanCommandProcessor::IssueCopy() {
     return false;
   }
   ++submission_in_progress_.resolve_count;
+  for (auto& [address, front_buffer] : front_buffers_) {
+    if (address >= written_address &&
+        address - written_address < written_length) {
+      front_buffer.drawn = true;
+      front_buffer.drawn_since_swap = true;
+    }
+  }
 
   // The resolve wrote the device buffer. Drop any stale memexport marks so the
   // output isn't overwritten with guest RAM by a later texture load.

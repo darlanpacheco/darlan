@@ -793,6 +793,13 @@ class VulkanCommandProcessor final : public CommandProcessor {
   VkDescriptorSetLayout descriptor_set_layout_shared_memory_and_edram_ =
       VK_NULL_HANDLE;
 
+  struct FrontBuffer {
+    bool drawn = false;
+    bool drawn_since_swap = false;
+  };
+  std::unordered_map<uint32_t, FrontBuffer> front_buffers_;
+  uint32_t shown_front_buffer_ = 0;
+
   // Guards the layout maps below - GetPipelineLayout is called both from the
   // draw thread and from pipeline creation threads (for deferred translation).
   std::mutex pipeline_layouts_mutex_;
