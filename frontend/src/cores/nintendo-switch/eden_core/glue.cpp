@@ -73,7 +73,6 @@ constexpr u32 BaseWidth = 1920;
 constexpr u32 BaseHeight = 1080;
 
 u32 option_height = 0;
-u32 option_anisotropy = 1;
 u32 FrameWidth = BaseWidth;
 u32 FrameHeight = BaseHeight;
 
@@ -456,17 +455,7 @@ void apply_raw_settings() {
     Settings::values.aspect_ratio = Settings::AspectRatio::R16_9;
     Settings::values.use_docked_mode = Settings::ConsoleMode::Docked;
     Settings::values.post_shader_chain = std::string();
-    Settings::AnisotropyMode anisotropy = Settings::AnisotropyMode::Default;
-    if (option_anisotropy >= 16) {
-        anisotropy = Settings::AnisotropyMode::X16;
-    } else if (option_anisotropy >= 8) {
-        anisotropy = Settings::AnisotropyMode::X8;
-    } else if (option_anisotropy >= 4) {
-        anisotropy = Settings::AnisotropyMode::X4;
-    } else if (option_anisotropy >= 2) {
-        anisotropy = Settings::AnisotropyMode::X2;
-    }
-    Settings::values.max_anisotropy = anisotropy;
+    Settings::values.max_anisotropy = Settings::AnisotropyMode::Default;
 }
 
 void set_button(std::size_t port, InputCommon::VirtualGamepad::VirtualButton button, bool value) {
@@ -531,9 +520,8 @@ bool eden_load_memory(const uint8_t* content, size_t size) {
     return eden_load("memory:game.nsp");
 }
 
-void eden_set_options(uint32_t height, uint32_t anisotropy) {
+void eden_set_options(uint32_t height) {
     option_height = height;
-    option_anisotropy = anisotropy;
 }
 
 void eden_set_input(uint32_t port, uint32_t mask) {

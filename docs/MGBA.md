@@ -76,7 +76,7 @@ Tested headless: Super Mario Advance 2 (title screen), Pokemon Emerald (menu), K
   ROM and comes back to the same registers has its whole passes skipped up to the next event (`arm7.skip_idle_loop`).
 - The ROM is copied into a buffer the core owns. Non power of two ROMs become a 32 MiB buffer and 1 MiB ROMs
   (Classic NES) are mirrored four times, like mGBA.
-- The frontend's `RESOLUTION` and `ANISOTROPIC` do not apply: the core renders 240x160 on the CPU.
+- The frontend's `RESOLUTION` does not apply: the core renders 240x160 on the CPU.
 
 ## Speed against mGBA
 On 2026-12-26, after drawing text backgrounds a tile at a time, not drawing unchanged lines again and the idle loop

@@ -25,7 +25,6 @@
 #include "video_core/renderer_vulkan/vk_presenter.h"
 
 std::unique_ptr<Vulkan::Instance> g_instance;
-std::atomic<uint32_t> g_anisotropy_option{0};
 extern std::unique_ptr<Vulkan::Presenter> presenter;
 
 namespace {
@@ -118,9 +117,8 @@ bool ps4_load(const uint8_t* content, size_t size, const uint8_t* save, size_t s
     return true;
 }
 
-void ps4_set_options(uint32_t height, uint32_t anisotropy) {
+void ps4_set_options(uint32_t height) {
     VideoCore::render_height = height;
-    g_anisotropy_option.store(anisotropy, std::memory_order_relaxed);
 }
 namespace {
 

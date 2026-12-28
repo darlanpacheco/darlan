@@ -14,7 +14,6 @@ pub const Options = struct {
     antialiasing: Antialiasing = .off,
     resolution_scaled: Stretch = .off,
     resolution: u32 = 1080,
-    anisotropic: u32 = 1,
     stretch: Stretch = .off,
     fullscreen: Fullscreen = .off,
     vsync: Vsync = .on,
@@ -34,7 +33,6 @@ const sharpening_values = [_][]const u8{ "25%", "50%", "75%", "100%" };
 const resolution_index = 4;
 const resolution_minimum = 120;
 const resolution_maximum = 4320;
-const anisotropic_values = [_][]const u8{ "OFF", "2x", "4x", "8x", "16x" };
 const fps_values = [_][]const u8{ "30", "60", "75", "90", "120", "144", "165", "240", "OFF" };
 const fps_numbers = [_]u32{ 30, 60, 75, 90, 120, 144, 165, 240, 0 };
 
@@ -44,7 +42,6 @@ const definitions = [_]Definition{
     .{ .key = "ANTIALIASING", .values = &off_on, .default = 0 },
     .{ .key = "RESOLUTION-SCALED", .values = &off_on, .default = 0 },
     .{ .key = "RESOLUTION", .values = &.{}, .default = 0 },
-    .{ .key = "ANISOTROPIC", .values = &anisotropic_values, .default = 0 },
     .{ .key = "STRETCH", .values = &off_on, .default = 0 },
     .{ .key = "FULLSCREEN", .values = &off_on, .default = 0 },
     .{ .key = "VSYNC", .values = &off_on, .default = 1 },
@@ -59,7 +56,6 @@ const default_contents =
     \\ANTIALIASING = OFF
     \\RESOLUTION-SCALED = OFF
     \\RESOLUTION = 1080
-    \\ANISOTROPIC = 16x
     \\STRETCH = OFF
     \\FULLSCREEN = OFF
     \\VSYNC = ON
@@ -309,13 +305,12 @@ fn set_value_index(options: *Options, index: usize, value_index: usize) void {
         1 => options.fsr_sharpening = @as(f32, @floatFromInt(value_index + 1)) / 4,
         2 => options.antialiasing = @enumFromInt(value_index),
         3 => options.resolution_scaled = @enumFromInt(value_index),
-        5 => options.anisotropic = if (value_index == 0) 1 else @as(u32, 1) << @intCast(value_index),
-        6 => options.stretch = @enumFromInt(value_index),
-        7 => options.fullscreen = @enumFromInt(value_index),
-        8 => options.vsync = @enumFromInt(value_index),
-        9 => options.fps = fps_numbers[value_index],
-        10 => options.auto_save_state = @enumFromInt(value_index),
-        11 => options.auto_load_state = @enumFromInt(value_index),
+        5 => options.stretch = @enumFromInt(value_index),
+        6 => options.fullscreen = @enumFromInt(value_index),
+        7 => options.vsync = @enumFromInt(value_index),
+        8 => options.fps = fps_numbers[value_index],
+        9 => options.auto_save_state = @enumFromInt(value_index),
+        10 => options.auto_load_state = @enumFromInt(value_index),
         else => {},
     }
 }
@@ -326,13 +321,12 @@ fn get_value_index(options: *const Options, index: usize) usize {
         1 => @as(usize, @intFromFloat(@round(options.fsr_sharpening * 4))) - 1,
         2 => @intFromEnum(options.antialiasing),
         3 => @intFromEnum(options.resolution_scaled),
-        5 => if (options.anisotropic == 1) 0 else @as(usize, @ctz(options.anisotropic)),
-        6 => @intFromEnum(options.stretch),
-        7 => @intFromEnum(options.fullscreen),
-        8 => @intFromEnum(options.vsync),
-        9 => find_fps_index(options.fps),
-        10 => @intFromEnum(options.auto_save_state),
-        11 => @intFromEnum(options.auto_load_state),
+        5 => @intFromEnum(options.stretch),
+        6 => @intFromEnum(options.fullscreen),
+        7 => @intFromEnum(options.vsync),
+        8 => find_fps_index(options.fps),
+        9 => @intFromEnum(options.auto_save_state),
+        10 => @intFromEnum(options.auto_load_state),
         else => 0,
     };
 }

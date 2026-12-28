@@ -70,7 +70,7 @@ inside the police station.
 ## Differences from Beetle and Mednafen
 - **NTSC only.** The video clock is the NTSC one and the BIOS is the American one; European and Japanese discs are reported with their region and
   the BIOS refuses them.
-- **Software rasterizer only**, at the native resolution. Resolution scale and anisotropic filtering do nothing. The Vulkan renderer of the plan is
+- **Software rasterizer only**, at the native resolution. Resolution scale does nothing. The Vulkan renderer of the plan is
   not written.
 - **Interpreter only**, without the recompiler, overclock, PGXP, the GPU thread or the other additions of Beetle.
 - **Discs:** one `.chd` with raw tracks (`MODE1_RAW`, `MODE2_RAW`, `AUDIO`). A `.chd` with 2048 byte tracks (made from an `.iso`) is refused, and so

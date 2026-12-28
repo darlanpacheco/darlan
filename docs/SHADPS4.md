@@ -25,8 +25,7 @@ The game is the `.tar` (make it with `dgame tar`).
   - Input: `ps4_set_input` and `ps4_set_stick_right` write the buttons and axes to the first controllers, ignored until the guest has
     loaded its libraries (the frontend sends input from the first frame, before the emulator has its clock). The frontend no longer
     sends the left stick as D-pad bits to a core that exports `core_set_stick_right`.
-  - Options: `ps4_set_options` keeps the anisotropic level, which replaces the game's for the samplers that ask for anisotropy
-    (`video_core/texture_cache/sampler.cpp`). The resolution scale is ignored: the guest renders at the size it chooses and the
+  - Options: the resolution height is ignored: the guest renders at the size it chooses and the
     upstream has no upscaling.
   - Data folder: `~/.config/frontend/cache/sony-ps4` (`common/path_util.cpp`), the only path; the save and trophy migration
     dialog of the upstream is deleted.

@@ -63,8 +63,8 @@ readback is written and runs by hand, but fails under Arcadia: see "Vulkan mode"
   sections. The block holds every file under `cache/nintendo-switch/nand/user/save` and `nand/system/save` (the game's
   saves and the user profile), each as name size, name, data size, data. `core_get_save` rescans the folders once a second
   and reports a change when a file's name, size or time changed.
-- Options: resolution scale 1 to 8 maps to Eden's 1X..8X; anisotropic 1 (off), 2, 4, 8, 16 maps to Default, X2, X4, X8,
-  X16.
+- Options: the resolution height is only the size of the final picture; the game is drawn
+  at 1X.
 
 ## Raw video
 `apply_raw_settings()` in glue.cpp fixes the Eden settings on every load: nearest-neighbor filter (no FSR, no bilinear),

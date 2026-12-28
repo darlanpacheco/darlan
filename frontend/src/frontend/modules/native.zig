@@ -16,7 +16,6 @@ const Info = extern struct {
 
 const Options = extern struct {
     resolution_height: u32,
-    anisotropic: u32,
 };
 
 const Video = extern struct {
@@ -176,7 +175,6 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
 
     const options: Options = .{
         .resolution_height = if (frontend.options.current.resolution_scaled == .on) frontend.options.current.resolution else 0,
-        .anisotropic = frontend.options.current.anisotropic,
     };
     functions.set_options(&options);
 

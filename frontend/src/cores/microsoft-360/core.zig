@@ -26,7 +26,6 @@ pub const Info = extern struct {
 
 pub const Options = extern struct {
     resolution_height: u32,
-    anisotropic: u32,
 };
 
 pub const Video = extern struct {

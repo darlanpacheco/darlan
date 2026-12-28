@@ -644,7 +644,6 @@ namespace
 	std::vector<u32> s_shown;
 	u32 s_frame_width = 0;
 	u32 s_frame_height = 0;
-	u32 s_option_anisotropy = 1;
 
 	void CPUThreadMain(std::string path)
 	{
@@ -699,11 +698,10 @@ void ps2_set_shader(const char* name, const char* data, size_t size)
 	s_shader_sources[name] = std::string(data, size);
 }
 
-void ps2_set_options(uint32_t height, uint32_t anisotropy)
+void ps2_set_options(uint32_t height)
 {
 	const bool changed = s_option_height != height;
 	s_option_height = height;
-	s_option_anisotropy = anisotropy;
 	if (changed && s_state == 1)
 	{
 		Host::RunOnCPUThread([height]() {

@@ -1,7 +1,7 @@
 extern fn ps4_load(content: [*]const u8, size: usize, save: ?[*]const u8, save_size: usize) bool;
 extern fn ps4_get_vulkan_needs(instance: ?*anyopaque, physical_device: ?*anyopaque, get_instance_proc_addr: ?*const anyopaque, needs: *Needs) void;
 extern fn ps4_set_vulkan(context: *const Context) void;
-extern fn ps4_set_options(scale: u32, anisotropy: u32) void;
+extern fn ps4_set_options(scale: u32) void;
 extern fn ps4_set_input(port: u32, buttons: u32) void;
 extern fn ps4_set_players(count: u32) void;
 extern fn ps4_set_stick_right(port: u32, stick: u32) void;
@@ -26,7 +26,6 @@ pub const Info = extern struct {
 
 pub const Options = extern struct {
     resolution_height: u32,
-    anisotropic: u32,
 };
 
 pub const Video = extern struct {
@@ -102,7 +101,7 @@ export fn core_load(content: [*]const u8, content_size: usize, save: ?[*]const u
 }
 
 export fn core_set_options(options: *const Options) void {
-    ps4_set_options(options.resolution_height, options.anisotropic);
+    ps4_set_options(options.resolution_height);
 }
 
 export fn core_get_keybinds() [*:0]const u8 {
