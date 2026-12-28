@@ -135,7 +135,7 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
         }
     }
 
-    set_save_file(content_path);
+    set_save_file(core_path, content_path);
 
     content_data = api.file.map(content_path);
 
@@ -554,7 +554,7 @@ fn load_system_file(core_path: []const u8, name: []const u8, set_system: *const 
     return true;
 }
 
-fn set_save_file(content_path: []const u8) void {
+fn set_save_file(core_path: []const u8, content_path: []const u8) void {
     const home = api.file.get_home();
 
     var directory_buffer: [1024]u8 = undefined;
@@ -566,6 +566,10 @@ fn set_save_file(content_path: []const u8) void {
             @panic("save directory error");
         }
     }
-
-    save_file = if (std.fmt.bufPrint(&save_file_buffer, "{s}/.config/frontend/saves/{s}.save", .{ home, get_file_stem(content_path) })) |unwrapped| unwrapped else |_| @panic("save file error");
+    if (std.fmt.bufPrint(&directory_buffer, "{s}/.config/frontend/saves/{s}", .{ home, get_core_name(core_path) })) |path| {
+        api.file.make_directory(path);
+    } else |_| {
+        @panic("save directory error");
+    }
+    save_file = if (std.fmt.bufPrint(&save_file_buffer, "{s}/.config/frontend/saves/{s}/{s}.save", .{ home, get_core_name(core_path), get_file_stem(content_path) })) |unwrapped| unwrapped else |_| @panic("save file error");
 }
