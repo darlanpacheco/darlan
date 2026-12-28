@@ -11,7 +11,7 @@ Cleanup done: the 360 files no source includes were deleted; the UI data (ImGui 
 Layout (done 2026-12-24): the core folder holds only code, with `cpu/x86_64` (the x64 backend) and `platforms/linux` (the `*_posix.cc` and `system_gnulinux.cc` files); headers are in `src/include/microsoft-360`, third party sources in `src/libs/microsoft-360`. In `sources.zon` the two folders are `-I`, never `-isystem`: with `-isystem` the system `glslang` headers win over ours. `dport check -k microsoft-360` lists only the libraries that also exist elsewhere. Dark Souls reaches the autosave notice with the new layout; the other games were not run.
 
 Next, in this order:
-1. Generated shader bytecode as GLSL in `shaders/`, and one copy of the libraries that also exist elsewhere.
+1. The rest of the generated shader bytecode as GLSL in `shaders/` (the 32 shaders of the internal resolution are done, see "Internal resolution"), and one copy of the libraries that also exist elsewhere.
 2. Cuts that change behavior and need a decision (the kernel calls them): network (`asio`, `libjuice`, `miniupnp`, `mbedtls`, `secp256k1`, `xenia/net`, about 13 MB; answer "offline" in `xam_net`, `xsession`, `xam_live`), ImGui and the UI dialogs (`imgui`, `imgui_*dialog`, `profile_dialogs`), `microprofile`, `tomlplusplus`.
 3. Video: done on 2026-12-28 (see "Video" below).
 4. Saves: built and used with Dark Souls; restoring a save into an empty folder is still to check (see "Save" below).
@@ -47,6 +47,11 @@ Xenia scales by whole numbers only (`draw_resolution_scale_x` and `_y`), so the 
 lines that reaches `RESOLUTION` and the frontend keeps one pixel of each point of the height asked for: 480 is drawn at
 720, 1080 at 1440. The picture has the size asked for (checked at 480 and 1080 on 2026-12-26 with Street Fighter IV), with
 the cost of the bigger drawing.
+
+The 32 compute shaders that run only with scaling (11 `resolve_*_scaled`, 21 `texture_load_*_scaled`) are GLSL in `shaders/`.
+The build compiles them with `glslc` through the `shaders` line of `.modules` in `sources.zon`, `gpu/scaled_shaders.zig`
+exports the SPIR-V and its size, and `xenia/gpu/scaled_shaders.h` declares them for the C++. Everything that depends on the
+scale is in `shaders/scaled_address.glsl`. The unscaled shaders are still compiled headers in `shaders_bytecode_vulkan_spirv`.
 
 ## Save state
 

@@ -56,7 +56,7 @@ C and C++ sources are compiled with `zig cc` and `zig c++`.
   `.comp` file of a `shaders/` folder is compiled with `glslc` and embedded in the `shaders` module of that core under
   the name of the file with the dot as an underscore (`vi_fetch.frag` is `vi_fetch_frag`).
   The frontend's own `src/frontend/shaders` works the same way (`.glsl` and `.h` files there are only included). A core
-  with a `sources.zon` has its `shaders/` folder kept as source GLSL and not compiled into a module. A new core needs no change in the build script. A core
+  with a `sources.zon` has its `shaders/` folder kept as source GLSL and not compiled into a module, unless `.modules` has the line `shaders <folder>`. A new core needs no change in the build script. A core
   with a `sources.zon` has its C and C++ files compiled by the build script: `.groups` is a list of `.flags` and
   `.files` (paths from the project root) and `.libs` lists the system libraries (`"curl"`, or an absolute path to a
   `.so`); libc and libc++ are linked. A core with a `link.txt` (`-lname` or the path of an archive per line) links

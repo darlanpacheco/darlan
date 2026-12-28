@@ -22,6 +22,7 @@
 #include "xenia/gpu/draw_util.h"
 #include "xenia/gpu/gpu_flags.h"
 #include "xenia/gpu/registers.h"
+#include "xenia/gpu/scaled_shaders.h"
 #include "xenia/gpu/spirv_builder.h"
 #include "xenia/gpu/spirv_compatibility.h"
 #include "xenia/gpu/spirv_shader_translator.h"
@@ -44,28 +45,17 @@ namespace shaders {
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/host_depth_store_4xmsaa_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/passthrough_position_xy_vs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_clear_32bpp_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_clear_32bpp_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_clear_64bpp_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_clear_64bpp_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_dxt3aas1111_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_fast_32bpp_1x2xmsaa_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_fast_32bpp_1x2xmsaa_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_fast_32bpp_4xmsaa_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_fast_32bpp_4xmsaa_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_fast_64bpp_1x2xmsaa_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_fast_64bpp_1x2xmsaa_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_fast_64bpp_4xmsaa_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_fast_64bpp_4xmsaa_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_full_128bpp_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_full_128bpp_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_full_16bpp_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_full_16bpp_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_full_32bpp_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_full_32bpp_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_full_64bpp_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_full_64bpp_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_full_8bpp_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/resolve_full_8bpp_scaled_cs.h"
 }  // namespace shaders
 
 const VulkanRenderTargetCache::ResolveCopyShaderCode
@@ -74,35 +64,35 @@ const VulkanRenderTargetCache::ResolveCopyShaderCode
         {shaders::resolve_fast_32bpp_1x2xmsaa_cs,
          sizeof(shaders::resolve_fast_32bpp_1x2xmsaa_cs),
          shaders::resolve_fast_32bpp_1x2xmsaa_scaled_cs,
-         sizeof(shaders::resolve_fast_32bpp_1x2xmsaa_scaled_cs)},
+         shaders::resolve_fast_32bpp_1x2xmsaa_scaled_cs_size},
         {shaders::resolve_fast_32bpp_4xmsaa_cs,
          sizeof(shaders::resolve_fast_32bpp_4xmsaa_cs),
          shaders::resolve_fast_32bpp_4xmsaa_scaled_cs,
-         sizeof(shaders::resolve_fast_32bpp_4xmsaa_scaled_cs)},
+         shaders::resolve_fast_32bpp_4xmsaa_scaled_cs_size},
         {shaders::resolve_fast_64bpp_1x2xmsaa_cs,
          sizeof(shaders::resolve_fast_64bpp_1x2xmsaa_cs),
          shaders::resolve_fast_64bpp_1x2xmsaa_scaled_cs,
-         sizeof(shaders::resolve_fast_64bpp_1x2xmsaa_scaled_cs)},
+         shaders::resolve_fast_64bpp_1x2xmsaa_scaled_cs_size},
         {shaders::resolve_fast_64bpp_4xmsaa_cs,
          sizeof(shaders::resolve_fast_64bpp_4xmsaa_cs),
          shaders::resolve_fast_64bpp_4xmsaa_scaled_cs,
-         sizeof(shaders::resolve_fast_64bpp_4xmsaa_scaled_cs)},
+         shaders::resolve_fast_64bpp_4xmsaa_scaled_cs_size},
         {shaders::resolve_full_8bpp_cs, sizeof(shaders::resolve_full_8bpp_cs),
          shaders::resolve_full_8bpp_scaled_cs,
-         sizeof(shaders::resolve_full_8bpp_scaled_cs)},
+         shaders::resolve_full_8bpp_scaled_cs_size},
         {shaders::resolve_full_16bpp_cs, sizeof(shaders::resolve_full_16bpp_cs),
          shaders::resolve_full_16bpp_scaled_cs,
-         sizeof(shaders::resolve_full_16bpp_scaled_cs)},
+         shaders::resolve_full_16bpp_scaled_cs_size},
         {shaders::resolve_full_32bpp_cs, sizeof(shaders::resolve_full_32bpp_cs),
          shaders::resolve_full_32bpp_scaled_cs,
-         sizeof(shaders::resolve_full_32bpp_scaled_cs)},
+         shaders::resolve_full_32bpp_scaled_cs_size},
         {shaders::resolve_full_64bpp_cs, sizeof(shaders::resolve_full_64bpp_cs),
          shaders::resolve_full_64bpp_scaled_cs,
-         sizeof(shaders::resolve_full_64bpp_scaled_cs)},
+         shaders::resolve_full_64bpp_scaled_cs_size},
         {shaders::resolve_full_128bpp_cs,
          sizeof(shaders::resolve_full_128bpp_cs),
          shaders::resolve_full_128bpp_scaled_cs,
-         sizeof(shaders::resolve_full_128bpp_scaled_cs)},
+         shaders::resolve_full_128bpp_scaled_cs_size},
         {shaders::resolve_dxt3aas1111_cs,
          sizeof(shaders::resolve_dxt3aas1111_cs), nullptr, 0},
 };
@@ -796,7 +786,7 @@ bool VulkanRenderTargetCache::Initialize(uint32_t shared_memory_binding_count) {
         vulkan_device, resolve_fsi_clear_pipeline_layout_,
         draw_resolution_scaled ? shaders::resolve_clear_32bpp_scaled_cs
                                : shaders::resolve_clear_32bpp_cs,
-        draw_resolution_scaled ? sizeof(shaders::resolve_clear_32bpp_scaled_cs)
+        draw_resolution_scaled ? shaders::resolve_clear_32bpp_scaled_cs_size
                                : sizeof(shaders::resolve_clear_32bpp_cs),
         nullptr, "main", 64);
     if (resolve_fsi_clear_32bpp_pipeline_ == VK_NULL_HANDLE) {
@@ -810,7 +800,7 @@ bool VulkanRenderTargetCache::Initialize(uint32_t shared_memory_binding_count) {
         vulkan_device, resolve_fsi_clear_pipeline_layout_,
         draw_resolution_scaled ? shaders::resolve_clear_64bpp_scaled_cs
                                : shaders::resolve_clear_64bpp_cs,
-        draw_resolution_scaled ? sizeof(shaders::resolve_clear_64bpp_scaled_cs)
+        draw_resolution_scaled ? shaders::resolve_clear_64bpp_scaled_cs_size
                                : sizeof(shaders::resolve_clear_64bpp_cs),
         nullptr, "main", 64);
     if (resolve_fsi_clear_64bpp_pipeline_ == VK_NULL_HANDLE) {

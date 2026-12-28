@@ -1,0 +1,149 @@
+#version 460 core
+#extension GL_GOOGLE_include_directive : enable
+
+#define RESOLVE_PIXELS mat2x4
+
+#include "resolve_average.glsl"
+#include "resolve_pack.glsl"
+
+#define FORMAT_8 2u
+
+uvec4 sample_addresses_0123;
+uvec4 sample_addresses_4567;
+bool source_alpha;
+bool source_blue;
+
+bool decodes_gamma(ResolveInfo info) {
+    return source_uses_pwl_gamma(info) && !source_alpha;
+}
+
+vec4 unpack_10_float(uvec4 bits) {
+    uvec4 code = bits & 0x3FFu;
+    uvec4 mantissa = code & 0x7Fu;
+    uvec4 exponent = code >> 7u;
+    bvec4 is_denormalized = equal(exponent, uvec4(0u));
+    uvec4 leading_zeros = uvec4(7u) - uvec4(findMSB(mantissa));
+    exponent = mix(exponent, uvec4(1u) - leading_zeros, is_denormalized);
+    mantissa = mix(mantissa, (mantissa << leading_zeros) & 0x7Fu, is_denormalized);
+    return uintBitsToFloat(mix(((exponent + 124u) << 23u) | (mantissa << 16u), uvec4(0u), equal(code, uvec4(0u))));
+}
+
+vec4 unpack_16_fixed(uvec4 bits) {
+    return vec4(ivec4(bits) << 16 >> 16) * (1.0 / 1024.0);
+}
+
+vec4 unpack_half_low(uvec4 bits) {
+    return vec4(unpack_half(bits.x).x, unpack_half(bits.y).x, unpack_half(bits.z).x, unpack_half(bits.w).x);
+}
+
+vec4 unpack_half_high(uvec4 bits) {
+    return vec4(unpack_half(bits.x).y, unpack_half(bits.y).y, unpack_half(bits.z).y, unpack_half(bits.w).y);
+}
+
+mat2x4 unpack_32bpp(uvec4 bits_0123, uvec4 bits_4567, uint format) {
+    uint shift;
+    switch (format) {
+        case COLOR_8_8_8_8:
+        case COLOR_8_8_8_8_GAMMA:
+            shift = source_alpha ? 24u : (source_blue ? 16u : 0u);
+            return mat2x4(vec4((bits_0123 >> shift) & 255u) * (1.0 / 255.0), vec4((bits_4567 >> shift) & 255u) * (1.0 / 255.0));
+        case COLOR_2_10_10_10:
+        case COLOR_2_10_10_10_AS_10_10_10_10:
+            if (source_alpha) {
+                return mat2x4(vec4(bits_0123 >> 30u) * (1.0 / 3.0), vec4(bits_4567 >> 30u) * (1.0 / 3.0));
+            }
+            shift = source_blue ? 20u : 0u;
+            return mat2x4(vec4((bits_0123 >> shift) & 1023u) * (1.0 / 1023.0), vec4((bits_4567 >> shift) & 1023u) * (1.0 / 1023.0));
+        case COLOR_2_10_10_10_FLOAT:
+        case COLOR_2_10_10_10_FLOAT_AS_16_16_16_16:
+            if (source_alpha) {
+                return mat2x4(vec4(bits_0123 >> 30u) * (1.0 / 3.0), vec4(bits_4567 >> 30u) * (1.0 / 3.0));
+            }
+            shift = source_blue ? 20u : 0u;
+            return mat2x4(unpack_10_float(bits_0123 >> shift), unpack_10_float(bits_4567 >> shift));
+        case COLOR_16_16:
+            if (source_alpha) {
+                return mat2x4(vec4(1.0), vec4(1.0));
+            }
+            return mat2x4(unpack_16_fixed(bits_0123), unpack_16_fixed(bits_4567));
+        case COLOR_16_16_FLOAT:
+            if (source_alpha) {
+                return mat2x4(vec4(1.0), vec4(1.0));
+            }
+            return mat2x4(unpack_half_low(bits_0123), unpack_half_low(bits_4567));
+        default:
+            if (source_alpha) {
+                return mat2x4(vec4(1.0), vec4(1.0));
+            }
+            return mat2x4(uintBitsToFloat(bits_0123), uintBitsToFloat(bits_4567));
+    }
+}
+
+mat2x4 unpack_64bpp(uvec4 bits_0123, uvec4 bits_4567, uint format) {
+    uint shift;
+    switch (format) {
+        case COLOR_16_16_16_16:
+            shift = source_alpha ? 16u : 0u;
+            return mat2x4(unpack_16_fixed(bits_0123 >> shift), unpack_16_fixed(bits_4567 >> shift));
+        case COLOR_16_16_16_16_FLOAT:
+            if (source_alpha) {
+                return mat2x4(unpack_half_high(bits_0123), unpack_half_high(bits_4567));
+            }
+            return mat2x4(unpack_half_low(bits_0123), unpack_half_low(bits_4567));
+        default:
+            if (source_alpha) {
+                return mat2x4(vec4(1.0), vec4(1.0));
+            }
+            return mat2x4(uintBitsToFloat(bits_0123), uintBitsToFloat(bits_4567));
+    }
+}
+
+uvec4 load_dwords(uvec4 addresses) {
+    return uvec4(load_edram(addresses.x), load_edram(addresses.y), load_edram(addresses.z), load_edram(addresses.w));
+}
+
+mat2x4 load_samples(ResolveInfo info, ResolveDestInfo dest_info, uint offset_bytes) {
+    uvec4 bits_0123 = load_dwords(sample_addresses_0123 + offset_bytes);
+    uvec4 bits_4567 = load_dwords(sample_addresses_4567 + offset_bytes);
+    mat2x4 pixels;
+    if (info.edram_format_ints_log2 != 0u) {
+        pixels = unpack_64bpp(bits_0123, bits_4567, info.edram_format);
+    } else {
+        pixels = unpack_32bpp(bits_0123, bits_4567, info.edram_format);
+    }
+    if (decodes_gamma(info)) {
+        pixels[0] = pwl_gamma_to_linear_4(pixels[0]);
+        pixels[1] = pwl_gamma_to_linear_4(pixels[1]);
+    }
+    return pixels;
+}
+
+vec4 weigh_gamma_vector(vec4 sum, float sample_weight, float exp_bias_factor) {
+    return vec4(average_pwl_gamma_3(sum.xyz, sample_weight), average_pwl_gamma(sum.w, sample_weight)) * exp_bias_factor;
+}
+
+mat2x4 weigh_gamma_samples(mat2x4 sum, float sample_weight, float exp_bias_factor, float exp_bias_sum) {
+    return mat2x4(weigh_gamma_vector(sum[0], sample_weight, exp_bias_factor), weigh_gamma_vector(sum[1], sample_weight, exp_bias_factor));
+}
+
+void main() {
+    ResolveInfo info = resolve_info();
+    ResolveDestInfo dest_info = resolve_dest_info(info.scale);
+    if (gl_GlobalInvocationID.x >= info.width_div_8) {
+        return;
+    }
+
+    uvec2 pixel_index = gl_GlobalInvocationID.xy << uvec2(3u, 0u);
+    source_alpha = dest_info.swap && dest_info.format == FORMAT_8;
+    source_blue = dest_info.swap && !source_alpha;
+    uint sample_index = first_sample_index(dest_info.sample_select);
+    uint component_offset_bytes = (source_blue || source_alpha) && info.edram_format_ints_log2 != 0u ? 4u : 0u;
+#define SOURCE_ADDRESS(x) source_address(info, pixel_index + uvec2(x, 0u), sample_index, false)
+    sample_addresses_0123 = uvec4(SOURCE_ADDRESS(0u), SOURCE_ADDRESS(1u), SOURCE_ADDRESS(2u), SOURCE_ADDRESS(3u)) + component_offset_bytes;
+    sample_addresses_4567 = uvec4(SOURCE_ADDRESS(4u), SOURCE_ADDRESS(5u), SOURCE_ADDRESS(6u), SOURCE_ADDRESS(7u)) + component_offset_bytes;
+
+    mat2x4 pixels = load_average(info, dest_info, decodes_gamma(info));
+    FILL_HALF_PIXEL(info, pixel_index, pixels[0].x, pixels[0].y, pixels[0].z, pixels[0].w)
+    store_dest_2(dest_address(info, dest_info, pixel_index, 0u),
+        uvec2(pack_fixed_4(pixels[0], uvec4(8u), dest_info.num_format), pack_fixed_4(pixels[1], uvec4(8u), dest_info.num_format)));
+}

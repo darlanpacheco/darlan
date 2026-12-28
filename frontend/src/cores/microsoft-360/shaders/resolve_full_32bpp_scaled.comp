@@ -1,0 +1,123 @@
+#version 460 core
+#extension GL_GOOGLE_include_directive : enable
+
+#define RESOLVE_PIXEL_COUNT 4
+
+#include "resolve_rgba.glsl"
+#include "resolve_pack.glsl"
+
+#define FORMAT_8_8_8_8 6u
+#define FORMAT_2_10_10_10 7u
+#define FORMAT_16_16_EDRAM 13u
+#define FORMAT_8_8_8_8_A 14u
+#define FORMAT_10_11_11 16u
+#define FORMAT_11_11_10 17u
+#define FORMAT_16_16 25u
+#define FORMAT_16_16_FLOAT 31u
+#define FORMAT_8_8_8_8_AS_16_16_16_16 50u
+#define FORMAT_2_10_10_10_AS_16_16_16_16 54u
+#define FORMAT_10_11_11_AS_16_16_16_16 55u
+#define FORMAT_11_11_10_AS_16_16_16_16 56u
+
+uvec4 pack_32bpp(mat4 p, uint format, uint num_format) {
+    switch (format) {
+        case FORMAT_8_8_8_8:
+        case FORMAT_8_8_8_8_A:
+        case FORMAT_8_8_8_8_AS_16_16_16_16:
+#define PACK(i) pack_fixed_4(p[i], uvec4(8u), num_format)
+            return uvec4(PACK(0), PACK(1), PACK(2), PACK(3));
+#undef PACK
+        case FORMAT_2_10_10_10:
+        case FORMAT_2_10_10_10_AS_16_16_16_16:
+#define PACK(i) pack_fixed_4(p[i], uvec4(10u, 10u, 10u, 2u), num_format)
+            return uvec4(PACK(0), PACK(1), PACK(2), PACK(3));
+#undef PACK
+        case FORMAT_10_11_11:
+        case FORMAT_10_11_11_AS_16_16_16_16:
+#define PACK(i) pack_fixed_3(p[i].rgb, uvec3(11u, 11u, 10u), num_format)
+            return uvec4(PACK(0), PACK(1), PACK(2), PACK(3));
+#undef PACK
+        case FORMAT_11_11_10:
+        case FORMAT_11_11_10_AS_16_16_16_16:
+#define PACK(i) pack_fixed_3(p[i].rgb, uvec3(10u, 11u, 11u), num_format)
+            return uvec4(PACK(0), PACK(1), PACK(2), PACK(3));
+#undef PACK
+        case FORMAT_16_16_EDRAM:
+        case FORMAT_16_16:
+#define PACK(i) pack_fixed_2(p[i].rg, uvec2(16u), num_format)
+            return uvec4(PACK(0), PACK(1), PACK(2), PACK(3));
+#undef PACK
+        case FORMAT_16_16_FLOAT:
+            return uvec4(pack_half(p[0].rg), pack_half(p[1].rg), pack_half(p[2].rg), pack_half(p[3].rg));
+        default:
+            return floatBitsToUint(vec4(p[0].r, p[1].r, p[2].r, p[3].r));
+    }
+}
+
+bool uses_unorm10_average(ResolveInfo info, ResolveDestInfo dest_info) {
+    return !info.edram_is_depth && dest_info.num_format == 0u && dest_info.exp_bias_factor == 1.0 &&
+        ((info.edram_format == COLOR_8_8_8_8 && dest_info.format == FORMAT_8_8_8_8) ||
+            (info.edram_format == COLOR_2_10_10_10 && dest_info.format == FORMAT_2_10_10_10)) &&
+        ((info.edram_msaa_samples == MSAA_2X && dest_info.sample_select == SAMPLE_SELECT_01) ||
+            (info.edram_msaa_samples == MSAA_4X && dest_info.sample_select == SAMPLE_SELECT_0123));
+}
+
+uvec2 unpack_unorm10(uint bits, uint format) {
+    if (format == COLOR_8_8_8_8) {
+        uvec2 channels = uvec2(bits, bits >> 8u) & 0x00FF00FFu;
+        return (channels << 2u) | ((channels >> 6u) & 0x00030003u);
+    }
+    return uvec2((bits & 1023u) | ((bits >> 4u) & 0x03FF0000u), ((bits >> 10u) & 1023u) | (((bits >> 30u) * 341u) << 16u));
+}
+
+uint pack_unorm10(uvec2 sum, uint format, uint sample_count_log2) {
+    sum = sum >> sample_count_log2;
+    if (format == COLOR_8_8_8_8) {
+        return ((sum.x >> 2u) & 0x00FF00FFu) | (((sum.y >> 2u) & 0x00FF00FFu) << 8u);
+    }
+    return (sum.x & 1023u) | ((sum.y & 1023u) << 10u) | ((sum.x & 0x03FF0000u) << 4u) | ((sum.y >> 24u) << 30u);
+}
+
+uvec4 load_unorm10_average(ResolveInfo info, ResolveDestInfo dest_info, uvec2 pixel_index) {
+    uvec2 sum_0 = uvec2(0u);
+    uvec2 sum_1 = uvec2(0u);
+    uvec2 sum_2 = uvec2(0u);
+    uvec2 sum_3 = uvec2(0u);
+    uint format = info.edram_format;
+    uint sample_count_log2 = info.edram_msaa_samples;
+    for (uint i = 0u; i < 4u; i = i + 1u) {
+        if (i < (1u << sample_count_log2)) {
+            uvec4 bits = load_dwords(source_addresses(info, pixel_index, i));
+            sum_0 = sum_0 + unpack_unorm10(bits.x, format);
+            sum_1 = sum_1 + unpack_unorm10(bits.y, format);
+            sum_2 = sum_2 + unpack_unorm10(bits.z, format);
+            sum_3 = sum_3 + unpack_unorm10(bits.w, format);
+        }
+    }
+    uvec4 bits = uvec4(pack_unorm10(sum_0, format, sample_count_log2), pack_unorm10(sum_1, format, sample_count_log2),
+        pack_unorm10(sum_2, format, sample_count_log2), pack_unorm10(sum_3, format, sample_count_log2));
+    if (dest_info.swap) {
+        uint shift = format == COLOR_8_8_8_8 ? 16u : 20u;
+        uvec4 difference = (bits ^ (bits >> shift)) & (format == COLOR_8_8_8_8 ? 255u : 1023u);
+        bits = bits ^ (difference | (difference << shift));
+    }
+    return bits;
+}
+
+void main() {
+    ResolveInfo info = resolve_info();
+    ResolveDestInfo dest_info = resolve_dest_info(info.scale);
+    uvec2 pixel_index = gl_GlobalInvocationID.xy << uvec2(2u, 0u);
+    if (pixel_index.x >= info.width_div_8 << 3u) {
+        return;
+    }
+
+    uvec4 bits;
+    if (uses_unorm10_average(info, dest_info)) {
+        bits = load_unorm10_average(info, dest_info, pixel_index);
+    } else {
+        bits = pack_32bpp(load_colors(info, dest_info, pixel_index), dest_info.format, dest_info.num_format);
+    }
+    FILL_HALF_PIXEL(info, pixel_index, bits.x, bits.y, bits.z, bits.w)
+    store_dest_4(dest_address(info, dest_info, pixel_index, 2u), endian_swap_32(bits, dest_info.endian));
+}

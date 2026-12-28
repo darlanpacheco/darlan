@@ -1,0 +1,6 @@
+#version 460 core
+#extension GL_GOOGLE_include_directive : enable
+
+#define RESOLVE_CLEAR_INTS_LOG2 1
+
+#include "resolve_clear.glsl"

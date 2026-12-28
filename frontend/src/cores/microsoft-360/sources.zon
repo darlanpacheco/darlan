@@ -1147,6 +1147,9 @@
             },
         },
     },
+    .modules = .{
+        "shaders src/cores/microsoft-360/shaders",
+    },
     .libs = .{
         "fontconfig",
     },

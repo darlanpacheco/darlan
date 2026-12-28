@@ -1,3 +1,7 @@
+comptime {
+    _ = @import("gpu/scaled_shaders.zig");
+}
+
 extern fn xenia_load_memory(content: [*]const u8, size: usize, save: ?[*]const u8, save_size: usize) bool;
 extern fn xenia_get_save(size: *usize, changed: *bool) ?[*]const u8;
 extern fn xenia_set_input(port: u32, mask: u32) void;

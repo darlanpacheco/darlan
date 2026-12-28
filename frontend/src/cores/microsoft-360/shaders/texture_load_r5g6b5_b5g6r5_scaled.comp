@@ -1,0 +1,7 @@
+#version 460 core
+#extension GL_GOOGLE_include_directive : enable
+
+#define TEXTURE_LOAD_BYTES_LOG2 1
+#define TEXTURE_LOAD_CONVERT r5g6b5_to_b5g6r5
+
+#include "texture_load.glsl"

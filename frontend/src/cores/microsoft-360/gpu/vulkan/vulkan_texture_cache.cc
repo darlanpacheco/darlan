@@ -20,6 +20,7 @@
 #include "xenia/base/math.h"
 #include "xenia/base/profiling.h"
 #include "xenia/gpu/gpu_flags.h"
+#include "xenia/gpu/scaled_shaders.h"
 #include "xenia/gpu/texture_info.h"
 #include "xenia/gpu/texture_util.h"
 #include "xenia/gpu/vulkan/deferred_command_buffer.h"
@@ -40,21 +41,14 @@ namespace shaders {
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_blit_scratch_32bpb_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_blit_scratch_64bpb_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_128bpb_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_128bpb_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_16bpb_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_16bpb_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_32bpb_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_32bpb_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_64bpb_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_64bpb_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_8bpb_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_8bpb_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_bgrg8_rgb8_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_ctx1_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_depth_float_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_depth_float_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_depth_unorm_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_depth_unorm_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_dxn_rg8_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_dxt1_rgba8_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_dxt3_rgba8_cs.h"
@@ -64,33 +58,19 @@ namespace shaders {
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_dxt5a_r8_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_gbgr8_rgb8_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r10g11b11_rgba16_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r10g11b11_rgba16_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r10g11b11_rgba16_snorm_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r10g11b11_rgba16_snorm_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r11g11b10_rgba16_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r11g11b10_rgba16_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r11g11b10_rgba16_snorm_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r11g11b10_rgba16_snorm_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r16_snorm_float_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r16_snorm_float_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r16_unorm_float_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r16_unorm_float_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r4g4b4a4_a4r4g4b4_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r4g4b4a4_a4r4g4b4_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r5g5b5a1_b5g5r5a1_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r5g5b5a1_b5g5r5a1_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r5g5b6_b5g6r5_swizzle_rbga_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r5g5b6_b5g6r5_swizzle_rbga_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r5g6b5_b5g6r5_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_r5g6b5_b5g6r5_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_rg16_snorm_float_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_rg16_snorm_float_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_rg16_unorm_float_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_rg16_unorm_float_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_rgba16_snorm_float_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_rgba16_snorm_float_scaled_cs.h"
 #include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_rgba16_unorm_float_cs.h"
-#include "xenia/gpu/shaders_bytecode_vulkan_spirv/texture_load_rgba16_unorm_float_scaled_cs.h"
 }  // namespace shaders
 
 static_assert(VK_FORMAT_UNDEFINED == VkFormat(0),
@@ -3098,73 +3078,73 @@ bool VulkanTextureCache::Initialize() {
   if (IsDrawResolutionScaled()) {
     load_shader_code_scaled[kLoadShaderIndex8bpb] =
         std::make_pair(shaders::texture_load_8bpb_scaled_cs,
-                       sizeof(shaders::texture_load_8bpb_scaled_cs));
+                       shaders::texture_load_8bpb_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndex16bpb] =
         std::make_pair(shaders::texture_load_16bpb_scaled_cs,
-                       sizeof(shaders::texture_load_16bpb_scaled_cs));
+                       shaders::texture_load_16bpb_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndex32bpb] =
         std::make_pair(shaders::texture_load_32bpb_scaled_cs,
-                       sizeof(shaders::texture_load_32bpb_scaled_cs));
+                       shaders::texture_load_32bpb_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndex64bpb] =
         std::make_pair(shaders::texture_load_64bpb_scaled_cs,
-                       sizeof(shaders::texture_load_64bpb_scaled_cs));
+                       shaders::texture_load_64bpb_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndex128bpb] =
         std::make_pair(shaders::texture_load_128bpb_scaled_cs,
-                       sizeof(shaders::texture_load_128bpb_scaled_cs));
+                       shaders::texture_load_128bpb_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndexR5G5B5A1ToB5G5R5A1] =
         std::make_pair(
             shaders::texture_load_r5g5b5a1_b5g5r5a1_scaled_cs,
-            sizeof(shaders::texture_load_r5g5b5a1_b5g5r5a1_scaled_cs));
+            shaders::texture_load_r5g5b5a1_b5g5r5a1_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndexR5G6B5ToB5G6R5] =
         std::make_pair(shaders::texture_load_r5g6b5_b5g6r5_scaled_cs,
-                       sizeof(shaders::texture_load_r5g6b5_b5g6r5_scaled_cs));
+                       shaders::texture_load_r5g6b5_b5g6r5_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndexR5G5B6ToB5G6R5WithRBGASwizzle] =
         std::make_pair(
             shaders::texture_load_r5g5b6_b5g6r5_swizzle_rbga_scaled_cs,
-            sizeof(shaders::texture_load_r5g5b6_b5g6r5_swizzle_rbga_scaled_cs));
+            shaders::texture_load_r5g5b6_b5g6r5_swizzle_rbga_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndexRGBA4ToARGB4] = std::make_pair(
         shaders::texture_load_r4g4b4a4_a4r4g4b4_scaled_cs,
-        sizeof(shaders::texture_load_r4g4b4a4_a4r4g4b4_scaled_cs));
+        shaders::texture_load_r4g4b4a4_a4r4g4b4_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndexR10G11B11ToRGBA16] = std::make_pair(
         shaders::texture_load_r10g11b11_rgba16_scaled_cs,
-        sizeof(shaders::texture_load_r10g11b11_rgba16_scaled_cs));
+        shaders::texture_load_r10g11b11_rgba16_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndexR10G11B11ToRGBA16SNorm] =
         std::make_pair(
             shaders::texture_load_r10g11b11_rgba16_snorm_scaled_cs,
-            sizeof(shaders::texture_load_r10g11b11_rgba16_snorm_scaled_cs));
+            shaders::texture_load_r10g11b11_rgba16_snorm_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndexR11G11B10ToRGBA16] = std::make_pair(
         shaders::texture_load_r11g11b10_rgba16_scaled_cs,
-        sizeof(shaders::texture_load_r11g11b10_rgba16_scaled_cs));
+        shaders::texture_load_r11g11b10_rgba16_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndexR11G11B10ToRGBA16SNorm] =
         std::make_pair(
             shaders::texture_load_r11g11b10_rgba16_snorm_scaled_cs,
-            sizeof(shaders::texture_load_r11g11b10_rgba16_snorm_scaled_cs));
+            shaders::texture_load_r11g11b10_rgba16_snorm_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndexR16UNormToFloat] =
         std::make_pair(shaders::texture_load_r16_unorm_float_scaled_cs,
-                       sizeof(shaders::texture_load_r16_unorm_float_scaled_cs));
+                       shaders::texture_load_r16_unorm_float_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndexR16SNormToFloat] =
         std::make_pair(shaders::texture_load_r16_snorm_float_scaled_cs,
-                       sizeof(shaders::texture_load_r16_snorm_float_scaled_cs));
+                       shaders::texture_load_r16_snorm_float_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndexRG16UNormToFloat] = std::make_pair(
         shaders::texture_load_rg16_unorm_float_scaled_cs,
-        sizeof(shaders::texture_load_rg16_unorm_float_scaled_cs));
+        shaders::texture_load_rg16_unorm_float_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndexRG16SNormToFloat] = std::make_pair(
         shaders::texture_load_rg16_snorm_float_scaled_cs,
-        sizeof(shaders::texture_load_rg16_snorm_float_scaled_cs));
+        shaders::texture_load_rg16_snorm_float_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndexRGBA16UNormToFloat] =
         std::make_pair(
             shaders::texture_load_rgba16_unorm_float_scaled_cs,
-            sizeof(shaders::texture_load_rgba16_unorm_float_scaled_cs));
+            shaders::texture_load_rgba16_unorm_float_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndexRGBA16SNormToFloat] =
         std::make_pair(
             shaders::texture_load_rgba16_snorm_float_scaled_cs,
-            sizeof(shaders::texture_load_rgba16_snorm_float_scaled_cs));
+            shaders::texture_load_rgba16_snorm_float_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndexDepthUnorm] =
         std::make_pair(shaders::texture_load_depth_unorm_scaled_cs,
-                       sizeof(shaders::texture_load_depth_unorm_scaled_cs));
+                       shaders::texture_load_depth_unorm_scaled_cs_size);
     load_shader_code_scaled[kLoadShaderIndexDepthFloat] =
         std::make_pair(shaders::texture_load_depth_float_scaled_cs,
-                       sizeof(shaders::texture_load_depth_float_scaled_cs));
+                       shaders::texture_load_depth_float_scaled_cs_size);
   }
 
   for (size_t i = 0; i < kLoadShaderCount; ++i) {
