@@ -13,8 +13,8 @@ Layout (done 2026-12-24): the core folder holds only code, with `cpu/x86_64` (th
 Next, in this order:
 1. Generated shader bytecode as GLSL in `shaders/`, and one copy of the libraries that also exist elsewhere.
 2. Cuts that change behavior and need a decision (the kernel calls them): network (`asio`, `libjuice`, `miniupnp`, `mbedtls`, `secp256k1`, `xenia/net`, about 13 MB; answer "offline" in `xam_net`, `xsession`, `xam_live`), ImGui and the UI dialogs (`imgui`, `imgui_*dialog`, `profile_dialogs`), `microprofile`, `tomlplusplus`.
-3. Video: `CaptureGuestOutput` is a CPU readback; replace it with `core_set_vulkan` and `core_get_vulkan_frame` on the frontend's device.
-4. Saves: written, not built or tested (see "Save" below).
+3. Video: done on 2026-12-28 (see "Video" below).
+4. Saves: built and used with Dark Souls; restoring a save into an empty folder is still to check (see "Save" below).
 5. Dialogs without a window: check the message box, device selector and achievements; the character name is always "Player" (a text input from the frontend is needed).
 6. Review table of features, the license (`src/licenses`, Xenia is BSD), performance table (`dport perf`), the games above.
 
@@ -27,10 +27,16 @@ Next, in this order:
 - The log of the emulator is `~/.config/frontend/cache/microsoft-360/xenia.log`; `XENIA_LOG_LEVEL` is 0 error to 3 debug (default 2).
 - `XENIA_TEST_PRESS=<frame>` presses A and Start for 20 frames every 240 frames after that frame, and `XENIA_TEST_DUMP=<prefix>` writes `<prefix><frame>.ppm` every 300 frames. They make a headless run possible; Dark Souls reaches Create Character and the hair menu at 5 minutes.
 
+## Video
+- The core draws on the frontend's Vulkan device (`ui/vulkan/vulkan_external.cc`), queue 0 of the graphics family. After each swap the guest output is copied to one of five images and `core_get_vulkan_frame` hands out the newest finished one. There is no CPU readback.
+- A title that falls behind (Dark Souls when the GPU cannot keep up, at any scale) swaps to a front buffer it did not draw again, and the screen jumped back and forth. The command processor now keeps the picture when the front buffer of a swap had no resolve since its last swap and is not the one shown.
+- `XENIA_TEST_DUMP` still reads the picture back through the CPU.
+- After a state load Dark Souls halts one guest thread (access violation, guest tid 0x1D). Not fixed.
+
 ## Files and input
-- Save (`xenia_core/save.cc`, not built or tested): the `.save` is a `.tar` of the running title's saved games
+- Save (`xenia_core/save.cc`): the `.save` is a `.tar` of the running title's saved games
   (`content/<xuid>/<title>/00000001` and its `Headers`), its profile settings (`<title>.gpd`) and the `Account` of those
-  profiles. It is checked every 2 seconds. It is restored before the
+  profiles. It is checked every 2 seconds and packed again only when a file changed. It is restored before the
   emulator starts, only when the game has no saved games on disk: nothing on disk is deleted or overwritten. DLC and title updates are not in it.
 - System file: none asked.
 - Cache: `~/.config/frontend/cache/microsoft-360` (profile, content, `cache_host`, `xenia.log`).
