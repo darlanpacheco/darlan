@@ -22,7 +22,7 @@ import module_cli
 import module_files
 from module_viewer import read_cores, runs, runs_text
 
-BUILD = Path(__file__).resolve().parents[2] / "frontend" / "builds" / "linux"
+BUILD = Path(__file__).resolve().parents[2] / "builds" / "linux"
 EMULATOR = BUILD / "frontend"
 CORES = BUILD / "cores"
 
