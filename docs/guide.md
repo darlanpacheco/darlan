@@ -89,7 +89,7 @@ temp = module_system.read_temp(module_system.find_hwmon("k10temp"))
 ```python
 import module_files
 module_files.list_dir(path)                                  # folders first, then extension, then name
-module_files.walk(".", hidden, module_files.IGNORE, limit=50000)    # the editor's Find Files
+module_files.walk(".", hidden, ignore, limit=50000)                 # the editor's Find Files
 module_files.natural_key                                     # file2 before file10, in arcadia
 ```
 
@@ -361,7 +361,7 @@ event = vim.feed(c.key())                      # None while waiting for the rest
 
 ## Editor config (`deditor.json`)
 
-`deditor` reads formatters (run on save) and language servers from a JSON file, in the same shape as the Neovim
+`deditor` reads formatters (run on save), language servers and `ignore` (the folders Find Files skips) from a JSON file, in the same shape as the Neovim
 `configs.lua`. Looked up in: `-c FILE`, `~/.config/deditor/config.json`, then `deditor.json` next to the script.
 
 ```json
@@ -397,7 +397,7 @@ the commands below). In normal mode letters never type; the arrows move and a nu
 
 | Leader (`␣` = Space) | Does |
 |---|---|
-| `␣e` | find files (hidden ones too; `.git`, `node_modules`... are skipped), with a preview |
+| `␣e` | find files (hidden ones too; the folders in `ignore` of the config, such as `.git` and `.cache`, are skipped), with a preview |
 | `␣tg` | git status (preview is the diff) |
 | `␣tf` | a shell (comes back when it exits) |
 | `␣q` | close the buffer |

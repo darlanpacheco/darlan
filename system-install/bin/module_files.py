@@ -5,16 +5,6 @@ import re
 import stat
 from pathlib import Path
 
-IGNORE = (
-    ".git",
-    "__pycache__",
-    "node_modules",
-    "zig-out",
-    ".zig-cache",
-    ".ruff_cache",
-)  # for walk(ignore=IGNORE)
-
-
 def natural_key(text):
     """Sort key where numbers count by value: file2 before file10."""
     return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", text)]

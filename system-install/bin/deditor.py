@@ -471,7 +471,8 @@ def hover_text(result):
 
 
 def load_config(explicit=None):
-    """filetypes (file name or extension -> filetype), formatters (filetype -> command) and lsps (filetype -> command list).
+    """filetypes (file name or extension -> filetype), formatters (filetype -> command), lsps (filetype -> command list)
+    and ignore (names of the folders that Find Files skips).
 
     Looked up in: -c FILE, ~/.config/deditor/config.json, deditor.json next to this script. None found = empty.
     """
@@ -479,7 +480,7 @@ def load_config(explicit=None):
     path = next((p for p in candidates if p.is_file()), None)
     if explicit and path is None:
         module_cli.die(f"config file not found: {explicit}")
-    config = {"filetypes": {}, "formatters": {}, "lsps": {}}
+    config = {"filetypes": {}, "formatters": {}, "lsps": {}, "ignore": []}
     if path is None:
         return config
     try:
@@ -489,6 +490,10 @@ def load_config(explicit=None):
             if not isinstance(table, dict) or not all(isinstance(v, kind) for v in table.values()):
                 raise ValueError(f"'{key}' must map names to {'a list of arguments' if kind is list else 'a string'}")
             config[key] = table
+        ignore = data.get("ignore", [])
+        if not isinstance(ignore, list) or not all(isinstance(name, str) for name in ignore):
+            raise ValueError("'ignore' must be a list of folder names")
+        config["ignore"] = ignore
     except (OSError, ValueError, AttributeError) as error:
         module_cli.die(f"invalid config {path}: {error}")
     return config
@@ -517,9 +522,9 @@ def disp_col(line, cx):
     return len(line[:cx].expandtabs(TABSTOP))
 
 
-def list_files():
-    """Every file under the current folder, hidden ones too; files.IGNORE (.git, node_modules...) stays out."""
-    return sorted(str(p) for p in module_files.walk(".", True, module_files.IGNORE, limit=50000))
+def list_files(ignore):
+    """Every file under the current folder, hidden ones too; the folders named in `ignore` stay out."""
+    return sorted(str(p) for p in module_files.walk(".", True, ignore, limit=50000))
 
 
 class Buffer:
@@ -600,6 +605,7 @@ class Editor:
         self.c = c
         self.formatters = config["formatters"]
         self.filetypes = config["filetypes"]
+        self.ignore = config["ignore"]
         self.lsp = Lsp(module_git.root() or os.getcwd(), config["lsps"], self.filetypes)
         self.buffers = []
         self.cur = 0
@@ -754,7 +760,7 @@ class Editor:
         return module_ui.pick(self.c, title, items, preview=preview, background=self.draw)
 
     def find_files(self):
-        path = self.pick("Find Files", list_files(), module_ui.file_preview)
+        path = self.pick("Find Files", list_files(self.ignore), module_ui.file_preview)
         if path:
             self.open(path)
 

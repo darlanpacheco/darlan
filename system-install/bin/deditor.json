@@ -1,4 +1,5 @@
 {
+	"ignore": [".git", "__pycache__", "node_modules", "zig-out", ".zig-cache", ".ruff_cache", ".cache"],
 	"filetypes": {
 		"h": "c",
 		"cc": "cpp",
