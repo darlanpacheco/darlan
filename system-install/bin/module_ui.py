@@ -118,8 +118,12 @@ BAR_FULL, BAR_EMPTY = "▮", "-"  # every progress bar; each cell has the color 
 SPARK = " ▁▂▃▄▅▆▇█"
 BORDER = ("┌", "┐", "└", "┘", "─", "│")  # every window; rounded: ("╭", "╮", "╰", "╯", "─", "│")
 
-# The arrow keys are left out on purpose: no program uses them. "up", "down"... come from controllers (module_input.py).
+# The arrows and the d-pad (module_input.py) give the same "up", "down", "left" and "right".
 _NAMED = {
+    curses.KEY_UP: "up",
+    curses.KEY_DOWN: "down",
+    curses.KEY_LEFT: "left",
+    curses.KEY_RIGHT: "right",
     curses.KEY_HOME: "home",
     curses.KEY_END: "end",
     curses.KEY_PPAGE: "pgup",

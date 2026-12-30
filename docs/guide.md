@@ -247,7 +247,7 @@ args = module_cli.parse("What it does.", "input", "dry-run", "verbose", many=("i
 
 | Action | Keys |
 |---|---|
-| up / down / left / right | `i` `k` `j` `l` (**no arrow keys**, in any program) |
+| up / down / left / right | the arrows |
 | confirm / cancel | `Enter` / `Esc` |
 | command line | `:` then `Enter` (`Esc` cancels) |
 | quit | `:q` (`q` alone does nothing) |
