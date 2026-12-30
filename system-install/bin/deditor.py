@@ -23,7 +23,7 @@ TABSTOP = 8
 SCROLLOFF = 8
 CONFIG_DIR = module_cli.config_dir("deditor")
 SEVERITY_RANK = {"error": 0, "warning": 1, "info": 2, "hint": 3}
-COMMANDS = ("dd", "yy", " e", " tg", " tf", " q", " gr", " gh", " h", " df", " dg")  # multi-key commands of normal mode
+COMMANDS = ("dd", "yy", " b", " e", " tg", " tf", " q", " gr", " gh", " h", " df", " dg")  # multi-key commands of normal mode
 
 
 # ---- patterns and ":" lines (Python regex; \< \> are word edges, like Vim) ----
@@ -764,6 +764,12 @@ class Editor:
         if path:
             self.open(path)
 
+    def buffer_list(self):
+        items = [(f"{'+' if b.modified else ' '} {b.name}", i) for i, b in enumerate(self.buffers)]
+        chosen = self.pick("Buffers", items, lambda i: self.buffers[i].lines[:60])
+        if chosen is not None:
+            self.cur = chosen
+
     def git_status(self):
         items = module_git.status()
         if not items:
@@ -1185,6 +1191,8 @@ class Editor:
             self.find(self.search, self.direction)
         elif seq == "N":
             self.find(self.search, -self.direction)
+        elif seq == " b":
+            self.buffer_list()
         elif seq == " e":
             self.find_files()
         elif seq == " tg":

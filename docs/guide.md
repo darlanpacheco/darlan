@@ -398,6 +398,7 @@ the commands below). In normal mode letters never type; the arrows move and a nu
 | Leader (`␣` = Space) | Does |
 |---|---|
 | `␣e` | find files (hidden ones too; the folders in `ignore` of the config, such as `.git` and `.cache`, are skipped), with a preview |
+| `␣b` | the open buffers (`+` marks unsaved changes), with a preview |
 | `␣tg` | git status (preview is the diff) |
 | `␣tf` | a shell (comes back when it exits) |
 | `␣q` | close the buffer |
