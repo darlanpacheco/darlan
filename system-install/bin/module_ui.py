@@ -390,10 +390,10 @@ class Canvas:
 
 
 NAV = {
-    "up": ("up", "i", "ctrl-p"),  # "up"... is the d-pad; ctrl-p / ctrl-n also work while letters are being typed
-    "down": ("down", "k", "ctrl-n"),
-    "left": ("left", "j"),
-    "right": ("right", "l"),
+    "up": ("up", "ctrl-p"),  # "up"... is the arrows and the d-pad; ctrl-p / ctrl-n also work while letters are being typed
+    "down": ("down", "ctrl-n"),
+    "left": ("left",),
+    "right": ("right",),
 }
 _NAV_LOOKUP = {key: action for action, keys in NAV.items() for key in keys}
 _STEPS = {"up": -1, "down": 1}

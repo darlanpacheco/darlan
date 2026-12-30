@@ -352,7 +352,7 @@ event = vim.feed(c.key())                      # None while waiting for the rest
 | `tap_insert` | a key that enters insert mode when tapped alone but still starts commands (Space in `deditor`); give `vim.wait` to `c.key()` and call `vim.timeout()` when it returns `None` |
 
 - **Normal:** letters navigate and are never typed.
-- **Visual** (only with `visual=("v", "V")`, today `deditor`): `v` selects characters, `V` whole lines; `i k j l`,
+- **Visual** (only with `visual=("v", "V")`, today `deditor`): `v` selects characters, `V` whole lines; arrows,
   counts and searches stretch the selection, `o` jumps to its other end, `y` copies, `d`/`x` cut, `c` replaces it with what
   is typed, `p` with what was copied, `:` acts on its lines (`:'<,'>s/a/b/`, `:'<,'>!sort`); `v`, `V` or `Esc` leave.
 - **Insert:** letters type; only `Ctrl-P` / `Ctrl-N` still navigate; `Esc` goes back to normal.
@@ -382,7 +382,7 @@ language whose server has no semantic tokens (pyright, bash) is colored too. The
 Definitions, Diagnostics) show a preview pane: the file, the git diff or the code around the position.
 
 **Modes.** `Esc` is normal mode; tapping `Space` alone enters insert mode (that is why `Space` is also the leader of
-the commands below). In normal mode letters never type; `i k j l` move and a number before a move repeats it (`55k`).
+the commands below). In normal mode letters never type; the arrows move and a number before a move repeats it (`55k`).
 
 | Normal | Does |
 |---|---|
