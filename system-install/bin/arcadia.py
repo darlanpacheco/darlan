@@ -228,8 +228,8 @@ CONFIG_FILE = CONFIG_DIR / "config.json"
 LOG_DIR = CACHE_DIR
 KILL_TIMEOUT = 3.0
 
-HELP = "ik move  j back  l folder  Tab tab  Enter open  x close  X close all  M move  d delete  D folder  / search  s online  o options  :q quit"
-OPTIONS_HELP = "i k option  j l value  Enter or Esc close"
+HELP = (f"{module_ui.nav_hint('up', 'down')} move  {module_ui.nav_hint('left')} back  {module_ui.nav_hint('right')} folder  Tab tab  Enter open  x close  X close all  M move  d delete  D folder  / search  s online  o options  :q quit")
+OPTIONS_HELP = f"{module_ui.nav_hint('up', 'down')} option  {module_ui.nav_hint('left', 'right')} value  Enter or Esc close"
 PAD_PAUSED_HELP = "Home or Select+Start closes the game"
 
 
@@ -532,13 +532,14 @@ def source_entry(node):
 
 
 # Navigation comes from module_ui.NAV (through module_ui.Navigator); this table only has what is specific to the launcher.
-# left / right (j l, the d-pad) walk the tree: "prev_tab" / "next_tab" are the names module_input.py gives the d-pad.
-# "prev_sub" / "next_sub" (Tab, LB / RB) change the tab.
-NAV_ACTIONS = {"up": "up", "down": "down", "left": "prev_tab", "right": "next_tab"}
+# left / right (the arrows, the d-pad) walk the tree: "prev_tab" / "next_tab" are the names module_input.py gives the d-pad.
+# "prev_sub" / "next_sub" (Tab, Shift+left / right, LB / RB) change the tab.
+NAV_ACTIONS = {"up": "up", "down": "down", "left": "prev_tab", "right": "next_tab",
+               "shift-left": "prev_sub", "shift-right": "next_sub"}
 KEYS = {
     "tab": "next_sub", "shift-tab": "prev_sub",
-    "[": "prev_sub", "H": "prev_sub",
-    "]": "next_sub", "L": "next_sub",
+    "[": "prev_sub",
+    "]": "next_sub",
     "enter": "confirm",
     "x": "close",
     "X": "close_all",
@@ -1065,7 +1066,7 @@ class App:
         start = max(0, min(view["row"] - room // 2, len(rows) - room))
         for i, (label, _, _) in enumerate(rows[start:start + room], start):
             self.c.put(self.list_top + 1 + i - start, 2, module_ui.clip(f" {label}", w - 4), module_ui.highlight() if i == view["row"] else 0)
-        self.c.put(h - 1, 1, "i k choose  j l up / into  Enter open/move here  Esc up/cancel", module_ui.style("dim"))
+        self.c.put(h - 1, 1, f"{module_ui.nav_hint('up', 'down')} choose  {module_ui.nav_hint('left', 'right')} up / into  Enter open/move here  Esc up/cancel", module_ui.style("dim"))
 
     def handle_mover_action(self, action):
         view = self.mover

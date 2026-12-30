@@ -9,7 +9,7 @@ that selects.
 
     if event is None:                           # waiting for the rest of a command (" " of " f")
         ...
-    elif event.kind == "move":                  # event.value: "up", "down", "left" or "right"; event.count: times (55k = 55)
+    elif event.kind == "move":                  # event.value: a module_ui.NAV name; event.count: times (55 then down = 55)
     elif event.kind == "mode":                  # event.value: "normal", "insert" or "visual" (already switched)
     elif event.kind == "text":                  # insert mode, a printable character to type
     elif event.kind == "command":               # event.value: the line typed after ":" ("q", "wq"); quit: in module_modal.QUIT
@@ -19,7 +19,7 @@ Navigation is not defined here: it comes from `module_ui.NAV`, through `module_u
 uses this module moves with the same keys as the rest of the project.
 
 Normal mode: letters navigate (and are never typed). Digits before a move or command are a count:
-              `55` then `k` is a "down" event with count 55 (`counts=False` turns this off, for a program
+              `55` then the down arrow is a "down" event with count 55 (`counts=False` turns this off, for a program
               that uses the digits for something else). `insert_keys` enter insert mode. `commands` are
               the multi-key commands of the program: the module waits for the whole sequence and returns it as a
               single "key" event. `tap_insert` is a key that enters insert mode when it is tapped alone, but still

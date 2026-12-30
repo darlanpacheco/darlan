@@ -100,8 +100,8 @@ the one place every program already reads keys from, and all of them got it at o
 k = c.key()          # "up", "enter", "esc"... from the keyboard OR a controller, in every program
 ```
 
-**A key.** Navigation is `i` `k` `j` `l`, defined once in `module_ui.NAV`; `module_modal.py` and `module_ui.Navigator` read it, so no
-program has its own `if key == "j"`.
+**A key.** Navigation is the arrows (and Shift with them), defined once in `module_ui.NAV`; `module_modal.py` and `module_ui.Navigator` read it, so no
+program has its own `if key == "left"` table, and the help texts write the keys with `module_ui.nav_hint`.
 
 **A preview.** The editor's pickers and the file browser show files the same way, because the preview is a
 component, not code inside either of them:
@@ -264,9 +264,9 @@ Besides the standard keys, each program has its own. `arcadia` and `dtop` show t
 
 | Key | Does |
 |---|---|
-| `i` `k` / `N` + `i` `k` | move / jump N items (`55` then `k`) |
-| `j` / `l` | back to the parent folder / into the selected folder |
-| `Tab` / `Shift-Tab`, `[` `]` | change tab |
+| `↑` `↓` / `N` + `↑` `↓` | move / jump N items (`55` then `↓`) |
+| `←` / `→` | back to the parent folder / into the selected folder |
+| `Tab` / `Shift-Tab`, `[` `]`, `Shift` + `←` `→` | change tab |
 | `d` / `D` | delete the file / the whole folder (to the trash) |
 | `Enter` | open the file or folder |
 | `x` / `X` | close the game / close all |
@@ -280,8 +280,8 @@ A file opens in the core of its extension. PlayStation discs are `.chd` files na
 
 A running game shows on the right of the border as `▶ 2  1/60` (games open, position). With a controller, `Home` or `Select+Start` closes the game. The help is cut with `…` when the terminal is narrow (it needs about 170 columns).
 
-Every tab is a tree of folders in the one list window, named on its border (`roms/nintendo-64`): `l` goes into a folder,
-`j` comes back. `all/` lists every file of the tab at once; `sources` is the `-s` folder, read like any other tab, where `s` searches a source and downloads into its folder. The `-r` folder holds the romsets the `minerva` source copies from and is never a tab.
+Every tab is a tree of folders in the one list window, named on its border (`roms/nintendo-64`): `→` goes into a folder,
+`←` comes back. `all/` lists every file of the tab at once; `sources` is the `-s` folder, read like any other tab, where `s` searches a source and downloads into its folder. The `-r` folder holds the romsets the `minerva` source copies from and is never a tab.
 Every folder and file on disk is listed, empty folders too; `Enter` on a file arcadia cannot open shows its path. A search (`/`) looks
 in everything below the current folder. With a controller, the d-pad walks the tree and `LB` / `RB` change the tab.
 
@@ -289,8 +289,8 @@ in everything below the current folder. With a controller, the d-pad walks the t
 
 | Key | Does |
 |---|---|
-| `i` `k` / `N` + `i` `k` | up / down / jump N items |
-| `j` / `l` | go to the parent folder / enter the selected folder |
+| `↑` `↓` / `N` + `↑` `↓` | up / down / jump N items |
+| `←` / `→` | go to the parent folder / enter the selected folder |
 | `Space` | mark or unmark (several can be marked) |
 | `Enter` | finish: prints the marked paths, or the selected one if nothing is marked |
 | `:q` | finish: prints the current folder |
@@ -304,9 +304,9 @@ The output is meant to be captured (`files=$(dexplorer -i .)`): the screen is dr
 
 | Key | Does |
 |---|---|
-| `i` `k` | select a device or a program |
-| `j` / `l` | volume down / up 1%, at most 150% (`25` then `l` = up 25%) |
-| `J` / `L` | down / up 10% |
+| `↑` `↓` | select a device or a program |
+| `←` / `→` | volume down / up 1%, at most 150% (`25` then `→` = up 25%) |
+| `Shift` + `←` / `→` | down / up 10% |
 | `m` | mute or unmute |
 | `Enter` | make the selected device the default (`●`) |
 | `Tab` | Output / Input |
@@ -337,7 +337,7 @@ event = vim.feed(c.key())                      # None while waiting for the rest
 
 | `event.kind` | `event.value` |
 |---|---|
-| `move` | `up` `down` `left` `right` (the `module_ui.NAV` names); `event.count` repeats it: `55` then `k` = 55 down |
+| `move` | `up` `down` `left` `right` (the `module_ui.NAV` names); `event.count` repeats it: `55` then `↓` = 55 down |
 | `mode` | `normal`, `insert` or `visual` (already switched) |
 | `text` | a printable character typed in insert mode |
 | `command` | the line typed after `:` (`q`, `wq`); the ones that quit are in `module_modal.QUIT` |
@@ -382,7 +382,7 @@ language whose server has no semantic tokens (pyright, bash) is colored too. The
 Definitions, Diagnostics) show a preview pane: the file, the git diff or the code around the position.
 
 **Modes.** `Esc` is normal mode; tapping `Space` alone enters insert mode (that is why `Space` is also the leader of
-the commands below). In normal mode letters never type; the arrows move and a number before a move repeats it (`55k`).
+the commands below). In normal mode letters never type; the arrows move and a number before a move repeats it (`55` then `↓`).
 
 | Normal | Does |
 |---|---|

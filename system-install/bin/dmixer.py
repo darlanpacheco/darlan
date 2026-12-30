@@ -13,14 +13,15 @@ import module_modal
 import module_ui
 
 STEP, BIG_STEP, TOP = 1, 10, 150  # percent per key press (plain, with Shift), and the loudest a volume goes
-BIG = {"J": -BIG_STEP, "L": BIG_STEP}
+BIG = {"shift-left": -BIG_STEP, "shift-right": BIG_STEP}
 REFRESH = 1000  # ms: programs start and stop playing on their own
 # tab -> (name, (pactl list, pactl object) of the devices, the same of the programs)
 TABS = (
     ("Output", ("sinks", "sink"), ("sink-inputs", "sink-input")),
     ("Input", ("sources", "source"), ("source-outputs", "source-output")),
 )
-HELP = "i k select  j l volume 1  J L volume 10  m mute  Enter default  Tab output/input  :q quit"
+HELP = (f"{module_ui.nav_hint('up', 'down')} select  {module_ui.nav_hint('left', 'right')} volume {STEP}  "
+        f"{module_ui.nav_hint('shift-left', 'shift-right')} volume {BIG_STEP}  m mute  Enter default  Tab output/input  :q quit")
 
 # kind: what pactl calls it in its commands; key: what set-* takes (a device name or a stream index)
 Item = namedtuple("Item", "kind key name volumes muted default")
@@ -126,16 +127,16 @@ def main(c):
             continue
         item = items[cursor] if items else None
         if event.kind == "move":
-            if event.value in ("up", "down"):
+            if event.value in BIG and item:
+                change_volume(item, BIG[event.value] * event.count)
+            elif event.value in ("up", "down"):
                 cursors[tab] = max(0, min(cursor + module_ui.Navigator.step(event.value) * event.count, len(items) - 1))
-            elif item:
+            elif item and event.value in ("left", "right"):
                 sign = 1 if event.value == "right" else -1
                 change_volume(item, sign * (event.count if typed else STEP))
         elif event.kind == "command":
             if event.value in module_modal.QUIT:
                 return
-        elif event.value in BIG and item:
-            change_volume(item, BIG[event.value])
         elif event.value == "m" and item:
             pactl(f"set-{item.kind}-mute", str(item.key), "toggle")
         elif event.value == "enter" and item and item.kind in ("sink", "source"):

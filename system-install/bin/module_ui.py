@@ -124,6 +124,10 @@ _NAMED = {
     curses.KEY_DOWN: "down",
     curses.KEY_LEFT: "left",
     curses.KEY_RIGHT: "right",
+    curses.KEY_SR: "shift-up",
+    curses.KEY_SF: "shift-down",
+    curses.KEY_SLEFT: "shift-left",
+    curses.KEY_SRIGHT: "shift-right",
     curses.KEY_HOME: "home",
     curses.KEY_END: "end",
     curses.KEY_PPAGE: "pgup",
@@ -398,9 +402,23 @@ NAV = {
     "down": ("down", "ctrl-n"),
     "left": ("left",),
     "right": ("right",),
+    "shift-up": ("shift-up",),
+    "shift-down": ("shift-down",),
+    "shift-left": ("shift-left",),
+    "shift-right": ("shift-right",),
 }
+_SYMBOLS = {"up": "↑", "down": "↓", "left": "←", "right": "→"}
 _NAV_LOOKUP = {key: action for action, keys in NAV.items() for key in keys}
 _STEPS = {"up": -1, "down": 1}
+
+
+def nav_hint(*actions):
+    """How the help texts write the keys of some NAV actions: the first key of each, so a help never goes stale."""
+    keys = [NAV[action][0] for action in actions]
+    shift = all(key.startswith("shift-") for key in keys)
+    if shift:
+        keys = [key.removeprefix("shift-") for key in keys]
+    return ("Shift+" if shift else "") + "".join(_SYMBOLS.get(key, key) for key in keys)
 
 
 class Navigator:
