@@ -26,8 +26,15 @@ import module_trash
 import module_ui
 import module_viewer
 from sources import discover as source_names
+from sources.covers import COVERS
 from sources.module_browse import ROOT as SOURCES_TAB, Browser, is_virtual, source_of
 
+TITLE_ROWS = 2  # under the picture: a blank one and the name
+# width over height of the box of each console: every cover of a console takes the same room, one too far off is not shown
+COVER_SHAPES = {"nintendo-snes": 0.55, "nintendo-64": 0.71, "nintendo-gba": 1.0, "sony-ps1": 1.0, "nintendo-nsw": 2 / 3,
+                "nintendo-nsw-2": 2 / 3, "sony-ps4": 2 / 3, "microsoft-360": 2 / 3}
+SHAPE_SLACK = 0.1
+UPRIGHT_SHAPE = 0.71  # NES, Mega Drive, Master System, PS2 and arcade flyers
 COVER_PERCENT = 35  # of the window, for the picture of what is selected
 TAB_ORDER = ["roms", "musics", "animes", "movies"]
 IGNORED_FOLDERS = {"projects"}  # the -s and -r folders are left out too, wherever they are
@@ -229,7 +236,7 @@ CONFIG_FILE = CONFIG_DIR / "config.json"
 LOG_DIR = CACHE_DIR
 KILL_TIMEOUT = 3.0
 
-HELP = (f"{module_ui.nav_hint('up', 'down')} move  {module_ui.nav_hint('left')} back  {module_ui.nav_hint('right')} folder  Tab tab  Enter open  x close  X close all  M move  d delete  D folder  / search  s online  o options  :q quit")
+HELP = (f"{module_ui.nav_hint('up', 'down')} move  {module_ui.nav_hint('left')} back  {module_ui.nav_hint('right')} folder  Tab tab  Enter open  x close  X close all  M move  d delete  D folder  / search  s online  i cover  o options  :q quit")
 OPTIONS_HELP = f"{module_ui.nav_hint('up', 'down')} option  {module_ui.nav_hint('left', 'right')} value  Enter or Esc close"
 PAD_PAUSED_HELP = "Home or Select+Start closes the game"
 
@@ -497,7 +504,8 @@ def other_entry(path):
 def load_entries(root, tab):
     """Every file below a folder, in every tab: the ones that open and the ones that do not."""
     games, others = [], []
-    for path in module_files.walk(tab):
+    found = list(module_files.walk(tab))
+    for path in found:
         entry = file_entry(root, tab, path)
         if entry:
             games.append(entry)
@@ -551,6 +559,7 @@ KEYS = {
     "d": "delete",
     "D": "delete_group",
     "c": "setup",
+    "i": "cover",
     "o": "options",
     "O": "options_global",
 }
@@ -592,6 +601,7 @@ class App:
             if warm:
                 threading.Thread(target=warm, daemon=True).start()
         self.downloads = []
+        self.cover_return = []  # the folders to go back to once a cover was chosen
         self.osk = None  # the search keyboard while it is open
         self.osk_source = ""
 
@@ -892,14 +902,61 @@ class App:
         return pad + sound
 
     def cover(self, entry):
-        """The picture of the selected entry: itself, or an image with the same name next to it."""
+        """The picture of the selected entry: an image is its own; a game has the one in the covers folder."""
         if entry is None or entry.is_dir or is_virtual(entry.path):
             return None
-        if module_ui.is_image(entry.path):
-            candidates = [entry.path]
+        if not self.is_game(entry):
+            return entry.path if module_ui.is_image(entry.path) and module_ui.can_show_image(entry.path) else None
+        folder = COVERS / RULES[entry.path.suffix.lower()][1]
+        candidates = [folder / (entry.path.stem + extension) for extension in module_ui.IMAGE_EXTENSIONS]
+        found = [p for p in candidates if module_ui.can_show_image(p) and p.is_file() and self.fits(p, self.shape(entry))]
+        return max(found, key=lambda p: p.stat().st_mtime) if found else None  # the one chosen last
+
+    @staticmethod
+    def shape(game):
+        return COVER_SHAPES.get(RULES[game.path.suffix.lower()][1], UPRIGHT_SHAPE)
+
+    @staticmethod
+    def fits(path, shape):
+        width, height = module_ui.image_size(path) or (0, 0)
+        return height > 0 and abs(width / height / shape - 1) <= SHAPE_SLACK
+
+    def side_picture(self, entry):
+        """(file or None, shape, text without a file, title) of the right window; None when there is no such window."""
+        if entry is None:
+            return None
+        if is_virtual(entry.path):
+            return self.found_cover(entry)
+        cover = self.cover(entry)
+        if not cover and not self.is_game(entry):
+            return None
+        shape = self.shape(entry) if self.is_game(entry) else None
+        return cover, shape, "No cover: i searches one", entry.path.stem.replace("-", " ").upper()
+
+    def found_cover(self, entry):
+        """A result of a cover search, shown before it is chosen."""
+        if self.browser is None or source_of(entry.path) != "covers" or entry.path not in self.browser.items:
+            return None
+        source, result = self.browser.items[entry.path]
+        picture, error = source.preview(result)
+        if not picture:
+            return None, None, error or "Loading…", result.title
+        game = source.game
+        shape = COVER_SHAPES.get(game[1], UPRIGHT_SHAPE) if game else None
+        if shape and not self.fits(picture, shape):
+            return picture, None, "", "OFF SHAPE: IT WOULD NOT BE SHOWN"
+        return picture, shape, "", result.title
+
+    def draw_picture(self, x, width, h, picture, shape, missing, title):
+        c = self.c
+        c.box(3, x, h - 3, width)
+        used = 1
+        if picture:
+            used = c.image(self.list_top, x + 1, self.list_rows - TITLE_ROWS, width - 2, picture, shape)
         else:
-            candidates = [entry.path.with_suffix(extension) for extension in module_ui.IMAGE_EXTENSIONS]
-        return next((p for p in candidates if module_ui.can_show_image(p) and p.is_file()), None)
+            c.put(self.list_top, x + 2, module_ui.clip(missing, width - 4))
+        title = module_ui.clip(title, width - 4)
+        c.put(self.list_top + used + 1, x + (width - len(title)) // 2, title, module_ui.style("bold"))
 
     def draw(self):
         c = self.c
@@ -933,18 +990,18 @@ class App:
         if self.running:
             position = f"▶ {len(self.running)}  {position}"
         footer, footer_role = self.footer(current)
-        self.vim.draw(c, h - 1, c.box(3, 0, h - 3, w, self.crumb(), right=position, footer=footer,
+        picture = self.side_picture(current) if module_ui.shows_pictures() else None
+        side = w * COVER_PERCENT // 100 if picture else 0
+        list_w = w - side
+        self.vim.draw(c, h - 1, c.box(3, 0, h - 3, list_w, self.crumb(), right=position, footer=footer,
                                       footer_role=footer_role, reserve=self.vim.width))
+        if picture:
+            self.draw_picture(list_w, side, h, *picture)
 
         if current is None:
             c.put(self.list_top, 3, "No matches" if self.query else "Empty folder", module_ui.style("dim"))
         else:
             label_w = min(20, max(6, *(len(e.label) for e in items)))
-
-            cover = self.cover(current)
-            side = w * COVER_PERCENT // 100 if cover else 0
-            if cover:
-                c.image(self.list_top, w - side, self.list_rows, side - 2, cover)
 
             def paint(c_, y, x, w_, entry, is_sel):
                 run = None if entry.is_dir else self.running_for(entry)
@@ -959,7 +1016,7 @@ class App:
                 label_attr = module_ui.style(entry.color or "dim", bold=True)
                 c_.put(y, x + w_ - label_w - 2, f"{module_ui.clip(entry.label, label_w):>{label_w}}", label_attr)
 
-            self.listview.draw(c, self.list_top, 1, self.list_rows, w - 2 - side, items, paint)
+            self.listview.draw(c, self.list_top, 1, self.list_rows, list_w - 2, items, paint)
 
         if self.osk:
             self.osk.draw(c)
@@ -1185,6 +1242,8 @@ class App:
             self.message = f"Missing: {entry.label}/{entry.name} is on the list but not in the library (sources tab: s to search)"
         elif entry.kind == SAVED:
             self.message = entry.target
+        elif source_of(entry.path) == "covers" and entry.path in self.cache and is_virtual(entry.path):
+            self.start_download(self.cache[entry.path][0])
         elif entry.kind == DOWNLOAD:
             self.start_download(entry)
         elif entry.kind == MORE:
@@ -1194,6 +1253,9 @@ class App:
             self.draw()
             if self.load_virtual(entry.path):
                 self.message = ""
+                if source_of(entry.path) == "covers":  # one picture per result: no folder to walk into
+                    self.start_download(self.cache[entry.path][0])
+                    return
                 self.stack.append(entry.path)
                 self.clear_search()
                 self.sounds.play("enter")
@@ -1229,7 +1291,30 @@ class App:
         if not self.browser.can_search(name):
             self.fail(f"{name} has no search")
             return
+        if name == "covers":
+            self.browser.source(name).game = None
         self.osk, self.osk_source = module_osk.Osk(f"search {name}"), name
+
+    def find_cover(self):
+        """`i` on a game: search its box art; what is chosen is saved next to it."""
+        entry = self.selected(self.visible())
+        if not self.is_game(entry):
+            self.fail("Select a game to search its cover")
+            return
+        if self.browser is None:
+            self.fail("No search: quit (:q) and start arcadia with -s <sources folder>")
+            return
+        self.browser.source("covers").game = (entry.path, RULES[entry.path.suffix.lower()][1])
+        self.cover_return = list(self.stack)
+        name = entry.path.stem.replace("-", " ")
+        self.osk, self.osk_source = module_osk.Osk("search cover", name), "covers"
+
+    @staticmethod
+    def is_game(entry):
+        if entry is None or entry.is_dir or is_virtual(entry.path) or entry.kind not in (CORE, NATIVE):
+            return False
+        rule = RULES.get(entry.path.suffix.lower())
+        return bool(rule) and not str(rule[1]).startswith("file-")
 
     def finish_search(self, text):
         name, text = self.osk_source, text.strip()
@@ -1246,7 +1331,7 @@ class App:
         if not self.load_virtual(path) or not self.cache[path]:
             self.fail(f"nothing found for “{text}”")
             return
-        self.stack = [SOURCES_TAB / name, path]
+        self.stack = [*(self.cover_return if name == "covers" else []), SOURCES_TAB / name, path]
         self.clear_search()
         self.message = ""
         self.sounds.play("enter")
@@ -1310,6 +1395,8 @@ class App:
                     self.cache.pop(SOURCES_TAB, None)
                     self.message = f"✓ saved {job['target']}"
                     self.sounds.play("connect")
+                    if source_of(job["path"]) == "covers" and self.browser.source("covers").game:
+                        self.stack = list(self.cover_return)
             elif job["stage"]:
                 self.message = f"⚙ {job['name']}: {job['stage']}…"
             else:
@@ -1393,6 +1480,8 @@ class App:
             self.back()
         elif action == "search":
             self.searching = True
+        elif action == "cover":
+            self.find_cover()
         elif action == "find":
             self.find_online()
         elif action == "sound":

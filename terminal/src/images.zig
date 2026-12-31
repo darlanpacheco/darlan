@@ -1,6 +1,7 @@
 const std = @import("std");
 const c = @import("c");
 const webp = @import("webp");
+const gif = @import("gif.zig");
 const Term = @import("term.zig").Term;
 
 pub const Image = struct {
@@ -10,7 +11,31 @@ pub const Image = struct {
     width: u32,
     height: u32,
     pixels: []u8,
+    delays: []u32 = &.{},
+    started: u64 = 0,
+
+    pub fn frameBytes(image: *const Image) []const u8 {
+        const size = @as(usize, image.width) * image.height * 4;
+        return image.pixels[image.frameAt(milliseconds()).index * size ..][0..size];
+    }
+
+    pub fn frameAt(image: *const Image, now: u64) gif.Frame {
+        if (image.delays.len < 2) return .{ .index = 0, .remaining = 0 };
+        return gif.frameAt(image.delays, now -| image.started);
+    }
+
+    pub fn free(image: Image, gpa: std.mem.Allocator) void {
+        gpa.free(image.pixels);
+        gpa.free(image.delays);
+    }
 };
+
+pub fn milliseconds() u64 {
+    var time: c.struct_timespec = undefined;
+    _ = c.clock_gettime(c.CLOCK_MONOTONIC, &time);
+    return @as(u64, @intCast(time.tv_sec)) * 1000 + @as(u64, @intCast(time.tv_nsec)) / 1_000_000;
+}
+
 pub const Placement = struct {
     image: u64,
     id: u32,
@@ -73,7 +98,7 @@ pub const Store = struct {
     }
 
     pub fn clear(s: *Store) void {
-        for (s.list.items) |image| s.gpa.free(image.pixels);
+        for (s.list.items) |image| image.free(s.gpa);
         s.list.clearRetainingCapacity();
         s.placements.clearRetainingCapacity();
         s.bytes = 0;
@@ -92,7 +117,7 @@ pub const Store = struct {
             if (s.placements.items[i].image == image.serial) _ = s.placements.orderedRemove(i);
         }
         s.bytes -= image.pixels.len;
-        s.gpa.free(image.pixels);
+        image.free(s.gpa);
     }
 
     pub fn eraseRows(s: *Store, alternate: bool, from: u64, to: u64) void {
@@ -213,7 +238,7 @@ fn run(t: *Term, cmd: Command, payload: []const u8) !void {
                 return answer(t, cmd, cmd.id, if (err == error.NoFile) "ENOENT:cannot read" else "EINVAL:bad image data");
             };
             if (cmd.action == 'q') {
-                s.gpa.free(image.pixels);
+                image.free(s.gpa);
                 return answer(t, cmd, cmd.id, "OK");
             }
             var stored = image;
@@ -361,6 +386,14 @@ fn load(s: *Store, cmd: Command, payload: []const u8) !Image {
         var stream: std.compress.flate.Decompress = .init(&input, .zlib, window);
         _ = try stream.reader.streamRemaining(&inflated.writer);
         data = inflated.written();
+    }
+
+    if (cmd.format == 100) {
+        if (try gif.decode(gpa, data, max_bytes, max_side)) |animation| {
+            const serial = s.next_serial;
+            s.next_serial += 1;
+            return .{ .id = cmd.id, .number = cmd.number, .serial = serial, .width = animation.width, .height = animation.height, .pixels = animation.pixels, .delays = animation.delays, .started = milliseconds() };
+        }
     }
 
     var width = cmd.width;

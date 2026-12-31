@@ -281,7 +281,12 @@ A file opens in the core of its extension. PlayStation discs are `.chd` files na
 
 A running game shows on the right of the border as `▶ 2  1/60` (games open, position). With a controller, `Home` or `Select+Start` closes the game. The help is cut with `…` when the terminal is narrow (it needs about 170 columns).
 
-In `dterm`, an image, or a game with an image of the same name next to it (`hades.nsp` and `hades.jpg`), shows it on the right of the list.
+In `dterm`, a selected game or image has a window on the right with its picture, and a game its name in capitals under it.
+Covers live in `system-install/bin/covers/<console>/`, next to `sounds/`, named like the game: nothing is written in the
+library. `i` searches the cover of the selected game in the `covers` source, which shows each picture before it is chosen.
+Each console takes them from one place and shows them in one shape (the Japanese box for SNES and N64, which stands
+upright; a picture too far from that shape is not shown): libretro box art, and the 600x900 covers of Steam for Switch,
+PS4 and 360 (only games sold there). No key is needed.
 
 Every tab is a tree of folders in the one list window, named on its border (`roms/nintendo-64`): `→` goes into a folder,
 `←` comes back. `all/` lists every file of the tab at once; `sources` is the `-s` folder, read like any other tab, where `s` searches a source and downloads into its folder. The `-r` folder holds the romsets the `minerva` source copies from and is never a tab.

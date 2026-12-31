@@ -35,6 +35,7 @@ pub fn build(builder: *std.Build) void {
             .flags = &.{ "-DPLUTOVG_BUILD_STATIC", "-I" ++ shared ++ "/include/plutovg", "-O3" },
         });
     }
+    module.addCSourceFile(.{ .file = .{ .cwd_relative = "src/gif.c" }, .flags = &.{ "-I" ++ shared ++ "/include/plutovg", "-O3", "-fno-sanitize=undefined" } });
     module.addLibraryPath(.{ .cwd_relative = shared ++ "/libs/glfw" });
     module.linkSystemLibrary("glfw3", .{ .preferred_link_mode = .static, .needed = true });
     for ([_][]const u8{ "vulkan", "X11", "pthread", "dl", "m", "util" }) |library| {

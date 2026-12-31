@@ -245,6 +245,10 @@ def is_image(path):
     return str(path).lower().endswith(IMAGE_EXTENSIONS)
 
 
+def shows_pictures():
+    return os.environ.get("TERM_PROGRAM") == "dterm" or "KITTY_WINDOW_ID" in os.environ
+
+
 def can_show_image(path):
     """dterm reads every format above; kitty only takes PNG this way. Other terminals show no pictures."""
     if os.environ.get("TERM_PROGRAM") == "dterm":
@@ -345,39 +349,40 @@ class Canvas:
         self.scr.refresh()
         self.show_image()
 
-    def image(self, y, x, h, w, path):
-        """A picture fit inside h rows and w columns, shown on refresh. False if this terminal cannot."""
-        if h < 1 or w < 1 or not can_show_image(path) or not image_size(path):
-            return False
-        self.wanted_image = (y, x, h, w, os.path.abspath(path))
-        return True
+    def image(self, y, x, h, w, path, shape=None):
+        """A picture fit inside h rows and w columns, shown on refresh. The rows it takes, 0 if this terminal cannot.
+        With a shape (width over height) the picture is stretched to it, so different files take the same room."""
+        size = h >= 1 and w >= 1 and can_show_image(path) and image_size(path)
+        if not size or not all(size):
+            return 0
+        cell_w, cell_h = cell_size()
+        width, height = (shape, 1) if shape else size
+        # one side is given and the terminal works out the other one: the proportions stay exact
+        if w * cell_w * height <= h * cell_h * width:
+            columns, rows = w, max(1, min(h, round(w * cell_w * height / width / cell_h)))
+            side = f"c={w}"
+        else:
+            columns, rows = max(1, int(h * cell_h * width / height / cell_w)), h
+            side = f"r={h}"
+        if shape:  # both sides given: the terminal stretches to them
+            side = f"c={columns},r={rows}"
+        self.wanted_image = (y, x + (w - columns) // 2, side, os.path.abspath(path))
+        return rows
 
     def show_image(self):
         if not self.wanted_image:
             self.drop_image()
             return
-        y, x, h, w, path = self.wanted_image
+        y, left, side, path = self.wanted_image
         try:
             stamp = (path, os.stat(path).st_mtime_ns)
         except OSError:
-            self.drop_image()
-            return
-        size = image_size(path)
-        if not size or not all(size):
             self.drop_image()
             return
         out = b""
         if stamp != self.sent_image:
             out += graphics("a=d,d=A") + graphics(f"a=t,f=100,t=f,i={IMAGE_ID}", os.fsencode(path))
             self.sent_image = stamp
-        cell_w, cell_h = cell_size()
-        width, height = size
-        # only one side is given, the terminal works out the other one: the proportions stay exact
-        if w * cell_w * height <= h * cell_h * width:
-            columns, side = w, f"c={w}"
-        else:
-            columns, side = max(1, h * cell_h * width // (height * cell_w)), f"r={h}"
-        left = x + (w - columns) // 2
         out += f"\x1b7\x1b[{y + 1};{left + 1}H".encode()
         out += graphics(f"a=p,i={IMAGE_ID},p=1,C=1,{side}") + b"\x1b8"
         os.write(1, out)  # again on every refresh: text erased by curses takes the picture with it

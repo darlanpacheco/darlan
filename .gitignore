@@ -9,3 +9,6 @@ __pycache__/
 
 # upstream sources the cores are ported from: cloned locally, never committed
 /tmp/
+
+# covers arcadia downloads: the user's, not the project's
+/system-install/bin/covers/

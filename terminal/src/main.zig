@@ -1,5 +1,6 @@
 const std = @import("std");
 const c = @import("c");
+const images = @import("images.zig");
 const term_ = @import("term.zig");
 const Term = term_.Term;
 const Cell = term_.Cell;
@@ -10,6 +11,7 @@ const Quad = render.Quad;
 
 test {
     _ = term_;
+    _ = @import("gif.zig");
     _ = colors;
 }
 
@@ -32,6 +34,7 @@ const App = struct {
     out: std.ArrayList(u8) = .empty,
     dirty: bool = true,
     resized: bool = true,
+    next_frame: ?u64 = null,
     back: usize = 0,
     anchor: ?Point = null,
     head: Point = .{ .line = 0, .col = 0 },
@@ -207,7 +210,12 @@ const App = struct {
             const row = @as(i64, @intCast(p.line)) - top;
             if (row >= @as(i64, @intCast(t.rows)) or row + p.rows <= 0) continue;
             const image = t.images.find(p.image) orelse continue;
+            const now = images.milliseconds();
             if (!try app.renderer.useImage(image)) continue;
+            if (image.delays.len > 1) {
+                const change = now + image.frameAt(now).remaining;
+                app.next_frame = if (app.next_frame) |other| @min(other, change) else change;
+            }
             try app.batch(image.serial);
             const x: f32 = @floatFromInt(padding + @as(i64, p.col * app.font.cell_w) + p.offset_x);
             const y: f32 = @floatFromInt(padding + row * app.font.cell_h + p.offset_y);
@@ -224,6 +232,7 @@ const App = struct {
     }
 
     fn build(app: *App) !void {
+        app.next_frame = null;
         app.quads.clearRetainingCapacity();
         app.batches.clearRetainingCapacity();
         const t = &app.term;
@@ -301,6 +310,12 @@ const App = struct {
             }
         }
         try app.pictures(false);
+    }
+
+    fn sleep(app: *App) void {
+        const change = app.next_frame orelse return c.glfwWaitEvents();
+        const left = change -| images.milliseconds();
+        if (left > 0) c.glfwWaitEventsTimeout(@as(f64, @floatFromInt(left)) / 1000);
     }
 
     fn frame(app: *App) !void {
@@ -614,9 +629,12 @@ pub fn main(init: std.process.Init) !void {
     var open = true;
     var waiting = true;
     while (open and c.glfwWindowShouldClose(window) == 0) {
+        if (app.next_frame) |change| if (images.milliseconds() >= change) {
+            app.dirty = true;
+        };
         if (app.resized) try app.resize();
         if (app.dirty) try app.frame();
-        if (!waiting) c.glfwPollEvents() else if (app.out.items.len > 0) c.glfwWaitEventsTimeout(0.005) else if (!app.dirty and !app.resized) c.glfwWaitEvents() else c.glfwPollEvents();
+        if (!waiting) c.glfwPollEvents() else if (app.out.items.len > 0) c.glfwWaitEventsTimeout(0.005) else if (!app.dirty and !app.resized) app.sleep() else c.glfwPollEvents();
 
         var total: usize = 0;
         var drained = false;

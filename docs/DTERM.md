@@ -1,6 +1,6 @@
 # dterm
 
-GPU terminal for Linux (Wayland and X11), written in Zig with Vulkan. Images by the kitty graphics protocol: `f=100` takes PNG, JPEG, GIF and BMP (the stb_image of
+GPU terminal for Linux (Wayland and X11), written in Zig with Vulkan. Images by the kitty graphics protocol: `f=100` takes PNG, JPEG, GIF (animated too) and BMP (the stb_image of
 plutovg) and WebP (the decoder of the frontend's viewer).
 
 ## Build
@@ -34,9 +34,13 @@ Use `safe`, not `fast`: the terminal reads bytes from any program.
 - No filtering: images are drawn with nearest sampling.
 - Libraries only for the window (GLFW) and for font outlines and images (plutovg).
 
+An animated GIF starts when it is sent and loops; placing it again does not restart it. All its frames are kept decoded,
+so one that would take more than 320 MiB shows its first frame only. The terminal wakes up only when the next frame of a
+picture on screen is due.
+
 ## Layout
 
-`src/term.zig` VT parser and grid, `src/images.zig` kitty graphics, `src/font.zig` glyph atlas, `src/render.zig` Vulkan,
+`src/term.zig` VT parser and grid, `src/images.zig` kitty graphics, `src/gif.zig` and `src/gif.c` animated GIF, `src/font.zig` glyph atlas, `src/render.zig` Vulkan,
 `src/main.zig` window, shell and input, `src/shaders/`.
 
 ## Missing

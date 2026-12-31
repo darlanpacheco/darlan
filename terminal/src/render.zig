@@ -3,7 +3,8 @@ const c = @import("c");
 const shaders = @import("shaders");
 const Font = @import("font.zig").Font;
 const atlas_size = @import("font.zig").atlas_size;
-const Image = @import("images.zig").Image;
+const images = @import("images.zig");
+const Image = images.Image;
 
 pub const Quad = extern struct {
     destination: [4]f32,
@@ -21,6 +22,7 @@ const Texture = struct {
     width: u32 = 0,
     height: u32 = 0,
     used: bool = false,
+    frame: usize = 0,
 };
 const max_textures = 1024;
 const max_images_per_swapchain = 16;
@@ -324,8 +326,13 @@ pub const Renderer = struct {
     }
 
     pub fn useImage(r: *Renderer, image: *const Image) !bool {
+        const frame = image.frameAt(images.milliseconds()).index;
         if (r.textures.getPtr(image.serial)) |texture| {
             texture.used = true;
+            if (texture.frame != frame) {
+                try r.fill(texture.*, image.frameBytes());
+                texture.frame = frame;
+            }
             return true;
         }
         var limits: c.VkPhysicalDeviceProperties = undefined;
@@ -334,7 +341,8 @@ pub const Renderer = struct {
         if (r.textures.count() >= max_textures - 1) return false;
         var texture = try r.createTexture(image.width, image.height);
         errdefer r.destroyTexture(texture);
-        try r.fill(texture, image.pixels);
+        try r.fill(texture, image.frameBytes());
+        texture.frame = frame;
         texture.used = true;
         try r.textures.put(r.gpa, image.serial, texture);
         return true;
