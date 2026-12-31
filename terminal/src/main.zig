@@ -10,13 +10,13 @@ const Quad = render.Quad;
 
 test {
     _ = term_;
+    _ = colors;
 }
 
-const background: u32 = 0x0f0f0f;
-const foreground: u32 = 0xd8d8d8;
-const selection_color: u32 = 0x404040;
-const palette = [16]u32{ 0x181818, 0xac4242, 0x90a959, 0xf4bf75, 0x6a9fb5, 0xaa759f, 0x75b5aa, 0xd8d8d8, 0x6b6b6b, 0xc55555, 0xaac474, 0xfeca88, 0x82b8c8, 0xc28cb8, 0x93d3c3, 0xf8f8f8 };
-const padding = 2;
+const colors = @import("palette.zig");
+const background = colors.background;
+const foreground = colors.text;
+const padding = 0;
 
 const Point = struct { line: u64, col: usize };
 
@@ -169,12 +169,12 @@ const App = struct {
     }
 
     fn color(app: *App, value: u32, fallback: u32, bold: bool) u32 {
-        _ = app;
         if (value == term_.default_color) return fallback;
         if (value >> 24 == 1) return value & 0xffffff;
         var n = value & 255;
         if (bold and n < 8) n += 8;
-        if (n < 16) return palette[n];
+        if (app.term.palette[n]) |chosen| return chosen;
+        if (n < 16) return colors.ansi[n];
         if (n >= 232) {
             const gray = 8 + (n - 232) * 10;
             return gray << 16 | gray << 8 | gray;
@@ -239,13 +239,15 @@ const App = struct {
             const line = t.viewLine(row, if (t.on_alternate) 0 else app.back);
             const absolute = top + row;
             for (line, 0..) |cell, col| {
-                var fg = app.color(cell.fg, foreground, cell.attrs.bold);
-                var bg = app.color(cell.bg, background, false);
+                var fg = colors.nearest(app.color(cell.fg, foreground, cell.attrs.bold));
+                var bg = colors.behind(app.color(cell.bg, background, false));
                 if (cell.attrs.inverse) std.mem.swap(u32, &fg, &bg);
                 if (range) |r| {
                     const after = absolute > r[0].line or (absolute == r[0].line and col >= r[0].col);
                     const before = absolute < r[1].line or (absolute == r[1].line and col <= r[1].col);
-                    if (after and before) bg = selection_color;
+                    if (after and before) {
+                        bg = foreground;
+                    }
                 }
                 const x = padding + cw * @as(f32, @floatFromInt(col));
                 const y = padding + ch * @as(f32, @floatFromInt(row));
@@ -265,10 +267,16 @@ const App = struct {
         for (0..t.rows) |row| {
             const line = t.viewLine(row, if (t.on_alternate) 0 else app.back);
             for (line, 0..) |cell, col| {
-                var fg = app.color(cell.fg, foreground, cell.attrs.bold);
-                var bg = app.color(cell.bg, background, false);
+                var fg = colors.nearest(app.color(cell.fg, foreground, cell.attrs.bold));
+                var bg = colors.behind(app.color(cell.bg, background, false));
                 if (cell.attrs.inverse) std.mem.swap(u32, &fg, &bg);
-                if (cell.attrs.dim) fg = (fg >> 1) & 0x7f7f7f;
+                if (range) |r| {
+                    const absolute = top + row;
+                    const after = absolute > r[0].line or (absolute == r[0].line and col >= r[0].col);
+                    const before = absolute < r[1].line or (absolute == r[1].line and col <= r[1].col);
+                    if (after and before) bg = foreground;
+                }
+                fg = colors.readable(fg, bg);
                 if (show_cursor and app.focused and row == cursor.y and col == cursor.x) fg = background;
                 const x = padding + cw * @as(f32, @floatFromInt(col));
                 const y = padding + ch * @as(f32, @floatFromInt(row));
@@ -387,8 +395,8 @@ fn onKey(window: ?*c.GLFWwindow, key: c_int, scancode: c_int, action: c_int, mod
         else
             std.fmt.bufPrint(&buffer, "\x1b[{d}~", .{number}) catch return;
     } else switch (key) {
-        c.GLFW_KEY_ENTER, c.GLFW_KEY_KP_ENTER => sequence = if (alt) "\x1b\r" else "\r",
-        c.GLFW_KEY_BACKSPACE => sequence = if (alt) "\x1b\x7f" else if (ctrl) "\x08" else "\x7f",
+        c.GLFW_KEY_ENTER, c.GLFW_KEY_KP_ENTER => sequence = if (alt or shift) "\x1b\r" else "\r",
+        c.GLFW_KEY_BACKSPACE => sequence = if (alt) "\x1b\x7f" else if (ctrl) "\x17" else "\x7f",
         c.GLFW_KEY_TAB => sequence = if (shift) "\x1b[Z" else "\t",
         c.GLFW_KEY_ESCAPE => sequence = "\x1b",
         else => {
@@ -430,7 +438,8 @@ fn onButton(window: ?*c.GLFWwindow, button: c_int, action: c_int, mods: c_int) c
         else => return,
     };
     const press = action == c.GLFW_PRESS;
-    if (app.term.mouse != .off and mods & c.GLFW_MOD_SHIFT == 0) {
+    const shift = mods & c.GLFW_MOD_SHIFT != 0;
+    if (app.term.mouse != .off and !shift) {
         app.pressed = if (press) code else null;
         return app.report(code, press);
     }
@@ -439,8 +448,8 @@ fn onButton(window: ?*c.GLFWwindow, button: c_int, action: c_int, mods: c_int) c
     app.selecting = press;
     if (press) {
         const at = app.mouseCell();
-        app.anchor = .{ .line = app.viewTop() + at.row, .col = at.col };
-        app.head = app.anchor.?;
+        app.head = .{ .line = app.viewTop() + at.row, .col = at.col };
+        if (!shift or app.anchor == null) app.anchor = app.head;
         app.dirty = true;
     }
 }
@@ -553,6 +562,7 @@ pub fn main(init: std.process.Init) !void {
     }
     try command.append(gpa, null);
 
+    c.glfwInitHint(c.GLFW_WAYLAND_LIBDECOR, c.GLFW_WAYLAND_DISABLE_LIBDECOR);
     if (c.glfwInit() == 0) return error.NoWindowSystem;
     defer c.glfwTerminate();
     c.glfwWindowHint(c.GLFW_CLIENT_API, c.GLFW_NO_API);
@@ -584,6 +594,7 @@ pub fn main(init: std.process.Init) !void {
         .renderer = try render.Renderer.init(gpa, window),
         .pty = pty,
     };
+    c.glfwSetCursor(window, c.glfwCreateStandardCursor(c.GLFW_IBEAM_CURSOR));
     c.glfwSetWindowUserPointer(window, &app);
     _ = c.glfwSetCharCallback(window, onChar);
     _ = c.glfwSetKeyCallback(window, onKey);

@@ -177,6 +177,7 @@ module_ui.run(main)                      # raw=True for editors, tty=True if std
 | `Input`, `prompt`, `confirm` | one-line text, `:`/`/` on the last row, yes/no |
 | `pick(..., preview=)` | modal picker with search (fuzzy or filter): input window and list; `preview(value)` adds a pane on the right |
 | `file_preview`, `diff_preview`, `around`, `draw_lines` | colored previews: a file, a git diff, the lines around a position; and the drawing of them |
+| `Canvas.image`, `Picture` | an image fit in a rectangle, by the kitty graphics protocol (`dterm`; PNG only in kitty); `file_preview` of an image returns a `Picture` |
 | `syntax_spans` | base syntax colors (pygments, optional) for any file |
 | `Navigator` | the **single** navigation key table (below) |
 | `style(role)`, `highlight()` | the theme: an attribute for a role; the one look of a selected row |
@@ -189,7 +190,7 @@ module_ui.run(main)                      # raw=True for editors, tty=True if std
 
 | What | Where |
 |---|---|
-| the palette (Neovim's default colorscheme, as hex) | `PALETTE`; applied exactly when the terminal allows, else the nearest of 256 colors |
+| the palette, the only colors of the project | `palette.json`, read by `module_ui.py`, `dterm` and `dcompositor` (the last two embed it: build them again); applied exactly when the terminal allows, else the nearest of 256 colors |
 | which color is which role | `THEME` (`keyword`, `string`, `error`, `diff_add`, `window`, `folder`, ...) |
 | what the language server calls a keyword, a type... | `LSP_TOKENS` (token type → role) |
 | what pygments calls a keyword, a string... | `SYNTAX` (token type prefix → role) |
@@ -279,6 +280,8 @@ Besides the standard keys, each program has its own. `arcadia` and `dtop` show t
 A file opens in the core of its extension. PlayStation discs are `.chd` files named `.ps1` or `.ps2`, after the console.
 
 A running game shows on the right of the border as `▶ 2  1/60` (games open, position). With a controller, `Home` or `Select+Start` closes the game. The help is cut with `…` when the terminal is narrow (it needs about 170 columns).
+
+In `dterm`, an image, or a game with an image of the same name next to it (`hades.nsp` and `hades.jpg`), shows it on the right of the list.
 
 Every tab is a tree of folders in the one list window, named on its border (`roms/nintendo-64`): `→` goes into a folder,
 `←` comes back. `all/` lists every file of the tab at once; `sources` is the `-s` folder, read like any other tab, where `s` searches a source and downloads into its folder. The `-r` folder holds the romsets the `minerva` source copies from and is never a tab.

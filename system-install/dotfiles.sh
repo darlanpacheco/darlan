@@ -31,7 +31,7 @@ alias ranger="dexplorer"
 terminal() {
     local count="\${1:-1}"
     for ((i=0; i<count; i++)); do
-        alacritty --working-directory "\${PWD}" &
+        dterm &
     done
 }
 agent() {
@@ -120,7 +120,7 @@ mkdir -p "${config}"/hypr
 tee "${config}"/hypr/hyprland.lua >/dev/null <<EOF
 hl.on("hyprland.start", function()
 	hl.exec_cmd("gammastep -O 2560k")
-	hl.exec_cmd("alacritty --class dbar -e dbar")
+	hl.exec_cmd("dterm --class dbar -e dbar")
 end)
 
 hl.monitor({
@@ -158,8 +158,8 @@ hl.bind("SUPER + CTRL + J", hl.dsp.exec_cmd("pactl set-sink-volume @DEFAULT_SINK
 
 hl.bind("SUPER + T", hl.dsp.window.float({ action = "toggle" }))
 
-hl.bind("SUPER + Return", hl.dsp.exec_cmd("alacritty"))
-hl.bind("SUPER + R", hl.dsp.exec_cmd("alacritty --class dmenu -e dmenu"))
+hl.bind("SUPER + Return", hl.dsp.exec_cmd("dterm"))
+hl.bind("SUPER + R", hl.dsp.exec_cmd("dterm --class dmenu -e dmenu"))
 hl.bind("SUPER + P", hl.dsp.exec_cmd('grim -g "\$(slurp)" - | wl-copy'))
 
 hl.bind("SUPER + F", hl.dsp.window.fullscreen({ action = "toggle" }))
@@ -223,27 +223,6 @@ hl.config({
 		no_donation_nag = true,
 	},
 })
-EOF
-
-mkdir -p "${config}"/alacritty
-tee "${config}"/alacritty/alacritty.toml >/dev/null <<EOF
-[colors.primary]
-background = "#0f0f0f"
-
-[font]
-size = 14
-[font.normal]
-family = "${font}"
-style = "Regular"
-[font.bold]
-family = "${font}"
-style = "Bold"
-[font.bold_italic]
-family = "${font}"
-style = "Bold Italic"
-[font.italic]
-family = "${font}"
-style = "Italic"
 EOF
 
 if [[ -n "${name}" ]]; then

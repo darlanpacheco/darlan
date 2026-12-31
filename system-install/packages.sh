@@ -1,6 +1,5 @@
 packages=(
 	"hyprland pacman console desktop phone"
-	"alacritty pacman console desktop phone"
 	"pipewire pacman desktop phone"
 	"pipewire-pulse pacman desktop phone"
 	"pipewire-jack pacman desktop phone"

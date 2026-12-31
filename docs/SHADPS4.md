@@ -5,7 +5,7 @@ the clean clone and is never edited.
 
 ## State by step (2026-12-15)
 The core was restarted from the clean clone and built one step at a time (the first one is in git as `sony-ps4-old`, commit `a9510ec0`),
-testing the game in the frontend after each step (`frontend --core ../builds/linux/cores/sony-ps4.so <game>.tar`).
+testing the game in the frontend after each step (`frontend --core builds/linux/sony-ps4.so <game>.tar`).
 The game is the `.tar` (make it with `dgame tar`).
 
 - **Step 1, build as it is: done.** `dport import` makes the core from the CMake build of the clone: it reads

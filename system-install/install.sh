@@ -22,6 +22,11 @@ swap_partition="${device}${part_prefix}1"
 boot_partition="${device}${part_prefix}2"
 root_partition="${device}${part_prefix}3"
 
+if [[ "${template}" != "console" && ! -x ../builds/bin/dterm ]]; then
+	echo "build dterm first (docs/DTERM.md): it is the terminal of the new system" >&2
+	exit 1
+fi
+
 wipefs --all --force "${device}"
 cat <<EOF | sfdisk --force "${device}"
 label: gpt
@@ -63,6 +68,10 @@ for file in ./bin/*; do
 		cp -r "${file}" "/mnt/usr/bin/${filename}" # a library, config or data folder: keeps its name
 	fi
 done
+if [[ -x ../builds/bin/dterm ]]; then
+	cp ../builds/bin/dterm /mnt/usr/bin/dterm
+fi
+
 cp -r ./chroot.sh /mnt/softwares
 cp -r ./boot.sh /mnt/softwares
 cp -r ./dotfiles.sh /mnt/softwares

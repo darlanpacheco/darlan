@@ -22,6 +22,12 @@ pub fn build(builder: *std.Build) void {
     });
     module.addImport("c", translate.createModule());
     module.addImport("shaders", shaders(builder, target, optimize));
+    module.addAnonymousImport("palette.json", .{ .root_source_file = .{ .cwd_relative = "../system-install/bin/palette.json" } });
+    module.addImport("webp", builder.createModule(.{
+        .root_source_file = .{ .cwd_relative = shared ++ "/libs/viewer/decode/webp.zig" },
+        .target = target,
+        .optimize = optimize,
+    }));
     module.addIncludePath(.{ .cwd_relative = shared ++ "/include" });
     for ([_][]const u8{ "blend", "canvas", "font", "ft-math", "ft-raster", "ft-stroker", "matrix", "paint", "path", "rasterize", "surface" }) |name| {
         module.addCSourceFile(.{

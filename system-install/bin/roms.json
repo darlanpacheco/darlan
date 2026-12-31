@@ -27,7 +27,7 @@
       "ms-v",
       "ms"
     ],
-    "nintendo-super": [
+    "nintendo-snes": [
       "chrono-trigger",
       "donkey-kong-country-ii",
       "donkey-kong-country-iii",
@@ -52,7 +52,7 @@
       "zelda-viii",
       "zelda-xi"
     ],
-    "nintendo-switch": [
+    "nintendo-nsw": [
       "broforce",
       "cult-of-the-lamb",
       "cuphead",
@@ -77,7 +77,7 @@
       "zelda-xix",
       "zelda-xviii"
     ],
-    "nintendo-switch-2": ["zelda-v"],
+    "nintendo-nsw-2": ["zelda-v"],
     "sony-ps1": [
       "resident-evil-ii-ii",
       "resident-evil-ii",

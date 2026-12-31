@@ -1,4 +1,4 @@
-# Notices of nintendo-switch
+# Notices of nintendo-nsw
 
 The copyright and license headers that were at the top of the source files of the core (and the license text found inside
 comments) before `dport strip` removed every comment. Identical headers are listed once, with the number

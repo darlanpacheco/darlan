@@ -10,7 +10,7 @@ date          2026-12-03
 ```
 
 ## State (2026-12-08)
-PCSX2 builds and links into `sony-ps2.so` (`../builds/linux/cores/sony-ps2.so`) and runs Ico from the frontend's ABI: the
+PCSX2 builds and links into `sony-ps2.so` (`builds/linux/sony-ps2.so`) and runs Ico from the frontend's ABI: the
 intro renders at real time (597x448) and the audio has signal. It is not finished.
 
 How it is built: by `builders/frontend/build.zig` alone, with no CMake. `src/cores/sony-ps2/sources.zon` lists every

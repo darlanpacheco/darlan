@@ -78,7 +78,7 @@ pub const Font = struct {
         c.plutovg_font_face_get_metrics(f.faces[0], f.size, &ascent, &descent, &gap, null);
         c.plutovg_font_face_get_glyph_metrics(f.faces[0], f.size, 'M', &advance, null, null);
         f.cell_w = @max(1, @as(u32, @intFromFloat(@round(advance))));
-        f.cell_h = @max(1, @as(u32, @intFromFloat(@ceil(ascent - descent + gap))));
+        f.cell_h = @max(1, @as(u32, @intFromFloat(@ceil(ascent) + @ceil(-descent) + @round(gap))));
         f.baseline = @intFromFloat(@round(ascent + gap / 2));
         f.clear();
     }

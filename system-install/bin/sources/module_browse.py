@@ -118,7 +118,8 @@ class Browser:
         result, files = source.files(result.url)
         nodes = []
         for file in files:
-            node_path = path / file.id
+            # a local source's id is a full path: joined as it is, it would replace the whole virtual path
+            node_path = path / str(file.id).replace("/", "_")
             self.files[node_path] = (source, result, file)
             nodes.append(Node(file.name, node_path, FILE, ", ".join(sorted(file.platforms)), file.size))
         return nodes

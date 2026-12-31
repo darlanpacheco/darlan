@@ -1,6 +1,6 @@
 # Sega Mega Drive (Mednafen)
 
-`src/cores/sega-mega-drive`, extension `.gen`.
+`src/cores/sega-md`, extension `.md`.
 
 ## Source
 Mednafen 1.32.1, module `md` plus `hw_sound/ym2612`, from `tmp/mednafen/` (see
@@ -82,7 +82,7 @@ Measured on 2026-12-25 on the same machine, milliseconds per frame, against Medn
 - TODO: compare picture and sound with Mednafen on the same game. Not done: only speed was measured. To close: run both and record the differences here.
 
 ## Files and input
-- **`.save`** (`~/.config/frontend/saves/sega-mega-drive/<game>.save`): the SRAM or EEPROM, raw; size 0 for games without one.
+- **`.save`** (`~/.config/frontend/saves/sega-md/<game>.save`): the SRAM or EEPROM, raw; size 0 for games without one.
 - **System file**: none (no BIOS).
 - **Cache**: none.
 - **Input:** two ports. Buttons of `core_get_keybinds`: A, B, C, X, Y, Z, MODE, START and the d-pad.

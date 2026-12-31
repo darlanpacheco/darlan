@@ -65,7 +65,7 @@ fn walk(stream: *Snapshot.Stream) void {
 export fn core_get_info(info: *Info) void {
     info.* = .{
         .name = "Sega Mega Drive",
-        .extension = "gen",
+        .extension = "md",
         .video_mode = VIDEO_MODE_CPU,
         .width = render.WIDTH,
         .height = 224,

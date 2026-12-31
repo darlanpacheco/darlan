@@ -1,5 +1,6 @@
 const std = @import("std");
 const c = @import("c");
+const webp = @import("webp");
 const Term = @import("term.zig").Term;
 
 pub const Image = struct {
@@ -365,7 +366,16 @@ fn load(s: *Store, cmd: Command, payload: []const u8) !Image {
     var width = cmd.width;
     var height = cmd.height;
     var pixels: []u8 = undefined;
-    if (cmd.format == 100) {
+    if (cmd.format == 100 and data.len > 12 and std.mem.eql(u8, data[0..4], "RIFF") and std.mem.eql(u8, data[8..12], "WEBP")) {
+        const picture = webp.decode(data) orelse return error.BadImage;
+        defer std.heap.page_allocator.free(picture.pixels);
+        if (picture.width == 0 or picture.height == 0 or picture.width > max_side or picture.height > max_side) return error.BadImage;
+        width = @intCast(picture.width);
+        height = @intCast(picture.height);
+        pixels = try gpa.dupe(u8, std.mem.sliceAsBytes(picture.pixels));
+        var alpha: usize = 3;
+        while (alpha < pixels.len) : (alpha += 4) pixels[alpha] = 255;
+    } else if (cmd.format == 100) {
         const surface = c.plutovg_surface_load_from_image_data(data.ptr, @intCast(data.len)) orelse return error.BadImage;
         defer c.plutovg_surface_destroy(surface);
         width = @intCast(c.plutovg_surface_get_width(surface));

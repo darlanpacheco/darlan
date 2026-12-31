@@ -482,7 +482,7 @@ FIELDS = ("draws", "runs", "run_ms", "run_max_ms", "get_frame_ms", "draw_ms")
 
 
 def measure(core, content, seconds, warmup, frontend, extra):
-    path = core if os.sep in core else os.path.join(os.path.dirname(ROOT), "builds", "linux", "cores", core + ".so")
+    path = core if os.sep in core else os.path.join(ROOT, "builds", "linux", core + ".so")
     if not os.path.exists(path):
         raise ValueError("no core library %s" % path)
     command = [frontend, "--core", path, content] + extra
@@ -524,7 +524,7 @@ def row(label, value, base, lower_is_better):
 
 def main_perf(argv):
     parser = module_cli.Parser("measures a core in the frontend and compares it with a baseline", "input", "output", required=("input", ), prog="dport perf")
-    parser.add("-k", "--core", required=True, help="core name (../builds/linux/cores/<name>.so) or a path to a .so")
+    parser.add("-k", "--core", required=True, help="core name (builds/linux/<name>.so) or a path to a .so")
     parser.add("-t", "--time", type=int, default=30, help="seconds measured after the warm-up (default 30)")
     parser.add("-w", "--warmup", type=int, default=10, help="seconds ignored at the start (default 10)")
     parser.add("-b", "--baseline", help="JSON of an earlier run to compare with")

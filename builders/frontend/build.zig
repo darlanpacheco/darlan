@@ -180,7 +180,7 @@ pub fn build(builder: *std.Build) void {
 
         const core_extension = if (target.result.os.tag == .windows) "dll" else "so";
         const install_core = builder.addInstallArtifact(core_library, .{
-            .dest_dir = .{ .override = .{ .custom = builder.fmt("{s}/cores", .{os_name}) } },
+            .dest_dir = .{ .override = .{ .custom = os_name } },
             .dest_sub_path = builder.fmt("{s}.{s}", .{ core_name, core_extension }),
         });
         builder.getInstallStep().dependOn(&install_core.step);

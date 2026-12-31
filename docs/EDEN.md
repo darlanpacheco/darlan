@@ -1,7 +1,7 @@
 # Nintendo Switch core (Eden C++)
-`src/cores/nintendo-switch` is the original Eden (a yuzu fork, GPL-3.0) compiled with `zig c++`. This is a decision of the
+`src/cores/nintendo-nsw` is the original Eden (a yuzu fork, GPL-3.0) compiled with `zig c++`. This is a decision of the
 project owner and an exception to "everything is written in Zig" in `INFRASTRUCTURE.md`. `tmp/mirror/` holds the clean Eden
-and is never edited. `src/cores/nintendo-switch-old` is the earlier Zig hand port, kept only as a reference; its state is
+and is never edited. `src/cores/nintendo-nsw-old` is the earlier Zig hand port, kept only as a reference; its state is
 not documented here.
 
 Source of Eden
@@ -21,14 +21,14 @@ sources.zon               every .c and .cpp file in flag groups and the system l
 cpu/<arch>/               code of one host architecture: x86_64 (built), arm64 and riscv64 (kept, not built; loongarch64 deleted):
                           dynarmic/backend/ (the JIT backends), dynarmic/spin_lock_*.cpp, common/rdtsc.cpp, core/nce/ (ARM64 NCE)
 shaders/                  the GLSL of the compatibility passes (convert, blit, astc, unswizzle, clear, queries); the compiled
-                          SPIR-V headers are in include/nintendo-switch/generated/video_core/host_shaders
-../../include/nintendo-switch/src/   every header of the core; folders deeper than 2 are merged by name (a/b/c is a/b_c)
-../../libs/nintendo-switch/      sources of bc_decoder, demangle, glad, stb and tz; their headers are in include/nintendo-switch/<lib>
+                          SPIR-V headers are in include/nintendo-nsw/generated/video_core/host_shaders
+../../include/nintendo-nsw/src/   every header of the core; folders deeper than 2 are merged by name (a/b/c is a/b_c)
+../../libs/nintendo-nsw/      sources of bc_decoder, demangle, glad, stb and tz; their headers are in include/nintendo-nsw/<lib>
 ```
 The core folder holds only `.c`, `.cpp`, `.zig`, `shaders/` and `sources.zon`.
 
 ## Build
-`zig build --build-file ../builders/frontend/build.zig --prefix ../builds -Doptimize=fast -Dcore=nintendo-switch`, run with
+`zig build --build-file ../builders/frontend/build.zig --prefix builds -Doptimize=fast -Dcore=nintendo-nsw`, run with
 `TMPDIR=$HOME/.cache/zig-tmp` (the `/tmp` tmpfs fills up). The first build takes about 20 minutes: the core is one
 `build-lib` step and every file is compiled again when the build graph changes. The build graph is cached, so after
 changing `sources.zon` delete `builders/frontend/.zig-cache/h` and `builders/frontend/.zig-cache/args`, otherwise the build uses the old
@@ -39,16 +39,16 @@ Broforce, Cuphead, Katana ZERO and South Park II boot with the old software vide
 scale, XRGB; about 45 new pictures per second while the guest ran at 56 to 59 fps). The Vulkan video mode that replaces the
 readback is written and runs by hand, but fails under Arcadia: see "Vulkan mode" and its "Open bug". The audio, the save and
 `prod.keys` go through the frontend (below). Input works. The build is `zig build` with no CMake; the core folder holds only `.cpp`, `.zig`,
-`sources.zon` and `shaders/`, the headers are in `src/include/nintendo-switch`, and the frontend does every picture effect
+`sources.zon` and `shaders/`, the headers are in `src/include/nintendo-nsw`, and the frontend does every picture effect
 (FSR, FXAA and the scaling filters of Eden are deleted; FSR is Eden's own shader in the frontend).
 
 ## How the core follows the frontend
 - Keys: `prod.keys` comes from the frontend (`core_get_system` names it, `core_set_system` gives the bytes, the core copies
-  them and writes `cache/nintendo-switch/keys/prod.keys`). `title.keys` is still read by the core from
-  `~/.config/frontend/system/nintendo-switch` and copied to `cache/nintendo-switch/keys`.
-- Firmware: `system/nintendo-switch/Firmware*.zip` is extracted once into
-  `cache/nintendo-switch/nand/system/Contents/registered` (marker `firmware.txt`, a stamp of name and size).
-- Eden's app directory is `~/.config/frontend/cache/nintendo-switch`.
+  them and writes `cache/nintendo-nsw/keys/prod.keys`). `title.keys` is still read by the core from
+  `~/.config/frontend/system/nintendo-nsw` and copied to `cache/nintendo-nsw/keys`.
+- Firmware: `system/nintendo-nsw/Firmware*.zip` is extracted once into
+  `cache/nintendo-nsw/nand/system/Contents/registered` (marker `firmware.txt`, a stamp of name and size).
+- Eden's app directory is `~/.config/frontend/cache/nintendo-nsw`.
 - Game: the bytes the frontend passes are read straight from memory through a `MemoryFilesystem` (path
   `memory:game.nsp`), nothing is copied.
 - Players: up to 8 controllers, connected by `core_set_players`. Deviation in `core/frontend/applets/controller.cpp`: the
@@ -60,7 +60,7 @@ readback is written and runs by hand, but fails under Arcadia: see "Vulkan mode"
 - Audio: a `FrontendSink` (`audio_core/sink/frontend_sink.h`) replaces Eden's null sink. Its streams keep Eden's queue and
   downmix; every `core_get_audio` pulls 800 frames of stereo signed 16-bit at 48000 Hz and mixes the playing streams.
 - Save: `core_load` receives the save and `core_get_save` returns it, as one block of bytes until the frontend has `FILE`
-  sections. The block holds every file under `cache/nintendo-switch/nand/user/save` and `nand/system/save` (the game's
+  sections. The block holds every file under `cache/nintendo-nsw/nand/user/save` and `nand/system/save` (the game's
   saves and the user profile), each as name size, name, data size, data. `core_get_save` rescans the folders once a second
   and reports a change when a file's name, size or time changed.
 - Options: the resolution height is only the size of the final picture; the game is drawn
@@ -116,7 +116,7 @@ Build steps hit on the way (all fixed): include of `emu_window.h` missing, `Load
 `vkDestroyInstance` null (segfault in `PrepareNeeds`), `allocator` garbage (segfault in `ReleaseNeeds`).
 
 ### Test result 2026-12-17 (South Park II, RTX 3050)
-- Run by hand (`frontend --core ../builds/linux/cores/nintendo-switch.so game.nsp`): the guest boots and runs, `core runs` 60 per
+- Run by hand (`frontend --core builds/linux/nintendo-nsw.so game.nsp`): the guest boots and runs, `core runs` 60 per
   second, `get_frame` 0.00 ms (was 1.7), draw 0.2 ms (was 1.5). Nobody has confirmed yet that the picture is on the screen.
 - Run as Arcadia runs it (`mangohud frontend --core ... game`, stdin closed, in `projects/arcadia/frontend.py`): **fails**.
   The guest stops 0.8 to 5 seconds after the start and the frontend gets `VK_ERROR_DEVICE_LOST` (`VkResult -4`) in
@@ -126,8 +126,8 @@ Build steps hit on the way (all fixed): include of `emu_window.h` missing, `Load
 - The kernel log has NVIDIA Xids at those times: 31 (MMU fault of PBDMA, FAULT_PDE VIRT_READ), 69 (class error 0xc797) and
   32 (invalid push buffer): the GPU reads command buffers or semaphores that are invalid or being written. `journalctl -k |
   grep -i xid` shows them.
-- The stale Desktop launcher (`~/Desktop/roms/<game> (nintendo-switch)`) names `libnintendo-switch.so`, which does not exist; it is
-  a leftover, Arcadia itself uses `cores/<core>.so`.
+- The stale Desktop launcher (`~/Desktop/roms/<game> (nintendo-nsw)`) names `libnintendo-nsw.so`, which does not exist; it is
+  a leftover, Arcadia itself uses `<core>.so`.
 
 ### Fixed 2026-12-22: stall or DEVICE_LOST under MangoHud
 Cause: MangoHud 0.8.4 takes the last graphics queue created (`new_queue_data` in its `src/vulkan.cpp`) and submits its overlay
@@ -157,8 +157,8 @@ firmware and the NAND of an old Eden install. That folder was recreated empty on
 header key was zero, `EVP_CipherInit_ex2` refused it (XTS with two equal halves), `core_load` returned
 `ErrorBadNCAHeader` (loader 12, shown as `eden load result 19` = `ErrorLoader` 7 + 12) and the frontend kept drawing a black
 window with no limit (VSYNC=OFF: 2000+ draws per second, `core runs 1.0/s`). It was not the DEVICE_LOST bug below.
-Fix: with a non-empty directory, `Reinitialize` uses it (`keys`, `nand`, `log` under `cache/nintendo-switch`); the portable
-and XDG paths stay for an empty one. Eden's log is in `cache/nintendo-switch/log/eden_log.txt`. The log also goes to stdout,
+Fix: with a non-empty directory, `Reinitialize` uses it (`keys`, `nand`, `log` under `cache/nintendo-nsw`); the portable
+and XDG paths stay for an empty one. Eden's log is in `cache/nintendo-nsw/log/eden_log.txt`. The log also goes to stdout,
 which is lost when the process is killed: run through `script -qfc` to see it.
 Left to the frontend: after `core load error` it should exit, not draw a black window.
 
@@ -173,24 +173,24 @@ with exit 0, no `Xid`. The log has `Unmapped Device ReadBlock` errors.
 
 ## Testing
 A hand run is not enough: run the game the way Arcadia does (`INFRASTRUCTURE.md`, "Review of a core before it is complete").
-Commands: `FRONTEND_PROFILE=1`, `MANGOHUD=1 ../builds/linux/frontend --core ../builds/linux/cores/nintendo-switch.so <game>.nsp < /dev/null`
+Commands: `FRONTEND_PROFILE=1`, `MANGOHUD=1 builds/linux/frontend --core builds/linux/nintendo-nsw.so <game>.nsp < /dev/null`
 (the environment variable loads the same layer as the `mangohud` script and works under `gdb`), `journalctl -k | grep -i xid`.
 
 ## TODO
 - TODO: play several minutes under Arcadia. Not done: the queue fix of 2026-12-22 ("Vulkan mode") was tested with runs of 40 s. To close: a long session.
 - TODO: the profile selection screen. Eden shows the applet to select or create a user; use a fixed user and skip it. Not done because it needs a decision on which applet calls to answer.
 - TODO: remove what the frontend does not need from `common/settings`: `ScalingFilter`, `AntiAliasing`, frame generation, FSR, HID and controller options and every option the Eden settings screens exposed. They exist and do nothing.
-- TODO: the headers of each architecture are in `src/include/nintendo-switch/src/.../x64`, `arm64`, `riscv64`; move them to `include/nintendo-switch/cpu/<arch>` and rewrite the includes. The arm64 and riscv64 `cpu/` folders are kept and not built.
+- TODO: the headers of each architecture are in `src/include/nintendo-nsw/src/.../x64`, `arm64`, `riscv64`; move them to `include/nintendo-nsw/cpu/<arch>` and rewrite the includes. The arm64 and riscv64 `cpu/` folders are kept and not built.
 - TODO: the other-system conditions left by hand: `stb_image.h`, `DemangleConfig.h`, the arm64 `address_space.h`, and the headers of boost (`src/include/boost`, shared).
-- TODO: `title.keys` and the firmware (`Firmware*.zip`, a name with a version) are still read by the core from `system/nintendo-switch`. `core_get_system` names a single file and the frontend cannot list a folder, so the Core API has to accept more than one name, optional files and a pattern for the firmware's name.
-- TODO: the `host_shaders` GLSL in `shaders/` are kept for regeneration; the build uses the compiled headers in `include/nintendo-switch/generated`. A GLSL build step for them is not written.
+- TODO: `title.keys` and the firmware (`Firmware*.zip`, a name with a version) are still read by the core from `system/nintendo-nsw`. `core_get_system` names a single file and the frontend cannot list a folder, so the Core API has to accept more than one name, optional files and a pattern for the firmware's name.
+- TODO: the `host_shaders` GLSL in `shaders/` are kept for regeneration; the build uses the compiled headers in `include/nintendo-nsw/generated`. A GLSL build step for them is not written.
 - TODO: the platform rule: the OS calls of the core (`mmap`, `pthread`, signals, futex) go to `platforms/linux` (see `INFRASTRUCTURE.md`, "Todo").
 - TODO: the feature review table of this core (see "Review of a core before it is complete").
 
 ## Files and input
-- **`.save`** (`~/.config/frontend/saves/nintendo-switch/<game>.save`): every file of `user/save` and `system/save` of the emulated NAND packed in one blob: for each file the size of the name (u32), the name, the size of the data (u64) and the data. The core looks at the files once a second and says `changed` when they differ; `core_load` unpacks the blob back before the game starts.
-- **System file** (`~/.config/frontend/system/nintendo-switch/`): `prod.keys` (the keys of the console). The firmware zip (`Firmware*.zip`) is taken from the same folder and extracted to the cache.
-- **Cache** (`~/.config/frontend/cache/nintendo-switch`): `cache/nintendo-switch/nand`: the extracted firmware (`firmware.txt` stores the name and size of the zip it came from) and the emulated NAND. Everything can be recreated.
+- **`.save`** (`~/.config/frontend/saves/nintendo-nsw/<game>.save`): every file of `user/save` and `system/save` of the emulated NAND packed in one blob: for each file the size of the name (u32), the name, the size of the data (u64) and the data. The core looks at the files once a second and says `changed` when they differ; `core_load` unpacks the blob back before the game starts.
+- **System file** (`~/.config/frontend/system/nintendo-nsw/`): `prod.keys` (the keys of the console). The firmware zip (`Firmware*.zip`) is taken from the same folder and extracted to the cache.
+- **Cache** (`~/.config/frontend/cache/nintendo-nsw`): `cache/nintendo-nsw/nand`: the extracted firmware (`firmware.txt` stores the name and size of the zip it came from) and the emulated NAND. Everything can be recreated.
 - **Input:** the frontend sends one mask of buttons per port (`core_set_input`); the left stick comes in the same call and the right stick in `core_set_stick_right`. Buttons of `core_get_keybinds`:
 
 | Button of the frontend | Role in the game |

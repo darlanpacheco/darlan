@@ -1,6 +1,7 @@
 const std = @import("std");
 const c = @import("c");
 const images = @import("images.zig");
+const colors = @import("palette.zig");
 
 pub const Cell = struct {
     cp: u21 = ' ',
@@ -65,6 +66,7 @@ pub const Term = struct {
     reply: std.ArrayList(u8) = .empty,
     title: std.ArrayList(u8) = .empty,
     title_changed: bool = false,
+    palette: [256]?u32 = @splat(null),
 
     autowrap: bool = true,
     cursor_visible: bool = true,
@@ -404,6 +406,7 @@ pub const Term = struct {
             s.bottom = t.rows - 1;
         }
         t.images.clear();
+        t.palette = @splat(null);
         t.autowrap = true;
         t.cursor_visible = true;
         t.app_cursor = false;
@@ -644,11 +647,32 @@ pub const Term = struct {
         }
     }
 
+    fn reportColor(t: *Term, code: u8, color: u32) !void {
+        const r = color >> 16 & 255;
+        const g = color >> 8 & 255;
+        const b = color & 255;
+        try t.respond("\x1b]{d};rgb:{x:0>2}{x:0>2}/{x:0>2}{x:0>2}/{x:0>2}{x:0>2}\x1b\\", .{ code, r, r, g, g, b, b });
+    }
+
+    fn setColors(t: *Term, value: []const u8) void {
+        var parts = std.mem.splitScalar(u8, value, ';');
+        while (parts.next()) |index| {
+            const color = parseColor(parts.next() orelse return) orelse continue;
+            t.palette[std.fmt.parseInt(u8, index, 10) catch continue] = color;
+        }
+    }
+
+    fn resetColors(t: *Term, value: []const u8) void {
+        var parts = std.mem.splitScalar(u8, value, ';');
+        while (parts.next()) |index| t.palette[std.fmt.parseInt(u8, index, 10) catch continue] = null;
+    }
+
     fn finishString(t: *Term) !void {
         t.state = .ground;
         const data = t.string.items;
         switch (t.string_kind) {
             ']' => {
+                if (std.mem.eql(u8, data, "104")) t.palette = @splat(null);
                 const split = std.mem.indexOfScalar(u8, data, ';') orelse return;
                 const command = data[0..split];
                 const value = data[split + 1 ..];
@@ -656,9 +680,13 @@ pub const Term = struct {
                     t.title.clearRetainingCapacity();
                     try t.title.appendSlice(t.gpa, value);
                     t.title_changed = true;
+                } else if (std.mem.eql(u8, command, "4")) {
+                    t.setColors(value);
+                } else if (std.mem.eql(u8, command, "104")) {
+                    t.resetColors(value);
                 } else if (std.mem.eql(u8, value, "?")) {
-                    if (std.mem.eql(u8, command, "10")) try t.respond("\x1b]10;rgb:d8d8/d8d8/d8d8\x1b\\", .{});
-                    if (std.mem.eql(u8, command, "11")) try t.respond("\x1b]11;rgb:0f0f/0f0f/0f0f\x1b\\", .{});
+                    if (std.mem.eql(u8, command, "10")) try t.reportColor(10, colors.text);
+                    if (std.mem.eql(u8, command, "11")) try t.reportColor(11, colors.background);
                 }
             },
             '_' => if (data.len > 0 and data[0] == 'G') try images.command(t, data[1..]),
@@ -667,6 +695,32 @@ pub const Term = struct {
         if (t.string.capacity > 1 << 20) t.string.clearAndFree(t.gpa);
     }
 };
+
+fn parseColor(spec: []const u8) ?u32 {
+    if (!std.mem.startsWith(u8, spec, "rgb:")) return null;
+    var parts = std.mem.splitScalar(u8, spec[4..], '/');
+    var color: u32 = 0;
+    for (0..3) |_| {
+        const digits = parts.next() orelse return null;
+        if (digits.len == 0 or digits.len > 4) return null;
+        const number = std.fmt.parseInt(u32, digits, 16) catch return null;
+        const maximum = (@as(u32, 1) << @intCast(digits.len * 4)) - 1;
+        color = color << 8 | number * 255 / maximum;
+    }
+    return color;
+}
+
+test "palette colors are set and reset" {
+    var t = try Term.init(std.testing.allocator, 10, 3);
+    defer t.deinit();
+    try t.feed("\x1b]4;200;rgb:A4/BD/71;201;rgb:ffff/0000/0000\x1b\\");
+    try std.testing.expectEqual(0xa4bd71, t.palette[200].?);
+    try std.testing.expectEqual(0xff0000, t.palette[201].?);
+    try t.feed("\x1b]104;200\x07");
+    try std.testing.expectEqual(null, t.palette[200]);
+    try t.feed("\x1b]104\x07");
+    try std.testing.expectEqual(null, t.palette[201]);
+}
 
 fn testLine(t: *Term, y: usize, out: []u8) []const u8 {
     for (t.screen().lines[y], 0..) |cell, x| out[x] = @intCast(cell.cp);

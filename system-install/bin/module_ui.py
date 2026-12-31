@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
 
 
+import base64
 import contextlib
 import curses
+import fcntl
 import locale
 import os
+import re
 import select
+import struct
 import sys
+import termios
 import textwrap
 import time
+import unicodedata
 
 import module_cli
 import module_git
@@ -18,20 +24,18 @@ import module_input
 # Other files ask for a role by name (module_ui.style("keyword")) and never for a color. To change the look, edit
 # THEME (role -> palette color), LSP_TOKENS / SYNTAX (what is a keyword, a string...) or PALETTE.
 
-# The palette is Ranger's four colors (green, blue, red, white) as Ranger renders them in this terminal (measured on
-# screen; Ranger's default scheme uses ANSI names, not hex), plus yellow and magenta, in the same muted tones, for what
-# needs more variety than four colors give: the kinds of words in code and the classes in a list.
-# There is no faded or gray text: "dim" would make the terminal invent a shade that is not in this palette.
+# The colors come from palette.json, next to this file: the terminal and the compositor read the same one.
 GREEN, RED, BLUE, TEXT, YELLOW, MAGENTA = 1, 2, 3, 4, 7, 8
 _SELECTED, _CURSORLINE = 5, 6
 _ONLINE = 20  # pair + _ONLINE is the cursor line's version of the pair
+_COLORS = module_cli.read_json(os.path.join(os.path.dirname(os.path.realpath(__file__)), "palette.json"))
 PALETTE = {
-    GREEN: "#a4bd71",  # bright green: executables, strings, added, good
-    RED: "#a53f40",  # red: errors, removed, the border of the windows
-    BLUE: "#7eb2c1",  # bright blue: folders, functions, info
-    TEXT: "#cfcfd0",  # white: plain text, the selection bar
-    YELLOW: "#d4b872",  # yellow: types, numbers, constants; an "accent" class
-    MAGENTA: "#b48ead",  # magenta: keywords, macros; a "special" class
+    GREEN: _COLORS["green"],  # executables, strings, added, good
+    RED: _COLORS["red"],  # errors, removed, the border of the windows
+    BLUE: _COLORS["blue"],  # folders, functions, info
+    TEXT: _COLORS["text"],  # plain text, the selection bar
+    YELLOW: _COLORS["yellow"],  # types, numbers, constants; an "accent" class
+    MAGENTA: _COLORS["magenta"],  # keywords, macros; a "special" class
 }
 
 THEME = {
@@ -232,6 +236,94 @@ def fuzzy(entries, query):
     return [s[2] for s in scored[:300]]
 
 
+# ---- Pictures: the kitty graphics protocol, the file sent by its path (the terminal reads and decodes it) ----
+IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp")
+IMAGE_ID = 1
+
+
+def is_image(path):
+    return str(path).lower().endswith(IMAGE_EXTENSIONS)
+
+
+def can_show_image(path):
+    """dterm reads every format above; kitty only takes PNG this way. Other terminals show no pictures."""
+    if os.environ.get("TERM_PROGRAM") == "dterm":
+        return is_image(path)
+    return "KITTY_WINDOW_ID" in os.environ and str(path).lower().endswith(".png")
+
+
+def image_size(path):
+    """(width, height) from the file's header, or None."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(30)
+            if head[:8] == b"\x89PNG\r\n\x1a\n":
+                return struct.unpack(">II", head[16:24])
+            if head[:4] == b"GIF8":
+                return struct.unpack("<HH", head[6:10])
+            if head[:2] == b"BM":
+                width, height = struct.unpack("<ii", head[18:26])
+                return width, abs(height)
+            if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+                if head[12:16] == b"VP8X":
+                    return 1 + int.from_bytes(head[24:27], "little"), 1 + int.from_bytes(head[27:30], "little")
+                if head[12:16] == b"VP8L":
+                    bits = int.from_bytes(head[21:25], "little")
+                    return 1 + (bits & 0x3FFF), 1 + (bits >> 14 & 0x3FFF)
+                return tuple(v & 0x3FFF for v in struct.unpack("<HH", head[26:30]))
+            if head[:2] != b"\xff\xd8":
+                return None
+            f.seek(2)
+            while True:  # JPEG: walk the segments up to the frame header
+                marker = f.read(4)
+                if len(marker) < 4 or marker[0] != 0xFF:
+                    return None
+                if 0xC0 <= marker[1] <= 0xCF and marker[1] not in (0xC4, 0xC8, 0xCC):
+                    height, width = struct.unpack(">xHH", f.read(5))
+                    return width, height
+                f.seek(int.from_bytes(marker[2:], "big") - 2, os.SEEK_CUR)
+    except (OSError, struct.error):
+        return None
+
+
+def cell_size():
+    """(width, height) of a character cell in pixels."""
+    try:
+        rows, columns, width, height = struct.unpack("HHHH", fcntl.ioctl(1, termios.TIOCGWINSZ, bytes(8)))
+    except OSError:
+        return 8, 16
+    return (width // columns, height // rows) if width and height and columns and rows else (8, 16)
+
+
+def graphics(keys, payload=b""):
+    return b"\x1b_G" + keys.encode() + b",q=2" + (b";" + base64.b64encode(payload) if payload else b"") + b"\x1b\\"
+
+
+class Picture:
+    """A preview that is an image instead of lines of text."""
+
+    def __init__(self, path):
+        self.path = os.path.abspath(path)
+
+
+# ---- Text that fits: what is drawn takes exactly the columns it was cut to ----
+ESCAPES = re.compile(r"\x1b(\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(\x07|\x1b\\)?|.)?")  # colors and the like of a log
+CONTROLS = {code: " " for code in (*range(32), *range(127, 160))}  # drawn as "^X" by curses: two columns
+
+
+def fit(text, columns):
+    """`text` without control characters, cut to `columns` cells (a wide character takes two)."""
+    text = text.translate(CONTROLS)
+    if text.isascii():
+        return text[: max(columns, 0)]
+    used = 0
+    for i, char in enumerate(text):
+        used += 0 if unicodedata.combining(char) else 2 if unicodedata.east_asian_width(char) in "WF" else 1
+        if used > columns:
+            return text[:i]
+    return text
+
+
 class Canvas:
 
     def __init__(self, scr, pads=None):
@@ -239,22 +331,68 @@ class Canvas:
         self.toast_text, self.toast_until = "", 0
         self.pads = pads  # module_input.Gamepads: its buttons come out of key() as keys
         self.queued = []  # keys from the pads not returned yet
+        self.wanted_image = None  # (y, x, h, w, path) of this frame
+        self.sent_image = None  # the (path, date) the terminal holds
 
     def size(self):
         return self.scr.getmaxyx()
 
     def clear(self):
+        self.wanted_image = None
         self.scr.erase()
 
     def refresh(self):
         self.scr.refresh()
+        self.show_image()
+
+    def image(self, y, x, h, w, path):
+        """A picture fit inside h rows and w columns, shown on refresh. False if this terminal cannot."""
+        if h < 1 or w < 1 or not can_show_image(path) or not image_size(path):
+            return False
+        self.wanted_image = (y, x, h, w, os.path.abspath(path))
+        return True
+
+    def show_image(self):
+        if not self.wanted_image:
+            self.drop_image()
+            return
+        y, x, h, w, path = self.wanted_image
+        try:
+            stamp = (path, os.stat(path).st_mtime_ns)
+        except OSError:
+            self.drop_image()
+            return
+        size = image_size(path)
+        if not size or not all(size):
+            self.drop_image()
+            return
+        out = b""
+        if stamp != self.sent_image:
+            out += graphics("a=d,d=A") + graphics(f"a=t,f=100,t=f,i={IMAGE_ID}", os.fsencode(path))
+            self.sent_image = stamp
+        cell_w, cell_h = cell_size()
+        width, height = size
+        # only one side is given, the terminal works out the other one: the proportions stay exact
+        if w * cell_w * height <= h * cell_h * width:
+            columns, side = w, f"c={w}"
+        else:
+            columns, side = max(1, h * cell_h * width // (height * cell_w)), f"r={h}"
+        left = x + (w - columns) // 2
+        out += f"\x1b7\x1b[{y + 1};{left + 1}H".encode()
+        out += graphics(f"a=p,i={IMAGE_ID},p=1,C=1,{side}") + b"\x1b8"
+        os.write(1, out)  # again on every refresh: text erased by curses takes the picture with it
+
+    def drop_image(self):
+        if self.sent_image:
+            os.write(1, graphics("a=d,d=A"))
+            self.sent_image = None
 
     def put(self, y, x, text, attr=0):
         """Draw clipped text. Returns the column right after it, so calls can be chained."""
         h, w = self.size()
         if y < 0 or y >= h or x < 0 or x >= w:
             return x
-        text = text[: w - x]
+        text = fit(text, w - x)
         try:
             self.scr.addstr(y, x, text, attr)
         except curses.error:
@@ -377,6 +515,7 @@ class Canvas:
 
     @contextlib.contextmanager
     def suspend(self):
+        self.drop_image()
         curses.def_prog_mode()
         curses.endwin()
         try:
@@ -657,6 +796,8 @@ def file_preview(path, limit=60):
     """First lines of a file, for the pickers. Folders, binaries and unreadable files say so."""
     if os.path.isdir(path):
         return ["[folder]"]
+    if is_image(path):
+        return [Picture(path)]
     try:
         with open(path, "rb") as f:
             data = f.read(16384)
@@ -664,7 +805,7 @@ def file_preview(path, limit=60):
         return ["[cannot read]"]
     if b"\0" in data:
         return ["[binary file]"]
-    lines = data.decode("utf-8", "replace").splitlines()[:limit]
+    lines = [ESCAPES.sub("", line) for line in data.decode("utf-8", "replace").splitlines()[:limit]]
     spans = syntax_spans(path, lines)
     return [(line.expandtabs(8), 0, shift(line, spans.get(y, []))) for y, line in enumerate(lines)]
 
@@ -704,12 +845,17 @@ def around(lines, y, height=40):
 
 
 def draw_lines(c, y, x, h, w, lines):
-    """Preview lines (text, or (text, attr[, spans])) in a box of h rows and w columns."""
+    """Preview lines (text, or (text, attr[, spans])) in a box of h rows and w columns; or one Picture."""
+    if lines and isinstance(lines[0], Picture):
+        if not c.image(y, x, h, w, lines[0].path):
+            size = image_size(lines[0].path)
+            c.put(y, x, clip(f"[image {size[0]}x{size[1]}]" if size else "[image]", w))
+        return
     for r, line in enumerate(lines[:h]):
         text, attr, spans = (line, 0, ()) if isinstance(line, str) else (*line, ())[:3]
         if not spans:  # with spans the caller already expanded the tabs
             text = text.expandtabs(8)
-        text = text[:w].ljust(w) if attr else text[:w]
+        text = fit(text, w).ljust(w) if attr else fit(text, w)
         c.put(y + r, x, text, attr)
         for a, z, role in spans:  # colored parts: (start, end, role), in characters
             if a < w:

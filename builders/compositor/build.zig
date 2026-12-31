@@ -13,6 +13,14 @@ pub fn build(builder: *std.Build) void {
         .strip = optimize == .fast,
     });
 
+    const palette = builder.createModule(.{
+        .root_source_file = .{ .cwd_relative = "../terminal/src/palette.zig" },
+        .target = target,
+        .optimize = optimize,
+    });
+    palette.addAnonymousImport("palette.json", .{ .root_source_file = .{ .cwd_relative = "../system-install/bin/palette.json" } });
+    module.addObject(builder.addObject(.{ .name = "palette", .root_module = palette }));
+
     const scanner = builder.addSystemCommand(&.{ "wayland-scanner", "server-header", "/usr/share/wayland-protocols/stable/xdg-shell/xdg-shell.xml" });
     const header = scanner.addOutputFileArg("xdg-shell-protocol.h");
     module.addIncludePath(header.dirname());

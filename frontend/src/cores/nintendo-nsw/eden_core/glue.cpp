@@ -222,7 +222,7 @@ bool extract_zip(const fs::path& zip, const fs::path& destination) {
 const char* const SaveRoots[] = {"user/save", "system/save"};
 
 fs::path nand_directory() {
-    return frontend_directory() / "cache" / "nintendo-switch" / "nand";
+    return frontend_directory() / "cache" / "nintendo-nsw" / "nand";
 }
 
 std::vector<uint8_t> save_packed;
@@ -315,8 +315,8 @@ std::vector<uint8_t> system_keys;
 
 fs::path prepare_files() {
     const fs::path base = frontend_directory();
-    const fs::path system_directory = base / "system" / "nintendo-switch";
-    const fs::path application = base / "cache" / "nintendo-switch";
+    const fs::path system_directory = base / "system" / "nintendo-nsw";
+    const fs::path application = base / "cache" / "nintendo-nsw";
     fs::create_directories(application / "keys");
     std::error_code error;
     if (!system_keys.empty()) {

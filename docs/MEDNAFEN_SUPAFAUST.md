@@ -1,5 +1,5 @@
 ## Core
-`src/cores/nintendo-super`, based on Supafaust (Mednafen's `snes_faust` module, GPL-2.0, `src/licenses/supafaust.md`),
+`src/cores/nintendo-snes`, based on Supafaust (Mednafen's `snes_faust` module, GPL-2.0, `src/licenses/supafaust.md`),
 reads `.sfc` files only (a 512 byte copier header is skipped). It is built in three parts; this document describes
 what exists today.
 
@@ -117,9 +117,9 @@ Measured on 2026-12-25 on the same machine, both in a window of the same size, `
 - TODO: reach the speed of the original (today +47%). Not done: the cause was not profiled. To close: profile both on the slowest game above, fix, and measure again.
 
 ## Files and input
-- **`.save`** (`~/.config/frontend/saves/nintendo-super/<game>.save`): the battery RAM of the cartridge, raw (up to 1 MB), TODO: check which coprocessor chips keep their own RAM and whether it is in these bytes.
-- **System file** (`~/.config/frontend/system/nintendo-super/`): none.
-- **Cache** (`~/.config/frontend/cache/nintendo-super`): none.
+- **`.save`** (`~/.config/frontend/saves/nintendo-snes/<game>.save`): the battery RAM of the cartridge, raw (up to 1 MB), TODO: check which coprocessor chips keep their own RAM and whether it is in these bytes.
+- **System file** (`~/.config/frontend/system/nintendo-snes/`): none.
+- **Cache** (`~/.config/frontend/cache/nintendo-snes`): none.
 - **Input:** the frontend sends one mask of buttons per port (`core_set_input`). Buttons of `core_get_keybinds`:
 
 | Button of the frontend | Role in the game |

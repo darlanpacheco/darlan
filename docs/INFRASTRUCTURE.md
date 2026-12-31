@@ -100,11 +100,11 @@ capcom-cps1                 Capcom CPS1          .zip    FB Neo      FB Neo     
 capcom-cps2                 Capcom CPS2          .zip    FB Neo      FB Neo     FBNEO.md
 capcom-cps3                 Capcom CPS3          .zip    FB Neo      FB Neo     FBNEO.md
 snk-neogeo                  Neo Geo              .zip    FB Neo      FB Neo     FBNEO.md
-nintendo-super              Super Nintendo       .sfc    Supafaust   GPL-2.0    MEDNAFEN_SUPAFAUST.md
-nintendo-switch             Nintendo Switch      .nsp    Eden (C++)  GPL-3.0    EDEN.md
+nintendo-snes               Super Nintendo       .sfc    Supafaust   GPL-2.0    MEDNAFEN_SUPAFAUST.md
+nintendo-nsw                Nintendo Switch      .nsp    Eden (C++)  GPL-3.0    EDEN.md
 nintendo-nes                Nintendo NES         .nes    Mednafen    GPL-2.0    MEDNAFEN_NES.md
-sega-master-system          Sega Master System   .sms    Mednafen    GPL-2.0    MEDNAFEN_SMS.md
-sega-mega-drive             Sega Mega Drive      .gen    Mednafen    GPL-2.0    MEDNAFEN_MD.md
+sega-sms                    Sega Master System   .sms    Mednafen    GPL-2.0    MEDNAFEN_SMS.md
+sega-md                     Sega Mega Drive      .md     Mednafen    GPL-2.0    MEDNAFEN_MD.md
 sony-ps2                    PlayStation 2        .ps2    PCSX2 (C++) GPL-3.0    PCSX2.md
 sony-ps4                    PlayStation 4        .tar    shadPS4 (C++) GPL-2.0+ SHADPS4.md
 microsoft-360               Xbox 360             .iso    Xenia (C++) BSD        XENIA.md
@@ -114,7 +114,7 @@ file-png                    PNG viewer           .png    own code    -          
 file-jpg                    JPEG viewer          .jpg .jpeg own code -          IMAGE.md (and VIEWER.md)
 file-webp                   WebP viewer          .webp   own code    -          IMAGE.md (and VIEWER.md)
 ```
-`file-mp4` plays H.264/H.265 with AAC and `file-mkv` plays HEVC with Opus, both without subtitles yet (`VIDEO.md`, `MKV.md`, `MP4.md`); `file-webm` plays VP9 with Vorbis or Opus (`WEBM.md`). `nintendo-switch-2` is a folder with only `cpu/` that holds a place for a
+`file-mp4` plays H.264/H.265 with AAC and `file-mkv` plays HEVC with Opus, both without subtitles yet (`VIDEO.md`, `MKV.md`, `MP4.md`); `file-webm` plays VP9 with Vorbis or Opus (`WEBM.md`). `nintendo-nsw-2` is a folder with only `cpu/` that holds a place for a
 future core.
 
 Cores are built as `<core>.so`, named after their folder, without the `lib` prefix the
@@ -241,7 +241,7 @@ each a signed 8-bit value (right and up are positive, 0 is the center). Cores th
 The keyboard and gamepad binds that produce this mask, and what each core does with it, are in `BINDS.md`.
 
 The frontend picks the host by the library's exports: `core_get_info` means one of our cores, anything else is
-treated as a libretro core. Our cores are built by `builders/frontend/build.zig` into `../builds/<os>/cores/`. Saves
+treated as a libretro core. Our cores are built by `builders/frontend/build.zig` into `frontend/builds/<os>/`. Saves
 follow the "Saves" section below.
 
 Fixed formats: video is always XRGB8888 for 2D cores, audio is always stereo signed 16-bit at the rate given by
@@ -447,7 +447,7 @@ feature, who handles it (core or frontend), decision (remove, keep, decide), and
 - After each removal the core is built and a game is run. The review is done when no feature of the original program
   is left that was not decided.
 - **A core is finished only after it runs through Arcadia.** Arcadia launches `mangohud <frontend> --core
-  ../builds/linux/cores/<core>.so <game>` (see `projects/system-install/bin/arcadia.py`): an implicit Vulkan layer and an overlay on the
+  builds/linux/<core>.so <game>` (see `projects/system-install/bin/arcadia.py`): an implicit Vulkan layer and an overlay on the
   frontend's queue that a hand run does not have. Run the game that way (several times, the failures can be races), read the
   log in `~/.cache/arcadia`, `journalctl -k | grep -i xid` and the frontend's output before saying a core works.
 
@@ -485,7 +485,7 @@ before the size count, because it removes code and dependencies.
 1. **Build as it is.** Configure the upstream with CMake, generate `sources.zon` from `compile_commands.json` (flag groups plus
    system libraries) and copy only the files that the compile uses (the `-M` closure). What CMake generates (SPIR-V headers,
    protobuf, embedded resources, `version.h`) is copied as fixed files. Check: every file of `sources.zon` preprocesses with
-   its flags (0 failures), then `zig build --build-file ../builders/frontend/build.zig --prefix ../builds -Doptimize=ReleaseFast
+   its flags (0 failures), then `zig build --build-file ../builders/frontend/build.zig --prefix builds -Doptimize=ReleaseFast
    -Dcore=<name>` links.
 2. **Boot through the frontend.** `core_get_info`, `core_load` with bytes in memory, a hidden window if needed, `core_run_frame`
    returns at once. Check: a game reaches its first picture.
@@ -502,7 +502,7 @@ before the size count, because it removes code and dependencies.
    A core that hands over a CPU picture also exports `core_renders_3d`, or the frontend leaves its picture as it is.
    2D cores ignore the option. Check: the size of the picture at 480, 720, 1080 and one odd height (900), and the picture
    looked at.
-   TODO: `nintendo-64`, `sony-ps1` and `sony-ps4` draw at a whole multiple, and `nintendo-switch` draws
+   TODO: `nintendo-64`, `sony-ps1` and `sony-ps4` draw at a whole multiple, and `nintendo-nsw` draws
    the game at its own size and only scales the final picture. Not done: each renderer has to be changed. To close: one
    core at a time, checking `sony-ps2` too.
 8. **Save states.** The core imports `state` (`src/libs/state`), gives each module a `serialize` that lists its
@@ -613,7 +613,7 @@ simpleini    ini files               src/licenses/simpleini.md  Eden and PCSX2
   `src/include/<lib>/<a>/<b>/x.h` (`boost/filesystem/path.hpp` and `libs/boost/filesystem/path.cpp`). Only the code
   files move into `src/libs`; READMEs, `.vcxproj`, licenses and tests are deleted.
 - A library of one core is in `src/include/<core>/<lib>` and `src/libs/<core>/<lib>` (`sony-ps2/fmt`,
-  `nintendo-switch/tz`); the `3rdparty` and `externals` folders do not exist any more.
+  `nintendo-nsw/tz`); the `3rdparty` and `externals` folders do not exist any more.
 - Every library has its license in `src/licenses/<lib>.md`. The original emulators' licenses are in
   `src/licenses/eden.md` and `src/licenses/pcsx2.md`.
 - A library, a header or a source that no file of any core uses is deleted: list them by preprocessing every file of the
@@ -621,11 +621,13 @@ simpleini    ini files               src/licenses/simpleini.md  Eden and PCSX2
 
 ## Folders
 ```
-The repository root holds one `builders/` and one `builds/` for every project:
+The repository root holds one `builders/` for every project. The frontend builds into `frontend/builds/`, the others into
+the `builds/` of the root:
 ../builders/<project>/build.zig   build script, run from the project folder: for the frontend,
-                 zig build --build-file ../builders/frontend/build.zig --prefix ../builds -Doptimize=fast
+                 zig build --build-file ../builders/frontend/build.zig --prefix builds -Doptimize=fast
                  (add -Dcore=<name>, for example -Dcore=sony-ps2, to build only that core)
-../builds/       compiled output: <os>/frontend and <os>/cores/, bin/dterm and bin/dcompositor
+builds/          frontend: <os>/frontend and <os>/<core>.so, side by side
+../builds/       terminal and compositor: bin/dterm and bin/dcompositor
 src/main.zig     entry point
 src/frontend/    the frontend (platform.zig, paths.zig, platform/, modules/)
 src/cores/       one folder per machine, each with cpu/<host architecture>
@@ -656,19 +658,19 @@ Run the grep when you finish a core and when you start a session.
   VulkanMemoryAllocator, `xxhash`, `xbyak`, `zstd`, `fmt`, `zlib-ng`, `pugixml`; each core still compiles them with its own
   flags. A shared library builds with a missing source: after changing one, load every core that uses it with all symbols
   resolved (`RTLD_NOW`). `imgui` is to be removed, not unified (the interface is the frontend's job).
-- TODO: the folder layout. Done on 2026-12-24: `sony-ps4`, `nintendo-switch` and `microsoft-360`. `dport check -k <core>` still
+- TODO: the folder layout. Done on 2026-12-24: `sony-ps4`, `nintendo-nsw` and `microsoft-360`. `dport check -k <core>` still
   reports `sony-ps2` (no `platforms/`, 18 folders below core depth 3), `file-mkv`, `file-mp4` and `file-webm` (no `cpu/`) and
-  `nintendo-switch-2` (only a placeholder, no `core.zig`). To close: fix per core, building and running it after each.
-- TODO: unused libraries. Done for `sony-ps2`, `sony-ps4` and `nintendo-switch` (2026-12-22). Still to check: `microsoft-360`
+  `nintendo-nsw-2` (only a placeholder, no `core.zig`). To close: fix per core, building and running it after each.
+- TODO: unused libraries. Done for `sony-ps2`, `sony-ps4` and `nintendo-nsw` (2026-12-22). Still to check: `microsoft-360`
   and the frontend's own libraries (`glfw`, `miniaudio`, `plutovg`, `plutosvg`, `vulkan`, `libretro`) with `dport clean -u`;
   the Zig cores have no `sources.zon`, so their `src/libs` use is checked by hand.
 - TODO: bring back the optimizations cut before the first rule of "Rules" (owner, 2026-12-25): idle loop skipping (CPS3 and GBA done on 2026-12-26, `FBNEO.md`, `MGBA.md`) and the threaded renderer (`MEDNAFEN_SUPAFAUST.md`), and review the cut lists of the other cores for more. Not done: only the rule was changed. To close: port one at a time and measure each against the original; per game tables (`cps3_speedup_*`) stay forbidden until the owner decides.
 - TODO: `dport check` still fails a core deeper than 3 folders and the `Code` rules call that an aim. Not done: only the documents were changed. To close: make the depth a warning in `dport.py`, and check `docs/CODE.md` and the core documents for the old `comptime` and empty `cpu/` folder rules.
 - TODO: `RESOLUTION` above the size the game draws at in `sony-ps4` is experimental (up to 4x, `SHADPS4.md`). Not done: images of other sizes and shaders that address pixels are not scaled. To close: scale them.
 - TODO: every core at least as fast as its original ("Rules"). Not done: some are slower; each core document has the numbers and its own TODO. To close: the N64 frame time first, then the others.
-- TODO: save states in `nintendo-switch` and `sony-ps4` (`nintendo-switch-2` has no core yet). Not
+- TODO: save states in `nintendo-nsw` and `sony-ps4` (`nintendo-nsw-2` has no core yet). Not
   done: the state of these machines is mostly host objects. To close: see "Save state" in `XENIA.md`, `EDEN.md` and
   `SHADPS4.md`.
-- TODO: antialiasing and texture filters in the emulator cores (owner, 2026-12-28): every sampler nearest, no anti-aliasing, no anisotropic filtering, also where the game asks for them ("What every core delivers"). `nintendo-switch` forces nearest already (`EDEN.md`). Not done: the other cores were not surveyed. To close: go core by core, force it and look at each core in game.
+- TODO: antialiasing and texture filters in the emulator cores (owner, 2026-12-28): every sampler nearest, no anti-aliasing, no anisotropic filtering, also where the game asks for them ("What every core delivers"). `nintendo-nsw` forces nearest already (`EDEN.md`). Not done: the other cores were not surveyed. To close: go core by core, force it and look at each core in game.
 - TODO: decide whether the draw rate is decoupled from the core's rate (a core at 60 on a 75 Hz display shows the same picture in 15 of every 75 draws) and whether the core run is paced by the display when VSYNC = ON. Not done because it needs a measurement on a second display; `FRONTEND_PROFILE=1` prints the numbers.
 - TODO: apply the platform rule to the cores that exist. Today the code that talks to the operating system is mixed in the shared folders of the Switch, PS2, 360 and PS4 cores (and no arm64 or riscv64 code is written). Not done now because only the rule was asked for. To close: list the OS calls of each core (`grep -rn "mmap\|pthread\|__linux__\|_WIN32\|sigaction\|futex"`), move them into `platforms/linux`, and update the "Layout" of each core document. The PS4 core has the most: the memory manager, the signal handlers and the guest threads.

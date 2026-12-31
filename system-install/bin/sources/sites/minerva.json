@@ -11,10 +11,10 @@
       "capcom-cps3": { "folder": "FinalBurn Neo/arcade", "as": ".cps3", "sets": true },
       "snk-neogeo": { "folder": "FinalBurn Neo/arcade", "as": ".neo", "sets": true, "needs": [1, 3, 4, 5] },
       "nintendo-nes": { "folder": "No-Intro/Nintendo - Nintendo Entertainment System (Headered)", "as": ".nes", "extract": "nes" },
-      "sega-master-system": { "folder": "No-Intro/Sega - Master System - Mark III", "as": ".sms", "extract": "sms" },
-      "sega-mega-drive": { "folder": "No-Intro/Sega - Mega Drive - Genesis", "as": ".gen", "extract": "md" },
+      "sega-sms": { "folder": "No-Intro/Sega - Master System - Mark III", "as": ".sms", "extract": "sms" },
+      "sega-md": { "folder": "No-Intro/Sega - Mega Drive - Genesis", "as": ".md", "extract": "md" },
       "nintendo-64": { "folder": "No-Intro/Nintendo - Nintendo 64 (BigEndian)", "as": ".z64", "extract": "z64" },
-      "nintendo-super": { "folder": "No-Intro/Nintendo - Super Nintendo Entertainment System", "as": ".sfc", "extract": "sfc" },
+      "nintendo-snes": { "folder": "No-Intro/Nintendo - Super Nintendo Entertainment System", "as": ".sfc", "extract": "sfc" },
       "nintendo-gba": { "folder": "No-Intro/Nintendo - Game Boy Advance", "as": ".gba", "extract": "gba" }
     }
   }

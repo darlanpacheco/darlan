@@ -41,7 +41,7 @@ Each row is what the core does with the mask. Keys and gamepad buttons are the d
 nintendo-gba   A  X / B          B  Z / A         Select  Right Shift / Back     Start  Enter / Start
                L  Q / LB         R  W / RB        D-pad   arrows / D-pad
 
-nintendo-super A  X / B          B  Z / A         X  S / Y        Y  A / X
+nintendo-snes  A  X / B          B  Z / A         X  S / Y        Y  A / X
                L  Q / LB         R  W / RB        Select  Right Shift / Back     Start  Enter / Start
                D-pad  arrows / D-pad
 
@@ -51,9 +51,9 @@ nintendo-64    A  X / B          B  Z / A         Start  Enter / Start          
                analog stick  left stick (gamepad only)
 
 nintendo-nes        1  Z / A      2  X / B      Select Backspace / Select    Start  Enter / Start    D-pad  arrows / D-pad
-sega-master-system  1  Z / A      2  X / B      Pause  Enter / Start      D-pad  arrows / D-pad
+sega-sms  1  Z / A      2  X / B      Pause  Enter / Start      D-pad  arrows / D-pad
 
-sega-mega-drive    A  A / X    B  Z / A    C  X / B    X  Q / LB    Y  S / Y    Z  W / RB    Mode  Shift / Select
+sega-md    A  A / X    B  Z / A    C  X / B    X  Q / LB    Y  S / Y    Z  W / RB    Mode  Shift / Select
                    Start  Enter / Start    D-pad  arrows / D-pad
 
 capcom-cps1    Turn left  Q / LB        Turn right  1 / LT   (Forgotten Worlds; the other buttons as below)
@@ -78,13 +78,13 @@ sony-ps2       Cross  Z / A          Circle  X / B         Square  A / X        
 
 sony-ps1       the same table as sony-ps2
 
-nintendo-switch  see below
+nintendo-nsw     see below
 ```
 
 Cores that do not use a bit ignore it: for example the GBA has no X, Y, L2, R2, L3, R3 or stick.
 
 ## Switch
-`nintendo-switch` (Eden C++) maps the Core API mask in `eden/src/eden_core/glue.cpp` (`eden_set_input`) to Eden's virtual
+`nintendo-nsw` (Eden C++) maps the Core API mask in `eden/src/eden_core/glue.cpp` (`eden_set_input`) to Eden's virtual
 gamepad: A, B, Select (Minus), Start (Plus), D-pad, R, L, X, Y, L2 (ZL), R2 (ZR), L3, R3 and the left stick. Tested in
 Broforce: A advances the menu. The right stick comes through the optional `core_set_stick_right(port, xy)` (X in bits
 0-7, Y in bits 8-15, signed) that the frontend calls before every frame when the core exports it. The frontend does not
@@ -97,15 +97,15 @@ not have. Multitaps are plugged in only with 3 or more players, so a game played
 
 | Core | Maximum | How |
 |---|---|---|
-| nintendo-switch | 8 | controllers connected by the count |
+| nintendo-nsw | 8 | controllers connected by the count |
 | sony-ps1, sony-ps2 | 8 | multitap on port 1 with 3 to 5 players, on both ports with 6 to 8 |
-| nintendo-super | 8 | multitap on port 2 with 3 to 5 players, on both ports with 6 to 8 |
-| sega-mega-drive | 8 | Team Player or 4 Way Play, chosen by the game (`taps.zig`); a game not in the list gets none |
+| nintendo-snes | 8 | multitap on port 2 with 3 to 5 players, on both ports with 6 to 8 |
+| sega-md | 8 | Team Player or 4 Way Play, chosen by the game (`taps.zig`); a game not in the list gets none |
 | nintendo-64 | 4 | controllers connected by the count |
 | microsoft-360, sony-ps4 | 4 | one user signed in per controller |
 | nintendo-nes | 4 | Four Score with 3 or more players |
 | capcom-cps1, capcom-cps2 | 4 | players 3 and 4 in the games made for them (`players.zig`) |
-| capcom-cps3, snk-neogeo, sega-master-system | 2 | nothing to plug |
+| capcom-cps3, snk-neogeo, sega-sms | 2 | nothing to plug |
 | nintendo-gba | 1 | nothing to plug |
 
 Not tested with more than one gamepad.

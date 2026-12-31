@@ -28,7 +28,7 @@
 #include <xkbcommon/xkbcommon.h>
 
 static const int gap = 8;
-static const float background[4] = {0.06f, 0.06f, 0.06f, 1.0f};
+void palette_background(float out[4]);
 
 struct server {
 	struct wl_display *display;
@@ -539,7 +539,7 @@ static const char *default_terminal(void) {
 	if (readlink("/proc/self/exe", path, sizeof(path) - 1) < 0) {
 		return "dterm";
 	}
-	snprintf(command, sizeof(command), "'%s/../../../terminal/builds/bin/dterm'", dirname(path));
+	snprintf(command, sizeof(command), "'%s/dterm'", dirname(path));
 	return command;
 }
 
@@ -587,6 +587,8 @@ int main(int count, char **arguments) {
 	server.layout = wlr_output_layout_create(server.display);
 	server.scene = wlr_scene_create();
 	server.scene_layout = wlr_scene_attach_output_layout(server.scene, server.layout);
+	float background[4];
+	palette_background(background);
 	server.backdrop = wlr_scene_rect_create(&server.scene->tree, 0, 0, background);
 	server.window_layer = wlr_scene_tree_create(&server.scene->tree);
 	server.cursor = wlr_cursor_create();

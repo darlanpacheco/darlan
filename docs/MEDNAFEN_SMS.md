@@ -1,5 +1,5 @@
 ## Core
-`src/cores/sega-master-system`, based on Mednafen's `sms` module (SMS Plus, GPL-2.0-or-later, `src/licenses/mednafen.md`),
+`src/cores/sega-sms`, based on Mednafen's `sms` module (SMS Plus, GPL-2.0-or-later, `src/licenses/mednafen.md`),
 reads `.sms` files only (a 512 byte header is skipped). The machine is an export (World) console, NTSC, or PAL for the
 games of the table below.
 
@@ -44,7 +44,7 @@ instruction group shown is OK in the first 3600 frames; it was not run to the en
 Dutchman and Scorched (menus, sprites, scroll, input). Audio only checked to be non-zero, nobody listened. One run of
 10 s through `mangohud` in the frontend without error or Xid. PAL, the Codemasters mapper, the TMS modes and the
 224 and 240 line modes are not tested on purpose by any of these.
-Through Arcadia (`arcadia -i <library>`, `.sms` in `roms/sega-master-system`): the four free ROMs opened one by one,
+Through Arcadia (`arcadia -i <library>`, `.sms` in `roms/sega-sms`): the four free ROMs opened one by one,
 5 to 30 s each, and closed with `x`, no Xid. Window checked by eye for Arthur's Quest, The Floating Dutchman and
 Scorched; ZEXDOC ran but its window was not captured.
 
@@ -52,7 +52,7 @@ The Floating Dutchman closed by itself in 3 of 6 runs through Arcadia on 2026-12
 owner was using the computer and may have closed it. 5 later runs of 45 s, same command without Arcadia, all stayed open.
 
 ## TODO
-- TODO: test with commercial games. Not done because the library only has free `.sms` ROMs. To close: add the ROMs to `roms/sega-master-system`.
+- TODO: test with commercial games. Not done because the library only has free `.sms` ROMs. To close: add the ROMs to `roms/sega-sms`.
 - TODO: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
 
 ## Review table
@@ -92,7 +92,7 @@ Measured on 2026-12-25 on the same machine, milliseconds per frame, against Medn
 - TODO: compare picture and sound with Mednafen on the same game. Not done: only speed was measured. To close: run both and record the differences here.
 
 ## Files and input
-- **`.save`** (`~/.config/frontend/saves/sega-master-system/<game>.save`): the 32 KB of cartridge RAM, raw; size 0 while the game never wrote it.
+- **`.save`** (`~/.config/frontend/saves/sega-sms/<game>.save`): the 32 KB of cartridge RAM, raw; size 0 while the game never wrote it.
 - **System file**: none (no BIOS).
 - **Cache**: none.
 - **Input:** two ports. Buttons of `core_get_keybinds`:

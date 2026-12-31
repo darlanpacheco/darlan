@@ -28,11 +28,12 @@ import module_viewer
 from sources import discover as source_names
 from sources.module_browse import ROOT as SOURCES_TAB, Browser, is_virtual, source_of
 
+COVER_PERCENT = 35  # of the window, for the picture of what is selected
 TAB_ORDER = ["roms", "musics", "animes", "movies"]
 IGNORED_FOLDERS = {"projects"}  # the -s and -r folders are left out too, wherever they are
 
-EMULATOR = Path("projects/darlan/builds/linux/frontend")
-CORES = Path("projects/darlan/builds/linux/cores")
+EMULATOR = Path("projects/darlan/frontend/builds/linux/frontend")
+CORES = Path("projects/darlan/frontend/builds/linux")
 
 CORE = "core"
 NATIVE = "native"
@@ -56,12 +57,12 @@ RULES = {
     ".iso": (CORE, "microsoft-360"),
     ".z64": (CORE, "nintendo-64"),
     ".gba": (CORE, "nintendo-gba"),
-    ".sfc": (CORE, "nintendo-super"),
+    ".sfc": (CORE, "nintendo-snes"),
     ".nes": (CORE, "nintendo-nes"),
-    ".sms": (CORE, "sega-master-system"),
-    ".gen": (CORE, "sega-mega-drive"),
-    ".nsp": (CORE, "nintendo-switch"),
-    ".nup": (CORE, "nintendo-switch-2"),
+    ".sms": (CORE, "sega-sms"),
+    ".md": (CORE, "sega-md"),
+    ".nsp": (CORE, "nintendo-nsw"),
+    ".nup": (CORE, "nintendo-nsw-2"),
     ".ps1": (CORE, "sony-ps1"),
     ".ps2": (CORE, "sony-ps2"),
     ".tar": (CORE, "sony-ps4"),
@@ -544,7 +545,6 @@ KEYS = {
     "x": "close",
     "X": "close_all",
     "esc": "back", "backspace": "back",
-    "r": "reload",
     "s": "find",
     "m": "sound",
     "M": "relocate",
@@ -760,6 +760,8 @@ class App:
             self.cat = (self.cat + delta) % len(self.categories)
             self.stack.clear()
             self.clear_search()
+            if self.category == "sources":
+                self.refresh_sources()
             self.sounds.play("tab")
 
     def clear_search(self):
@@ -889,6 +891,16 @@ class App:
             sound = "  ♪ on" if self.sounds.enabled else "  ♪ off"
         return pad + sound
 
+    def cover(self, entry):
+        """The picture of the selected entry: itself, or an image with the same name next to it."""
+        if entry is None or entry.is_dir or is_virtual(entry.path):
+            return None
+        if module_ui.is_image(entry.path):
+            candidates = [entry.path]
+        else:
+            candidates = [entry.path.with_suffix(extension) for extension in module_ui.IMAGE_EXTENSIONS]
+        return next((p for p in candidates if module_ui.can_show_image(p) and p.is_file()), None)
+
     def draw(self):
         c = self.c
         c.clear()
@@ -929,6 +941,11 @@ class App:
         else:
             label_w = min(20, max(6, *(len(e.label) for e in items)))
 
+            cover = self.cover(current)
+            side = w * COVER_PERCENT // 100 if cover else 0
+            if cover:
+                c.image(self.list_top, w - side, self.list_rows, side - 2, cover)
+
             def paint(c_, y, x, w_, entry, is_sel):
                 run = None if entry.is_dir else self.running_for(entry)
                 mark = "▶" if run else ("›" if is_sel else " ")
@@ -942,7 +959,7 @@ class App:
                 label_attr = module_ui.style(entry.color or "dim", bold=True)
                 c_.put(y, x + w_ - label_w - 2, f"{module_ui.clip(entry.label, label_w):>{label_w}}", label_attr)
 
-            self.listview.draw(c, self.list_top, 1, self.list_rows, w - 2, items, paint)
+            self.listview.draw(c, self.list_top, 1, self.list_rows, w - 2 - side, items, paint)
 
         if self.osk:
             self.osk.draw(c)
@@ -1181,11 +1198,19 @@ class App:
                 self.clear_search()
                 self.sounds.play("enter")
         elif entry.is_dir:
+            if self.sources and (entry.path == self.sources or self.sources in entry.path.parents
+                                 or is_virtual(entry.path) and len(entry.path.parts) <= 2):
+                self.refresh_sources()
             self.stack.append(entry.path)
             self.clear_search()
             self.sounds.play("enter")
         else:
             self.launch(entry)
+
+    def refresh_sources(self):
+        """Read the sources folders from disk again; search results stay as they are."""
+        for path in [p for p in self.cache if is_virtual(p) and len(p.parts) <= 2]:
+            del self.cache[path]
 
     def find_online(self):
         """`s` in a source: ask for a text and search it now. Nothing is requested before this."""
@@ -1370,8 +1395,6 @@ class App:
             self.searching = True
         elif action == "find":
             self.find_online()
-        elif action == "reload":
-            self.reload()
         elif action == "sound":
             self.toggle_sound()
         elif action == "setup":
