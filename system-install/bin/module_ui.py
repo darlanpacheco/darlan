@@ -546,11 +546,10 @@ NAV = {
     "down": ("down", "ctrl-n"),
     "left": ("left",),
     "right": ("right",),
-    "shift-up": ("shift-up",),
-    "shift-down": ("shift-down",),
-    "shift-left": ("shift-left",),
-    "shift-right": ("shift-right",),
 }
+# Shift with each key above: "shift-left" for an arrow, "J" for a letter.
+NAV.update({f"shift-{action}": tuple(key.upper() if len(key) == 1 else f"shift-{key}" for key in keys if not key.startswith("ctrl-"))
+            for action, keys in list(NAV.items())})
 _SYMBOLS = {"up": "↑", "down": "↓", "left": "←", "right": "→"}
 _NAV_LOOKUP = {key: action for action, keys in NAV.items() for key in keys}
 _STEPS = {"up": -1, "down": 1}

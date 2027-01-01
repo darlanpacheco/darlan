@@ -1306,8 +1306,8 @@ class App:
         self.message = ""
         items = self.visible()
         if self.osk:
-            self.feed_osk({"enter": "submit", "esc": "cancel", "tab": "right", "shift-tab": "left",
-                           "ctrl-p": "up", "ctrl-n": "down"}.get(key, key))
+            move = module_ui.Navigator.lookup(key) if len(key) > 1 else None  # letters are typed, not moves
+            self.feed_osk({"enter": "submit", "esc": "cancel", "tab": "right", "shift-tab": "left"}.get(key, move or key))
             return False
         if self.binder:
             self.handle_bind_key(key)

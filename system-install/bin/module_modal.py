@@ -222,7 +222,7 @@ class Modal:
 
 
 def demo(c):
-    """Try it: `python3 module_modal.py`. Move with the arrows, press a to type, Esc to go back, :q to quit."""
+    """Try it: `python3 module_modal.py`. Move with the navigation keys, press a to type, Esc to go back, :q to quit."""
     vim = Modal(allow=("up", "down", "left", "right"))
     y = x = 0
     typed, last = "", None
@@ -232,7 +232,8 @@ def demo(c):
         c.put(0, 0, f"{vim.mode.upper()}  last: {last}  typed: {typed}", module_ui.style("bold"))
         c.put(2 + y, 2 + x, "█")
         vim.draw(c, h - 1, w)
-        c.put(h - 1, 0, "a insert  Esc normal  arrows move  :q quit", module_ui.style("dim"))
+        moves = module_ui.nav_hint("up", "down", "left", "right")
+        c.put(h - 1, 0, f"a insert  Esc normal  {moves} move  :q quit", module_ui.style("dim"))
         c.refresh()
         event = vim.feed(c.key())
         last = event

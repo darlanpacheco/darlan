@@ -252,6 +252,11 @@ args = module_cli.parse("What it does.", "input", "dry-run", "verbose", many=("i
 | Action | Keys |
 |---|---|
 | up / down / left / right | the arrows |
+| shift-up / shift-down / shift-left / shift-right | Shift with the keys above (built from them: a letter gives its capital) |
+
+To use other keys, add them to `module_ui.NAV` (`"left": ("j", "left")`): every program follows and the help texts show
+the first key of each. Keep the arrow name in the list, which is also what the d-pad gives. A letter in `NAV` takes the
+place of a program command on the same letter.
 | confirm / cancel | `Enter` / `Esc` |
 | command line | `:` then `Enter` (`Esc` cancels) |
 | quit | `:q` (`q` alone does nothing) |
