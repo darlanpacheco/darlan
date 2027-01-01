@@ -18,7 +18,7 @@ NTSC and PAL, H32 and H40, V28 and V30, interlace mode 2, shadow and highlight, 
 Rockman X3, Super Bubble Bobble and Ya-Se boards, and the header fixes of Mednafen's game table.
 
 ## Cut
-Sega CD, SVP, Mega Mouse, 2 button pad, J-Cart, debugger, save states, cheats and settings.
+Sega CD, SVP, Mega Mouse, 2 button pad, J-Cart, debugger, cheats and settings.
 
 ## Deviations
 - The CPUs are not interleaved inside an instruction: the Z80 and VDP catch up after each 68000 instruction, not on
@@ -54,7 +54,8 @@ Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.
 |---|---|---|---|
 | Settings, menus, on-screen display, language | frontend | remove | no option, no interface |
 | Input mapping and hotkeys | frontend | remove | receives the button mask |
-| Save states, rewind, movie recording | - | remove | not ported |
+| Save states | core, frontend writes it | keep | `core_get_state`, `core_set_state` |
+| Rewind, movie recording | - | remove | not ported |
 | Cheats and debugger | - | remove | not ported |
 | Netplay | - | remove | not ported |
 | Screenshots and recording | frontend | remove | not ported |

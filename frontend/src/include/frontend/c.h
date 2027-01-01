@@ -3,6 +3,7 @@
 #include <dlfcn.h>
 #include <sys/stat.h>
 #include <time.h>
+#include <signal.h>
 #ifndef _WIN32
 #include <fcntl.h>
 #include <unistd.h>

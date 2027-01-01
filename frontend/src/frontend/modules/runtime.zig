@@ -253,6 +253,7 @@ fn start(core_path: []const u8, content_path: []const u8) void {
     frontend.options.print_current();
     profile_enabled = api.global.system.getenv("FRONTEND_PROFILE") != null;
 
+    api.global.catch_close_signals();
     window = api.window.start("frontend", .{ 1280, 720 });
     if (frontend.options.current.fullscreen == .on) {
         api.window.set_fullscreen(window);

@@ -259,7 +259,7 @@ sections of bytes, and the frontend reads, checks and writes the file.
 **Keybinds.** `~/.config/frontend/keybinds/<core>.ini`, one file per core, created the first time the core runs. The core names its actions with the optional `core_get_keybinds`; with the optional `core_get_keybinds_file` (a name, no extension) several cores share one file (the image and video cores use `media`, from `src/libs/controls`); the format, the names and the defaults are in `BINDS.md`.
 
 **Save states.** With `AUTO-SAVE-STATE` the whole machine is written to `~/.config/frontend/autosaves/<core>/<game>.autosave`
-when the game is closed, and `AUTO-LOAD-STATE` loads it when the game is opened. The file is not loaded, with a message,
+when the game is closed (window, Esc, `SIGTERM` or `SIGINT`), and `AUTO-LOAD-STATE` loads it when the game is opened. The file is not loaded, with a message,
 when it is broken, of another game file, of a layout the core does not have (another version or resolution; the sizes
 are compared, not the meaning of the bytes), or older than the `.save` (the
 `.save` differs from the one of the moment of the state), so it never takes back what was saved inside the game.

@@ -11,6 +11,7 @@ pub const system = c;
 pub const api = *glfw.GLFWwindow;
 
 var last_time: f64 = 0;
+var close_requested = std.atomic.Value(bool).init(false);
 
 pub fn c_string(buffer: []u8, text: []const u8) [:0]const u8 {
     if (text.len >= buffer.len) {
@@ -57,8 +58,17 @@ pub fn window_events() void {
     glfw.glfwPollEvents();
 }
 
+fn request_close(_: c_int) callconv(.c) void {
+    close_requested.store(true, .release);
+}
+
+pub fn catch_close_signals() void {
+    _ = c.signal(c.SIGTERM, request_close);
+    _ = c.signal(c.SIGINT, request_close);
+}
+
 pub fn get_window_open(window: api) bool {
-    return glfw.glfwWindowShouldClose(window) == 0;
+    return !close_requested.load(.acquire) and glfw.glfwWindowShouldClose(window) == 0;
 }
 
 pub fn window_close(window: api) void {
