@@ -531,11 +531,25 @@ const Watcher = struct {
     }
 };
 
-fn spawnShell(command: []const ?[*:0]const u8, initial: c.struct_winsize) !c_int {
+const Child = struct {
+    pid: c.pid_t = 0,
+    gone: std.atomic.Value(bool) = .init(false),
+
+    fn run(argument: ?*anyopaque) callconv(.c) ?*anyopaque {
+        const child: *Child = @ptrCast(@alignCast(argument.?));
+        while (c.waitpid(child.pid, null, 0) < 0 and c.__errno_location().* == c.EINTR) {}
+        child.gone.store(true, .release);
+        c.glfwPostEmptyEvent();
+        return null;
+    }
+};
+
+fn spawnShell(command: []const ?[*:0]const u8, initial: c.struct_winsize, child: *Child) !c_int {
     var master: c_int = -1;
     var size = initial;
     const pid = c.forkpty(&master, null, null, &size);
     if (pid < 0) return error.Fork;
+    child.pid = pid;
     if (pid == 0) {
         _ = c.setenv("TERM", "xterm-256color", 1);
         _ = c.setenv("COLORTERM", "truecolor", 1);
@@ -594,12 +608,13 @@ pub fn main(init: std.process.Init) !void {
     c.glfwGetFramebufferSize(window, &width, &height);
     const cols: usize = @max(2, @as(u32, @intCast(@max(width, 1))) / font.cell_w);
     const rows: usize = @max(1, @as(u32, @intCast(@max(height, 1))) / font.cell_h);
+    var child: Child = .{};
     const pty = try spawnShell(command.items, .{
         .ws_row = @intCast(rows),
         .ws_col = @intCast(cols),
         .ws_xpixel = @intCast(cols * font.cell_w),
         .ws_ypixel = @intCast(rows * font.cell_h),
-    });
+    }, &child);
 
     var app: App = .{
         .gpa = gpa,
@@ -625,10 +640,13 @@ pub fn main(init: std.process.Init) !void {
     var thread: c.pthread_t = undefined;
     if (c.pthread_create(&thread, null, Watcher.run, &watcher) != 0) return error.Thread;
 
+    var waiter: c.pthread_t = undefined;
+    if (c.pthread_create(&waiter, null, Child.run, &child) != 0) return error.Thread;
+
     var buffer: [65536]u8 = undefined;
     var open = true;
     var waiting = true;
-    while (open and c.glfwWindowShouldClose(window) == 0) {
+    while (open and !child.gone.load(.acquire) and c.glfwWindowShouldClose(window) == 0) {
         if (app.next_frame) |change| if (images.milliseconds() >= change) {
             app.dirty = true;
         };

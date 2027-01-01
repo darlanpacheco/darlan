@@ -52,7 +52,7 @@ def restore(args):
     if not found:
         module_cli.die("The trash is empty")
     choices = [(label(item), index) for index, item in enumerate(found)]
-    index = module_ui.run(lambda c: module_ui.pick(c, "Restore", choices, full=True, preview=lambda i: module_ui.file_preview(found[i].stored)),
+    index = module_ui.run(lambda c: module_ui.pick(c, "Restore", choices, full=True, preview=lambda i: module_reader.read(found[i].stored)),
                    tty=True, pads=True)
     if index is None:
         return

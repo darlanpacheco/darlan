@@ -6,6 +6,7 @@ import shlex
 import module_cli
 import module_files
 import module_modal
+import module_reader
 import module_ui
 
 
@@ -26,7 +27,7 @@ def read_preview(path, height):
     """A folder is a list of names (drawn like a column); a file is colored lines."""
     if os.path.isdir(path):
         return list_items(path)
-    return tuple(module_ui.file_preview(path, limit=height))
+    return tuple(module_reader.read(path, limit=height))
 
 
 def paint_items(base, marked, active, sizes=None):

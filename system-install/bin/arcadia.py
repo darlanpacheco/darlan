@@ -17,6 +17,8 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import module_cli
+import module_cover
+import module_filetypes
 import module_files
 import module_input
 import module_modal
@@ -26,21 +28,13 @@ import module_trash
 import module_ui
 import module_viewer
 from sources import discover as source_names
-from sources.covers import COVERS
 from sources.module_browse import ROOT as SOURCES_TAB, Browser, is_virtual, source_of
 
-TITLE_ROWS = 2  # under the picture: a blank one and the name
-# width over height of the box of each console: every cover of a console takes the same room, one too far off is not shown
-COVER_SHAPES = {"nintendo-snes": 0.55, "nintendo-64": 0.71, "nintendo-gba": 1.0, "sony-ps1": 1.0, "nintendo-nsw": 2 / 3,
-                "nintendo-nsw-2": 2 / 3, "sony-ps4": 2 / 3, "microsoft-360": 2 / 3}
-SHAPE_SLACK = 0.1
-UPRIGHT_SHAPE = 0.71  # NES, Mega Drive, Master System, PS2 and arcade flyers
-COVER_PERCENT = 35  # of the window, for the picture of what is selected
-TAB_ORDER = ["roms", "musics", "animes", "movies"]
-IGNORED_FOLDERS = {"projects"}  # the -s and -r folders are left out too, wherever they are
-
-EMULATOR = Path("projects/darlan/frontend/builds/linux/frontend")
-CORES = Path("projects/darlan/frontend/builds/linux")
+EMULATOR = Path(module_filetypes.CONFIG["emulator"])
+CORES = Path(module_filetypes.CONFIG["cores"])
+TAB_ORDER = module_filetypes.CONFIG["tab_order"]
+IGNORED_FOLDERS = set(module_filetypes.CONFIG["ignored_folders"])  # the -s and -r folders are left out too, wherever they are
+OWN_VALUES = module_filetypes.CONFIG["option_values"]  # the frontend takes more values than it lists; these are the menu's
 
 CORE = "core"
 NATIVE = "native"
@@ -56,192 +50,19 @@ EVERYTHING = "all"     # the folder that lists every file of the tab at once
 ALL = "*"              # its name inside a path, which no real folder uses
 
 
-RULES = {
-    ".cps1": (CORE, "capcom-cps1"),
-    ".cps2": (CORE, "capcom-cps2"),
-    ".cps3": (CORE, "capcom-cps3"),
-    ".neo": (CORE, "snk-neogeo"),
-    ".iso": (CORE, "microsoft-360"),
-    ".z64": (CORE, "nintendo-64"),
-    ".gba": (CORE, "nintendo-gba"),
-    ".sfc": (CORE, "nintendo-snes"),
-    ".nes": (CORE, "nintendo-nes"),
-    ".sms": (CORE, "sega-sms"),
-    ".md": (CORE, "sega-md"),
-    ".nsp": (CORE, "nintendo-nsw"),
-    ".nup": (CORE, "nintendo-nsw-2"),
-    ".ps1": (CORE, "sony-ps1"),
-    ".ps2": (CORE, "sony-ps2"),
-    ".tar": (CORE, "sony-ps4"),
-    ".cbz": (CORE, "file-cbz"),
-    ".jpg": (CORE, "file-jpg"),
-    ".jpeg": (CORE, "file-jpg"),
-    ".png": (CORE, "file-png"),
-    ".webp": (CORE, "file-webp"),
-    ".gif": (VIDEO, None),
-    ".pc": (NATIVE, None),
-    ".minecraft": (MINECRAFT, "install"),
-    ".modpack": (MINECRAFT, "modpack"),
-    ".fabric": (MINECRAFT, "fabric"),
-    ".mcconfig": (MINECRAFT, "settings"),
-    ".ogg": (MUSIC, None),
-    ".mp3": (MUSIC, None),
-    ".flac": (MUSIC, None),
-    ".opus": (MUSIC, None),
-    ".m4a": (MUSIC, None),
-    ".mkv": (CORE, "file-mkv"),
-    ".webm": (CORE, "file-webm"),
-    ".mp4": (CORE, "file-mp4"),
-    ".m4v": (CORE, "file-mp4"),
-    ".avi": (VIDEO, None),
-    ".mov": (VIDEO, None),
-}
+RULES = {extension: (kind["run"], kind.get("core") or kind.get("mode")) for extension, kind in module_filetypes.TYPES.items()}
 
-GAMES_DIR = Path("~/Games").expanduser()
-MINECRAFT_DIR = Path("~/.minecraft").expanduser()
-MINECRAFT_KEEP = ["saves"]
-PLAYER_NAME = "Darlan"
-LANGUAGE = "english"
-NATIVE_SCRIPT = r"""
-rom_path="$1" runtime_dir="$2" name="$3" language="$4"
-
-if [[ ! -d "$runtime_dir" ]]; then
-    mkdir -p "$runtime_dir"
-    7zz x "$rom_path" -o"$runtime_dir" || { rm -rf "$runtime_dir"; exit 1; }
-fi
-
-find "$runtime_dir" -type d -name steam_settings -print0 |
-while IFS= read -r -d '' steam_settings_dir; do
-    echo "$language" > "$steam_settings_dir/force_language.txt"
-    echo "$name" > "$steam_settings_dir/force_account_name.txt"
-done
-
-cat > "$runtime_dir/CODEPUNKS.ini" <<EOF
-[Settings]
-AccountId=c0d3c0d3-c0d3-c0d3-c0d3-c0d3c0d3c0d3
-UserName=$name
-Language=$language
-Offline=1
-EOF
-
-cd "$runtime_dir" || exit 1
-rom_file="$(basename "$rom_path")"
-exe_path="$(readlink -f "./${rom_file%.*}.exe")"
-exec gamescope -f -W 1920 -H 1080 -- mangohud umu-run "$exe_path"
-"""
-
-MINECRAFT_SCRIPT = r"""
-mode="$1" archive="$2" dir="$3" user="$4"
-shift 4
-keep=("$@")
-marker="$dir/.arcadia"
-
-version() {
-    local jar
-    jar="$(ls "$dir"/vanilla-*.jar 2>/dev/null | head -n1)"
-    [[ -n "$jar" ]] || return 1
-    jar="$(basename "$jar")"
-    jar="${jar#vanilla-}"
-    echo "${jar%.jar}"
-}
-
-launch() {
-    local ver index libs cp main extra
-    ver="$(version)" || { echo "No Minecraft installed in $dir"; exit 1; }
-    index="$(basename "$(ls "$dir"/assets/indexes/*.json | head -n1)" .json)"
-    libs="$(find "$dir/libraries" -name '*.jar' | tr '\n' ':')"
-    cp="$dir/vanilla-$ver.jar:$libs"
-    main="net.minecraft.client.main.Main"
-    extra=(--version "$ver")
-    if [[ "$mode" == modpack ]]; then
-        main="net.fabricmc.loader.impl.launch.knot.KnotClient"
-        extra=()
-    fi
-    cd "$dir" || exit 1
-    exec java -Xmx2G -Xms2G -cp "$cp" "$main" --username "$user" --gameDir "$dir" \
-        --assetsDir "$dir/assets" --assetIndex "$index" --uuid 0 --accessToken 0 \
-        --userType legacy --fullscreen "${extra[@]}"
-}
-
-install_minecraft() {
-    case "$dir" in "$HOME"/?*) ;; *) echo "Refusing to touch $dir"; exit 1;; esac
-    mkdir -p "$dir"
-    local args=() k
-    for k in "${keep[@]}"; do args+=(! -name "$k"); done
-    find "$dir" -mindepth 1 -maxdepth 1 "${args[@]}" -exec rm -rf {} + || exit 1
-    7zz x -y "$archive" -o"$dir" >/dev/null || exit 1
-    echo "$archive" > "$marker"
-    local s
-    for s in "$(dirname "$archive")"/*.mcconfig; do
-        [[ -e "$s" ]] && apply_settings "$s"
-    done
-    echo "Installed $(basename "$archive"). Run it again to play."
-}
-
-apply_settings() {
-    7zz x -y "$1" -o"$dir" >/dev/null || exit 1
-    echo "Applied $(basename "$1")"
-}
-
-install_modpack() {
-    local ver tmp root
-    ver="$(version)" || { echo "Install a .minecraft first"; exit 1; }
-    tmp="$(mktemp -d)"
-    trap 'rm -rf "$tmp"' EXIT
-    7zz x -y "$archive" -o"$tmp" >/dev/null || exit 1
-    rm -rf "$tmp/.git"
-    root="$tmp"
-    if [[ ! -d "$tmp/mods" && ! -d "$tmp/config" ]]; then
-        root="$(find "$tmp" -mindepth 1 -maxdepth 1 -type d | head -n1)"
-        if [[ "$(basename "$root")" != "$ver" ]]; then
-            echo "Modpack is for $(basename "$root"), installed Minecraft is $ver"; exit 1
-        fi
-    fi
-    cp -a "$root"/. "$dir"/
-    echo "$archive" >> "$marker"
-    echo "Installed $(basename "$archive"). Run it again to play."
-}
-
-install_fabric() {
-    local ver want
-    ver="$(version)" || { echo "Install a .minecraft first"; exit 1; }
-    want="$(basename "$archive" .fabric)"
-    want="${want#fabric-}"
-    if [[ "$want" != "$ver" ]]; then
-        echo "This Fabric is for Minecraft $want, installed is $ver"; exit 1
-    fi
-    java -jar "$archive" client -dir "$dir" -mcversion "$ver" -noprofile || exit 1
-    echo "Fabric installed on Minecraft $ver."
-}
-
-if [[ "$mode" == fabric ]]; then
-    install_fabric
-elif [[ "$mode" == settings ]]; then
-    mkdir -p "$dir"
-    apply_settings "$archive"
-elif [[ -f "$marker" ]] && grep -qxF "$archive" "$marker"; then
-    launch
-elif [[ "$mode" == modpack ]]; then
-    install_modpack
-else
-    install_minecraft
-fi
-"""
-
-VIDEO_COMMAND = ["gamescope", "-f", "-W", "1920", "-H", "1080", "--", "mpv", "--vo=gpu"]
-MUSIC_COMMAND = ["mpv", "--no-video"]
 CACHE_DIR = module_cli.cache_dir("arcadia")
 CONFIG_DIR = module_cli.config_dir("arcadia")
 CONFIG_FILE = CONFIG_DIR / "config.json"
 LOG_DIR = CACHE_DIR
 KILL_TIMEOUT = 3.0
 
-HELP = (f"{module_ui.nav_hint('up', 'down')} move  {module_ui.nav_hint('left')} back  {module_ui.nav_hint('right')} folder  Tab tab  Enter open  x close  X close all  M move  d delete  D folder  / search  s online  i cover  o options  :q quit")
+HELP = (f"{module_ui.nav_hint('up', 'down')} move  {module_ui.nav_hint('left')} back  {module_ui.nav_hint('right')} folder  Tab tab  Enter open  x close  X close all  M move  r rename  d delete  D folder  / search  s online  i cover  o options  :q quit")
 OPTIONS_HELP = f"{module_ui.nav_hint('up', 'down')} option  {module_ui.nav_hint('left', 'right')} value  Enter or Esc close"
 PAD_PAUSED_HELP = "Home or Select+Start closes the game"
 
 
-OWN_VALUES = {"RESOLUTION": ["480", "720", "1080"]}  # the frontend takes any height; these are the menu's
 
 
 def load_config():
@@ -467,20 +288,12 @@ def file_entry(root, tab, path):
     folder = path.parent.relative_to(tab).as_posix()
     label = "" if folder == "." else folder
     name, needs = path.name, None
+    values = {key: os.path.expanduser(value) for key, value in module_filetypes.CONFIG["values"].items()}
+    values.update(bin=module_filetypes.BIN, file=path, stem=path.stem, mode=core_name, emulator=root / EMULATOR)
     if kind == CORE:
-        needs = root / CORES / f"{core_name}.so"
-        command = ["mangohud", str(root / EMULATOR), "--core", str(needs), str(path)]
+        needs = values["core"] = root / CORES / f"{core_name}.so"
         label = label or core_name
-    elif kind == NATIVE:
-        command = ["bash", "-c", NATIVE_SCRIPT, "arcadia-native",
-                   str(path), str(GAMES_DIR / path.stem), PLAYER_NAME, LANGUAGE]
-    elif kind == MINECRAFT:
-        command = ["bash", "-c", MINECRAFT_SCRIPT, "arcadia-minecraft", core_name,
-                   str(path), str(MINECRAFT_DIR), PLAYER_NAME, *MINECRAFT_KEEP]
-    elif kind == MUSIC:
-        command = [*MUSIC_COMMAND, str(path)]
-    else:
-        command = [*VIDEO_COMMAND, str(path)]
+    command = [part.format(**values) for part in module_filetypes.CONFIG["runners"][kind]]
     label = label or kind
     return Entry(name, path, False, label, platform_color(label), str(path), command, needs, kind,
                  favorite_key(root, path) in FAVORITES)
@@ -557,6 +370,7 @@ KEYS = {
     "m": "sound",
     "M": "relocate",
     "d": "delete",
+    "r": "rename",
     "D": "delete_group",
     "c": "setup",
     "i": "cover",
@@ -588,7 +402,7 @@ class App:
         self.confirm_delete = None  # (path, text) waiting for y
         self.binder = None
         self.options_view = None
-        self.mover = None  # the folder picker of `M`: {"source": Path, "folder": Path, "row": int}
+        self.held = None  # the file `M` picked up: Enter drops it in a folder, Esc lets it go
         self.message = ""
         self.running = []
         self.config = load_config()
@@ -601,7 +415,7 @@ class App:
             if warm:
                 threading.Thread(target=warm, daemon=True).start()
         self.downloads = []
-        self.cover_return = []  # the folders to go back to once a cover was chosen
+        self.return_stack = []  # the folders to go back to once what was searched for a file is chosen
         self.osk = None  # the search keyboard while it is open
         self.osk_source = ""
 
@@ -794,7 +608,6 @@ class App:
 
     def launch(self, entry):
         if self.running_for(entry):
-            self.fail(f"{entry.name} is already running (x closes it)")
             return
         if entry.needs and not entry.needs.exists():
             self.fail(f"{entry.needs.name} isn't built yet, can't open {entry.name}")
@@ -829,10 +642,10 @@ class App:
         self.sounds.play("launch")
 
     def folder_command(self, entry):
-        """A file viewer (file-*) opens the whole list on screen, not just the file: Ctrl+L is the next content and
+        """A file viewer opens the whole list on screen, not just the file: Ctrl+L is the next content and
         Ctrl+J the previous one, in the same window. It starts at this file; the files before it come after the end."""
         def reader(e):
-            return e.kind == CORE and e.needs and e.needs.stem.startswith("file-")
+            return e.kind == CORE and e.needs and module_filetypes.is_viewer(e.path)
         if not reader(entry):
             return None
         cores = module_viewer.read_cores(self.root / CORES)
@@ -901,62 +714,14 @@ class App:
             sound = "  ♪ on" if self.sounds.enabled else "  ♪ off"
         return pad + sound
 
-    def cover(self, entry):
-        """The picture of the selected entry: an image is its own; a game has the one in the covers folder."""
-        if entry is None or entry.is_dir or is_virtual(entry.path):
-            return None
-        if not self.is_game(entry):
-            return entry.path if module_ui.is_image(entry.path) and module_ui.can_show_image(entry.path) else None
-        folder = COVERS / RULES[entry.path.suffix.lower()][1]
-        candidates = [folder / (entry.path.stem + extension) for extension in module_ui.IMAGE_EXTENSIONS]
-        found = [p for p in candidates if module_ui.can_show_image(p) and p.is_file() and self.fits(p, self.shape(entry))]
-        return max(found, key=lambda p: p.stat().st_mtime) if found else None  # the one chosen last
-
-    @staticmethod
-    def shape(game):
-        return COVER_SHAPES.get(RULES[game.path.suffix.lower()][1], UPRIGHT_SHAPE)
-
-    @staticmethod
-    def fits(path, shape):
-        width, height = module_ui.image_size(path) or (0, 0)
-        return height > 0 and abs(width / height / shape - 1) <= SHAPE_SLACK
-
     def side_picture(self, entry):
-        """(file or None, shape, text without a file, title) of the right window; None when there is no such window."""
+        """What the right window shows, as module_cover draws it; None when there is no such window."""
         if entry is None:
             return None
-        if is_virtual(entry.path):
-            return self.found_cover(entry)
-        cover = self.cover(entry)
-        if not cover and not self.is_game(entry):
-            return None
-        shape = self.shape(entry) if self.is_game(entry) else None
-        return cover, shape, "No cover: i searches one", entry.path.stem.replace("-", " ").upper()
-
-    def found_cover(self, entry):
-        """A result of a cover search, shown before it is chosen."""
-        if self.browser is None or source_of(entry.path) != "covers" or entry.path not in self.browser.items:
-            return None
-        source, result = self.browser.items[entry.path]
-        picture, error = source.preview(result)
-        if not picture:
-            return None, None, error or "Loading…", result.title
-        game = source.game
-        shape = COVER_SHAPES.get(game[1], UPRIGHT_SHAPE) if game else None
-        if shape and not self.fits(picture, shape):
-            return picture, None, "", "OFF SHAPE: IT WOULD NOT BE SHOWN"
-        return picture, shape, "", result.title
-
-    def draw_picture(self, x, width, h, picture, shape, missing, title):
-        c = self.c
-        c.box(3, x, h - 3, width)
-        used = 1
-        if picture:
-            used = c.image(self.list_top, x + 1, self.list_rows - TITLE_ROWS, width - 2, picture, shape)
-        else:
-            c.put(self.list_top, x + 2, module_ui.clip(missing, width - 4))
-        title = module_ui.clip(title, width - 4)
-        c.put(self.list_top + used + 1, x + (width - len(title)) // 2, title, module_ui.style("bold"))
+        if not is_virtual(entry.path):
+            return None if entry.is_dir else module_cover.panel(entry.path)
+        found = self.browser and self.browser.items.get(entry.path)
+        return found[0].panel(found[1]) if found else None
 
     def draw(self):
         c = self.c
@@ -976,11 +741,6 @@ class App:
         self.list_top, self.list_rows = 4, h - 6
         items = self.visible()
         current = self.selected(items)
-        if self.mover:
-            c.box(3, 0, h - 3, w, "move to")
-            self.draw_mover(h, w)
-            c.refresh()
-            return
         if self.options_view:
             c.box(3, 0, h - 3, w, "options")
             self.draw_options(h, w)
@@ -991,12 +751,12 @@ class App:
             position = f"▶ {len(self.running)}  {position}"
         footer, footer_role = self.footer(current)
         picture = self.side_picture(current) if module_ui.shows_pictures() else None
-        side = w * COVER_PERCENT // 100 if picture else 0
+        side = w * module_cover.PERCENT // 100 if picture else 0
         list_w = w - side
         self.vim.draw(c, h - 1, c.box(3, 0, h - 3, list_w, self.crumb(), right=position, footer=footer,
                                       footer_role=footer_role, reserve=self.vim.width))
         if picture:
-            self.draw_picture(list_w, side, h, *picture)
+            module_cover.draw(c, list_w, side, self.list_top, self.list_rows, *picture)
 
         if current is None:
             c.put(self.list_top, 3, "No matches" if self.query else "Empty folder", module_ui.style("dim"))
@@ -1036,6 +796,8 @@ class App:
             return self.message, "bold"
         if self.searching or self.query:
             return f"/ {self.query}{'▏' if self.searching else ''}  Enter open  Esc clear", "bold"
+        if self.held:
+            return f"Moving {self.held.name}: go to a folder  Enter drops it  Esc cancel", "bold"
         if self.pads.pads and self.pad_paused():
             return PAD_PAUSED_HELP, None
         return HELP, None
@@ -1066,13 +828,9 @@ class App:
         if entry is None:
             return
         if entry.is_dir and self.real_folder(entry.path):
-            self.fail("D deletes a whole folder")
             return
-        if entry.kind in (DOWNLOAD, MORE) or is_virtual(entry.path) or not entry.path.exists():
-            self.fail("That is not on the disk, there is nothing to delete")
-        elif self.running_for(entry):
-            self.fail(f"{entry.name} is running: close it first (x)")
-        else:
+        on_disk = entry.kind not in (DOWNLOAD, MORE) and not is_virtual(entry.path) and entry.path.exists()
+        if on_disk and not self.running_for(entry):
             self.confirm_delete = (entry.path, entry.name)
 
     def real_folder(self, path):
@@ -1089,7 +847,6 @@ class App:
         path = entry.path if entry and entry.is_dir else self.cwd
         folder = self.real_folder(path)
         if folder is None or not folder.is_dir():
-            self.fail("There is no folder to delete here: d deletes the selected file")
             return
         count = sum(1 for e in self.flat(path) if e.path.exists())
         self.confirm_delete = (folder, f"the whole folder {folder.name} ({count} items)")
@@ -1111,89 +868,84 @@ class App:
         self.message = f"✓ {path.name} moved to the trash (dtrash restore)"
         self.sounds.play("back")
 
-    # --- move a saved file to another library folder -------------------------------------------------------
+    # --- rename a file: `r` asks for the whole name in the keyboard window -----------------------------------
 
-    def open_mover(self, items):
+    def ask_rename(self, items):
         entry = self.selected(items)
-        if entry is None or entry.is_dir or self.sources not in Path(entry.target or "/").parents:
-            self.fail("Select a downloaded file (sources tab, a source) to move it")
+        if entry is None or entry.is_dir or is_virtual(entry.path) or not entry.path.is_file():
             return
-        self.mover = {"source": Path(entry.target), "folder": self.root, "row": 0}
+        self.renaming = entry.path
+        self.osk, self.osk_source = module_osk.Osk("rename", entry.name), "rename"
+
+    def rename(self, name):
+        source = self.renaming
+        try:
+            target = source.with_name(name)
+            if target.exists():  # a rename would replace it for good
+                raise FileExistsError(f"{name} already exists")
+            source.rename(target)
+            module_cover.rename(source, target)
+        except (OSError, ValueError) as error:
+            self.fail(f"rename failed: {error}")
+            return
+        self.reload()
+        self.message = f"✓ renamed to {name}"
+
+    # --- move a file: `M` picks it up, the tree is walked as always, Enter drops it ------------------------
+
+    def pick_up(self, items):
+        entry = self.selected(items)
+        if entry is None or entry.is_dir or is_virtual(entry.path) or not entry.path.is_file():
+            return
+        self.held = entry.path
         self.sounds.play("enter")
 
-    def mover_rows(self):
-        """(label, path, action) rows: move here, up, then the subfolders (empty ones too)."""
-        folder = self.mover["folder"]
-        rows = [(f"✓ move here  ({folder.relative_to(self.root) if folder != self.root else '.'})", folder, "here")]
-        if folder != self.root:
-            rows.append((".. up", folder.parent, "open"))
-        rows += [(f"{d.name}/", d, "open") for d in sorted(module_files.children(folder), key=lambda d: module_files.natural_key(d.name))
-                 if d.is_dir() and not d.name.startswith(".")]
-        return rows
+    def drop_folder(self, entry):
+        """Where Enter puts the file in hand: the selected folder, else the folder being shown. None for no real folder."""
+        if entry is not None and entry.is_dir:
+            folder = entry.path if entry.kind != EVERYTHING else None
+        elif self.stack:
+            folder = self.cwd
+        else:
+            folder = self.categories[self.cat].path if self.categories else None
+        return folder if folder and not is_virtual(folder) and folder.is_dir() else None
 
-    def draw_mover(self, h, w):
-        rows = self.mover_rows()
-        view = self.mover
-        view["row"] = min(view["row"], len(rows) - 1)
-        self.c.put(self.list_top, 2, module_ui.clip(f"{view['source'].name}  →", w - 4), module_ui.style("dim"))
-        room = max(1, h - self.list_top - 4)
-        start = max(0, min(view["row"] - room // 2, len(rows) - room))
-        for i, (label, _, _) in enumerate(rows[start:start + room], start):
-            self.c.put(self.list_top + 1 + i - start, 2, module_ui.clip(f" {label}", w - 4), module_ui.highlight() if i == view["row"] else 0)
-        self.c.put(h - 1, 1, f"{module_ui.nav_hint('up', 'down')} choose  {module_ui.nav_hint('left', 'right')} up / into  Enter open/move here  Esc up/cancel", module_ui.style("dim"))
-
-    def handle_mover_action(self, action):
-        view = self.mover
-        rows = self.mover_rows()
-        if action == "up":
-            view["row"] = (view["row"] - 1) % len(rows)
-        elif action == "down":
-            view["row"] = (view["row"] + 1) % len(rows)
-        elif action == "confirm":
-            _, path, kind = rows[min(view["row"], len(rows) - 1)]
-            if kind == "open":
-                view["folder"], view["row"] = path, 0
-                self.sounds.play("enter")
-            else:
-                self.finish_move(path)
-        elif action == "next_tab":  # l: into the folder
-            _, path, kind = rows[min(view["row"], len(rows) - 1)]
-            if kind == "open":
-                view["folder"], view["row"] = path, 0
-        elif action in ("back", "prev_tab"):
-            if view["folder"] == self.root:
-                self.mover = None
-            else:
-                view["folder"], view["row"] = view["folder"].parent, 0
-            self.sounds.play("back")
-        return False
-
-    def finish_move(self, folder):
-        source = self.mover["source"]
-        self.mover = None
-        target = folder / source.name
+    def drop(self, folder):
+        if folder is None:
+            return
+        source, target = self.held, folder / self.held.name
         try:
             if target.exists():
                 raise FileExistsError(f"{target.name} already exists there")
-            folder.mkdir(parents=True, exist_ok=True)
             shutil.move(str(source), str(target))
             item = source.parent  # <library>/sources/<source>/<item>: drop the item folder if it is empty now
-            if item.parent.parent == self.sources and not any(item.iterdir()):
+            if self.sources and item.parent.parent == self.sources and not any(item.iterdir()):
                 item.rmdir()
         except OSError as error:
             self.fail(f"move failed: {error}")
             return
-        self.cache.pop(SOURCES_TAB / self.source_name(), None)
-        self.cache.pop(SOURCES_TAB, None)
+        self.held = None
+        self.refresh_sources()
         self.categories, tabs = load_tabs(self.root, self.sources, self.romsets)
         self.cache.update(tabs)
         self.message = f"✓ moved to {target}"
         self.sounds.play("connect")
 
+    def confirm(self, items):
+        """Enter: drop the file in hand, else open the selected one. Folders are walked with the arrows only."""
+        current = self.selected(items)
+        self.searching = False
+        if self.held:
+            self.drop(self.drop_folder(current))
+        elif current and (not current.is_dir or self.one_file(current.path)):
+            self.open(current)
+
+    def one_file(self, path):
+        return self.browser is not None and self.browser.one_file(path) is not None
+
     def open_options(self, scope, items):
         entry = self.selected(items) if scope == "game" else None
         if scope == "game" and (entry is None or entry.is_dir or entry.kind != CORE):
-            self.fail("Select a game that runs on the frontend")
             return
         defs = read_frontend_options(self.root)
         if not defs:
@@ -1239,10 +991,10 @@ class App:
 
     def open(self, entry):
         if entry.kind == MISSING:
-            self.message = f"Missing: {entry.label}/{entry.name} is on the list but not in the library (sources tab: s to search)"
-        elif entry.kind == SAVED:
+            return
+        if entry.kind == SAVED:
             self.message = entry.target
-        elif source_of(entry.path) == "covers" and entry.path in self.cache and is_virtual(entry.path):
+        elif self.one_file(entry.path) and entry.path in self.cache:
             self.start_download(self.cache[entry.path][0])
         elif entry.kind == DOWNLOAD:
             self.start_download(entry)
@@ -1253,7 +1005,7 @@ class App:
             self.draw()
             if self.load_virtual(entry.path):
                 self.message = ""
-                if source_of(entry.path) == "covers":  # one picture per result: no folder to walk into
+                if self.one_file(entry.path):  # no folder to walk into
                     self.start_download(self.cache[entry.path][0])
                     return
                 self.stack.append(entry.path)
@@ -1283,42 +1035,34 @@ class App:
             if not name and current and current.is_dir and current.name in self.source_names:  # at the top: the selected source
                 name = current.name
         if not self.sources:
-            self.fail("No search: quit (:q) and start arcadia with -s <sources folder>")
             return
         if not name:
-            self.fail("Pick a source first (sources tab, select its folder)")
             return
         if not self.browser.can_search(name):
-            self.fail(f"{name} has no search")
             return
-        if name == "covers":
-            self.browser.source(name).game = None
+        self.browser.source(name).choose_for(None)
         self.osk, self.osk_source = module_osk.Osk(f"search {name}"), name
 
-    def find_cover(self):
-        """`i` on a game: search its box art; what is chosen is saved next to it."""
+    def find_for_file(self):
+        """`i` on a file: search what a source finds for it (the box art of a game)."""
         entry = self.selected(self.visible())
-        if not self.is_game(entry):
-            self.fail("Select a game to search its cover")
+        if self.browser is None or entry is None or entry.is_dir or is_virtual(entry.path):
             return
-        if self.browser is None:
-            self.fail("No search: quit (:q) and start arcadia with -s <sources folder>")
+        name = self.browser.for_files()
+        source = name and self.browser.source(name)
+        if not source or not source.accepts(entry.path):
             return
-        self.browser.source("covers").game = (entry.path, RULES[entry.path.suffix.lower()][1])
-        self.cover_return = list(self.stack)
-        name = entry.path.stem.replace("-", " ")
-        self.osk, self.osk_source = module_osk.Osk("search cover", name), "covers"
-
-    @staticmethod
-    def is_game(entry):
-        if entry is None or entry.is_dir or is_virtual(entry.path) or entry.kind not in (CORE, NATIVE):
-            return False
-        rule = RULES.get(entry.path.suffix.lower())
-        return bool(rule) and not str(rule[1]).startswith("file-")
+        source.choose_for(entry.path)
+        self.return_stack = list(self.stack)
+        text = entry.path.stem.replace("-", " ")
+        self.osk, self.osk_source = module_osk.Osk(f"search {source.noun}", text), name
 
     def finish_search(self, text):
         name, text = self.osk_source, text.strip()
         if not text:
+            return
+        if name == "rename":
+            self.rename(text)
             return
         wait = " (indexing the first time, a moment)" if getattr(self.browser.source(name), "warming", False) else ""
         self.message = f"Searching {name} for “{text}”…{wait}"
@@ -1331,7 +1075,7 @@ class App:
         if not self.load_virtual(path) or not self.cache[path]:
             self.fail(f"nothing found for “{text}”")
             return
-        self.stack = [*(self.cover_return if name == "covers" else []), SOURCES_TAB / name, path]
+        self.stack = [*(self.return_stack if self.browser.source(name).target else []), SOURCES_TAB / name, path]
         self.clear_search()
         self.message = ""
         self.sounds.play("enter")
@@ -1363,7 +1107,6 @@ class App:
 
     def start_download(self, entry):
         if any(d["path"] == entry.path and not d["done"] for d in self.downloads):
-            self.fail(f"{entry.name} is already downloading")
             return
         job = {"path": entry.path, "name": entry.name, "got": 0, "total": 0, "done": False, "error": "", "target": None, "stage": ""}
 
@@ -1395,8 +1138,8 @@ class App:
                     self.cache.pop(SOURCES_TAB, None)
                     self.message = f"✓ saved {job['target']}"
                     self.sounds.play("connect")
-                    if source_of(job["path"]) == "covers" and self.browser.source("covers").game:
-                        self.stack = list(self.cover_return)
+                    if self.browser.source(source_of(job["path"])).target:
+                        self.stack = list(self.return_stack)
             elif job["stage"]:
                 self.message = f"⚙ {job['name']}: {job['stage']}…"
             else:
@@ -1409,9 +1152,7 @@ class App:
         if run is None:
             active = [r for r in self.running if not r.deadline]
             run = active[-1] if active else None
-        if run is None:
-            self.fail("Nothing running")
-        else:
+        if run:
             self.close(run)
             self.message = f"Closing {run.entry.name}…"
             self.sounds.play("close")
@@ -1429,17 +1170,14 @@ class App:
         self.cat = min(self.cat, max(0, len(self.categories) - 1))
         self.stack = [p for p in self.stack
                       if p.name == ALL or p.is_dir() or (is_virtual(p) and len(p.parts) == 2)]
-        self.message = "Reloaded"
         self.sounds.play("tab")
 
     def toggle_sound(self):
         if not self.sounds.available:
-            self.message = "No sound player found (install pipewire or pulseaudio-utils)"
             return
         self.sounds.enabled = not self.sounds.enabled
         self.config["sound"] = self.sounds.enabled
         save_config(self.config)
-        self.message = "Sound on" if self.sounds.enabled else "Sound off"
         self.sounds.play("bind")
 
     def do(self, action, items):
@@ -1463,10 +1201,7 @@ class App:
         elif action == "next_sub":
             self.switch_category(1)
         elif action == "confirm":
-            current = self.selected(items)
-            if current:
-                self.searching = False
-                self.open(current)
+            self.confirm(items)
         elif action in ("close", "home"):
             self.close_key(items)
         elif action == "close_all":
@@ -1474,22 +1209,26 @@ class App:
                 self.close_all()
                 self.message = "Closing everything…"
                 self.sounds.play("close")
-            else:
-                self.fail("Nothing running")
         elif action == "back":
-            self.back()
+            if self.held and not (self.query or self.searching):
+                self.held = None
+                self.sounds.play("back")
+            else:
+                self.back()
         elif action == "search":
             self.searching = True
         elif action == "cover":
-            self.find_cover()
+            self.find_for_file()
         elif action == "find":
             self.find_online()
         elif action == "sound":
             self.toggle_sound()
         elif action == "setup":
             self.start_binding()
+        elif action == "rename":
+            self.ask_rename(items)
         elif action == "relocate":
-            self.open_mover(items)
+            self.pick_up(items)
         elif action == "delete":
             self.ask_delete(self.selected(items))
         elif action == "delete_group":
@@ -1507,7 +1246,6 @@ class App:
 
     def start_binding(self):
         if not self.pads.pads:
-            self.fail("No controller connected")
             return
         self.binder = Binder()
         self.sounds.play("enter")
@@ -1550,10 +1288,7 @@ class App:
 
     def handle_search_event(self, event, items):
         if event.value == "enter":
-            current = self.selected(items)
-            if current:
-                self.searching = False
-                self.open(current)
+            self.confirm(items)
             return
         field = module_ui.Input(self.query)
         if field.handle(event.value):
@@ -1577,8 +1312,6 @@ class App:
         if self.binder:
             self.handle_bind_key(key)
             return False
-        if self.mover:
-            return self.handle_mover_action(key_action(key))
         if self.options_view:
             return self.handle_options_action(key_action(key))
         if self.confirm_quit:
@@ -1625,8 +1358,6 @@ class App:
             return False
         if action is None or action in ("select", "start"):
             return False
-        if self.mover:
-            return self.handle_mover_action(action)
         if self.options_view:
             return self.handle_options_action(action)
         if self.confirm_delete:

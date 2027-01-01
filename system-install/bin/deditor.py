@@ -17,6 +17,7 @@ import module_cli
 import module_files
 import module_git
 import module_modal
+import module_reader
 import module_ui
 
 TABSTOP = 8
@@ -535,7 +536,8 @@ class Buffer:
         self.undo, self.redo = [], []
         self.base = None
         self.signs, self.sign_lines = {}, None
-        if path and os.path.isfile(path):
+        self.picture = bool(path) and module_ui.is_image(path) and os.path.isfile(path)  # shown, never edited
+        if path and os.path.isfile(path) and not self.picture:
             with open(path, errors="replace") as f:
                 self.lines = f.read().splitlines() or [""]
         self.saved = list(self.lines)
@@ -543,7 +545,7 @@ class Buffer:
 
     @property
     def modified(self):
-        return self.lines != self.saved
+        return not self.picture and self.lines != self.saved
 
     @property
     def name(self):
@@ -552,7 +554,7 @@ class Buffer:
     def load_git_base(self):
         self.base = None
         self.sign_lines = None
-        if not self.path or not os.path.isfile(self.path):
+        if self.picture or not self.path or not os.path.isfile(self.path):
             return
         self.base = module_git.committed(self.path)
 
@@ -584,6 +586,8 @@ class Buffer:
         self.cx = max(0, min(self.cx, limit))
 
     def save(self, formatters, filetypes):
+        if self.picture:
+            return "An image is read-only"
         if not self.path:
             return "E32: No file name"
         fmt = formatters.get(filetype(filetypes, self.path))
@@ -629,7 +633,8 @@ class Editor:
                 return
         only = self.buffers[0] if len(self.buffers) == 1 else None
         b = Buffer(path)
-        self.lsp.attach(b.path, b.lines)
+        if not b.picture:
+            self.lsp.attach(b.path, b.lines)
         if only and only.path is None and not only.modified:
             self.buffers[0] = b
             self.cur = 0
@@ -654,6 +659,14 @@ class Editor:
         c, b = self.c, self.buf
         rows, cols = c.size()
         height = rows - 1
+        if b.picture:
+            c.clear()
+            module_ui.draw_lines(c, 0, 0, height, cols, module_reader.read(b.path))
+            typed = self.vim.command_line
+            c.put(height, 0, (typed or self.msg or b.name)[: cols - 1])
+            c.cursor(height, min(len(typed), cols - 1)) if typed else c.cursor()
+            c.refresh()
+            return
         b.update_signs()
         gutter = 2 if b.base is not None else 0
         width = max(cols - gutter, 1)
@@ -748,6 +761,9 @@ class Editor:
 
     def write(self, name=""):
         b = self.buf
+        if b.picture:
+            self.msg = b.save(self.formatters, self.filetypes)
+            return
         if name:
             self.lsp.detach(b.path)
             b.path = os.path.abspath(name)
@@ -760,22 +776,21 @@ class Editor:
         return module_ui.pick(self.c, title, items, preview=preview, background=self.draw)
 
     def find_files(self):
-        path = self.pick("Find Files", list_files(self.ignore), module_ui.file_preview)
+        path = self.pick("Find Files", list_files(self.ignore), module_reader.read)
         if path:
             self.open(path)
 
     def buffer_list(self):
         items = [(f"{'+' if b.modified else ' '} {b.name}", i) for i, b in enumerate(self.buffers)]
-        chosen = self.pick("Buffers", items, lambda i: self.buffers[i].lines[:60])
+        chosen = self.pick("Buffers", items, lambda i: module_reader.read(self.buffers[i].path) if self.buffers[i].picture else self.buffers[i].lines[:60])
         if chosen is not None:
             self.cur = chosen
 
     def git_status(self):
         items = module_git.status()
         if not items:
-            self.msg = "Nothing in git status"
             return
-        path = self.pick("Git Status", items, module_ui.diff_preview)
+        path = self.pick("Git Status", items, module_reader.read_diff)
         if path:
             self.open(path)
 
@@ -939,7 +954,7 @@ class Editor:
         else:
             self.search, self.hlsearch = pattern, True
             b.cy, b.cx = rows[0], 0
-            self.msg = f"{len(rows)} lines match (there are :g/.../d, y and s)"
+            self.msg = f"{len(rows)} lines match"
 
     def sort_lines(self, first, last, reverse=False, flags=""):
         """:sort, :sort! (reversed), :sort u (no repeats), :sort n (by the first number)."""
@@ -1112,7 +1127,6 @@ class Editor:
         paste = seq in ("p", "P")
         new = clip_get() or self.reg if paste else ""  # read before the cut selection takes its place
         if paste and not new:
-            self.msg = "Nothing to paste"
             return
         self.anchor = None
         self.vim.set_mode(module_modal.INSERT if seq == "c" else module_modal.NORMAL)
@@ -1238,7 +1252,6 @@ class Editor:
     def preview_hunk(self):
         hunk = self.hunk_at_cursor()
         if not hunk:
-            self.msg = "No hunk under the cursor"
             return
         i1, i2, j1, j2 = hunk
         b = self.buf
@@ -1249,13 +1262,7 @@ class Editor:
 
     def lsp_ready(self):
         b = self.buf
-        if self.lsp.server_name(b.path) is None:
-            self.msg = "No language server for this file"
-        elif self.lsp.starting(b.path):
-            self.msg = f"{self.lsp.server_name(b.path)} is still starting"
-        else:
-            return True
-        return False
+        return self.lsp.server_name(b.path) is not None and not self.lsp.starting(b.path)
 
     def goto(self, path, line, col):
         self.open(path)
@@ -1271,8 +1278,6 @@ class Editor:
         text = self.lsp.hover(b.path, b.lines, b.cy, b.cx)
         if text:
             module_ui.popup(self.c, "hover", text)
-        else:
-            self.msg = "No hover information"
 
     def definition(self):
         b = self.buf
@@ -1284,8 +1289,6 @@ class Editor:
             found = [] if choice is None else [found[choice]]
         if found:
             self.goto(*found[0])
-        elif not self.msg:
-            self.msg = "No definition found"
 
     def location_preview(self, path, y):
         for b in self.buffers:
@@ -1301,7 +1304,6 @@ class Editor:
         b = self.buf
         found = self.lsp.diagnostics(b.path)
         if not found:
-            self.msg = "No diagnostics"
             return
         choice = self.pick("Diagnostics", [(f"{d.line + 1}: [{d.severity}] {d.message.splitlines()[0]}", i) for i, d in enumerate(found)], lambda i: module_ui.around(b.lines, found[i].line))
         if choice is not None:

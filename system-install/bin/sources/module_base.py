@@ -35,6 +35,22 @@ class Source:
 
     name = ""
     description = ""
+    # what a source says about itself, so that a program needs no source's name
+    for_files = False   # searches something for a file of the library: `accepts` says which, `target` is the one
+    one_file = False    # a result is a single file: choosing it downloads it, there is no folder to walk into
+    noun = ""           # what it finds for a file
+    target = None
+
+    def accepts(self, path):
+        return False
+
+    def choose_for(self, path):
+        """The next searches are for this file; None for a plain search."""
+        self.target = path
+
+    def panel(self, result):
+        """What to show beside a result before it is chosen, as module_cover draws it; None for nothing."""
+        return None
 
     def list(self, **filters):
         """Browse/search. Returns a list of Result."""

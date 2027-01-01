@@ -38,8 +38,6 @@ class Osk:
         if command == "space":
             self.text += " "
         elif command == "backspace":
-            if not self.text:
-                return "cancel"
             self.text = self.text[:-1]
         elif command == "clear":
             self.text = ""

@@ -54,6 +54,7 @@ def main(c):
     if cmd:
         subprocess.Popen(
             cmd.split(),
+            stdin=subprocess.DEVNULL,  # its own terminal would stay open as long as it runs
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             preexec_fn=os.setsid,

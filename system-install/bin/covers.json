@@ -1,0 +1,29 @@
+{
+  "steam": {
+    "search": "https://store.steampowered.com/api/storesearch/?l=english&cc=us&term=",
+    "cover": "https://cdn.cloudflare.steamstatic.com/steam/apps/{}/library_600x900_2x.jpg",
+    "items": "https://api.steampowered.com/IStoreBrowseService/GetItems/v1?input_json=",
+    "assets": "https://shared.akamai.steamstatic.com/store_item_assets/",
+    "consoles": ["microsoft-360", "native", "nintendo-nsw", "nintendo-nsw-2", "sony-ps4"]
+  },
+  "libretro": {
+    "server": "https://thumbnails.libretro.com",
+    "regions": ["(USA", "(World", "(Europe"],
+    "japan_first": ["Nintendo - Nintendo 64", "Nintendo - Super Nintendo Entertainment System"],
+    "consoles": {
+      "capcom-cps1": ["FBNeo - Arcade Games"],
+      "capcom-cps2": ["FBNeo - Arcade Games"],
+      "capcom-cps3": ["FBNeo - Arcade Games"],
+      "snk-neogeo": ["FBNeo - Arcade Games"],
+      "nintendo-64": ["Nintendo - Nintendo 64"],
+      "nintendo-gba": ["Nintendo - Game Boy Advance"],
+      "nintendo-snes": ["Nintendo - Super Nintendo Entertainment System"],
+      "nintendo-nes": ["Nintendo - Nintendo Entertainment System"],
+      "sega-sms": ["Sega - Master System - Mark III"],
+      "sega-md": ["Sega - Mega Drive - Genesis"],
+      "sony-ps1": ["Sony - PlayStation"],
+      "sony-ps2": ["Sony - PlayStation 2"]
+    }
+  },
+  "search_words": {"sf": "street fighter", "kof": "king of fighters", "ms": "metal slug", "gta": "grand theft auto", "gow": "god of war", "nfs": "need for speed", "onepiece": "one piece", "dragonball": "dragon ball"}
+}

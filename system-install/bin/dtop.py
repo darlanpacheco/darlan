@@ -165,7 +165,6 @@ class Top:
         label = "Terminate" if sig == signal.SIGTERM else "Kill"
         self.draw()
         if not module_ui.confirm(self.c, f"{label} {p['name']} ({p['pid']})?"):
-            self.c.toast("Cancelled")
             return
         try:
             os.kill(p["pid"], sig)

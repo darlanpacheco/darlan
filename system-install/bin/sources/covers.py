@@ -12,37 +12,20 @@ import urllib.parse
 from pathlib import Path
 
 import module_cli
+import module_cover
+from module_cover import COVERS
+from module_filetypes import console, is_game
 
 from .module_base import RemoteFile, Result, Source
 from .module_net import Session
 
-COVERS = Path(__file__).resolve().parent.parent / "covers"
-SERVER = "https://thumbnails.libretro.com"
-STORE = "https://store.steampowered.com/api/storesearch/?l=english&cc=us&term="
-STEAM_COVER = "https://cdn.cloudflare.steamstatic.com/steam/apps/{}/library_600x900_2x.jpg"
-STEAM_ITEMS = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1?input_json="
-STEAM_ASSETS = "https://shared.akamai.steamstatic.com/store_item_assets/"
-ARCADE = ["FBNeo - Arcade Games"]
-UPRIGHT_IN_JAPAN = ("Nintendo - Super Nintendo Entertainment System", "Nintendo - Nintendo 64")  # elsewhere the box lies down
-STEAM_CORES = ("nintendo-nsw", "nintendo-nsw-2", "sony-ps4", "microsoft-360")  # libretro has no box art of theirs, or a dozen
-SYSTEMS = {  # core -> the server's folders; a core that is not here has no covers there
-    "capcom-cps1": ARCADE,
-    "capcom-cps2": ARCADE,
-    "capcom-cps3": ARCADE,
-    "snk-neogeo": ARCADE,
-    "nintendo-nes": ["Nintendo - Nintendo Entertainment System"],
-    "nintendo-snes": ["Nintendo - Super Nintendo Entertainment System"],
-    "nintendo-64": ["Nintendo - Nintendo 64"],
-    "nintendo-gba": ["Nintendo - Game Boy Advance"],
-    "sega-sms": ["Sega - Master System - Mark III"],
-    "sega-md": ["Sega - Mega Drive - Genesis"],
-    "sony-ps1": ["Sony - PlayStation"],
-    "sony-ps2": ["Sony - PlayStation 2"],
-}
+CONFIG = json.loads((Path(__file__).resolve().parent.parent / "covers.json").read_text())  # where covers come from
+STEAM, LIBRETRO = CONFIG["steam"], CONFIG["libretro"]
+SERVER, SYSTEMS = LIBRETRO["server"], LIBRETRO["consoles"]  # a console that is not here has no covers there
+UPRIGHT_IN_JAPAN, PREFERRED = LIBRETRO["japan_first"], LIBRETRO["regions"]
+STORE, STEAM_COVER, STEAM_ITEMS, STEAM_ASSETS = STEAM["search"], STEAM["cover"], STEAM["items"], STEAM["assets"]
+STEAM_CORES = STEAM["consoles"]
 ROMAN = {"ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6", "vii": "7", "viii": "8", "ix": "9"}
-SHORT = {"sf": "street fighter", "kof": "king of fighters", "ms": "metal slug", "gta": "grand theft auto",
-         "gow": "god of war", "nfs": "need for speed", "onepiece": "one piece", "dragonball": "dragon ball"}
-PREFERRED = ("(USA", "(World", "(Europe")
 PAGE = 50
 
 
@@ -54,12 +37,25 @@ class Covers(Source):
     name = "covers"
     description = "Game covers (Steam, libretro box art)"
     searchable = True
+    for_files = True
+    one_file = True
+    noun = "cover"
 
     def __init__(self):
         self.session = Session()
-        self.game = None  # (path of the game, its core) while a search is for one game
         self.index = {}
         self.previews = {}  # result url -> why its picture did not come ("" while it is on its way)
+
+    def accepts(self, path):
+        return is_game(path)
+
+    def panel(self, result):
+        return module_cover.preview(self, result)
+
+    def context(self):
+        """(the console of the game searched for, what a result remembers of it)"""
+        core = console(self.target) if self.target else ""
+        return core, {"game": str(self.target or ""), "core": core}
 
     def steam(self, wanted):
         """[Result] of the games of the Steam store that have every word of the search."""
@@ -80,9 +76,9 @@ class Covers(Source):
         return self.index[system]
 
     def search(self, query, page=1):
-        game, core = self.game or (None, "")
-        context = {"game": str(game) if game else "", "core": core}
-        wanted = words(" ".join(SHORT.get(part, part) for part in re.split(r"[\s_-]+", query.lower())))
+        game = self.target
+        core, context = self.context()
+        wanted = words(" ".join(CONFIG["search_words"].get(part, part) for part in re.split(r"[\s_-]+", query.lower())))
         store = self.steam(wanted) if page == 1 and wanted and (not game or core in STEAM_CORES) else []
         for result in store:
             result.context = context
@@ -106,8 +102,7 @@ class Covers(Source):
                 for *_, name, system in found[(page - 1) * PAGE:page * PAGE]]
 
     def files(self, url):
-        game, core = self.game or (None, "")
-        context = {"game": str(game) if game else "", "core": core}
+        _, context = self.context()
         parts = Path(urllib.parse.unquote(urllib.parse.urlparse(url).path)).parts
         name = f"steam-{parts[-2]}" if parts[-1].startswith("library_") else Path(parts[-1]).stem
         suffix = Path(parts[-1]).suffix

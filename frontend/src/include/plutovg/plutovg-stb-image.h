@@ -6746,11 +6746,8 @@ static stbi_uc *stbi__process_gif_raster(stbi__context *s, stbi__gif *g)
                return stbi__errpuc("no clear code", "Corrupt GIF");
             }
 
-            if (oldcode >= 0) {
+            if (oldcode >= 0 && avail < 4096) { // a full table stays as it is until the next clear code
                p = &g->codes[avail++];
-               if (avail > 8192) {
-                  return stbi__errpuc("too many codes", "Corrupt GIF");
-               }
 
                p->prefix = (stbi__int16) oldcode;
                p->first = g->codes[oldcode].first;

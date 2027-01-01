@@ -53,6 +53,15 @@ class Browser:
             self.live[name] = self.factories[name]()
         return self.live[name]
 
+    def for_files(self):
+        """The name of the source that searches something for a file, or None."""
+        return next((name for name in self.factories if self.source(name).for_files), None)
+
+    def one_file(self, path):
+        """The source and result of a row that is downloaded as soon as it is chosen, or None."""
+        found = self.items.get(path)
+        return found if found and found[0].one_file else None
+
     def can_search(self, name):
         return bool(name) and getattr(self.source(name), "searchable", False)
 

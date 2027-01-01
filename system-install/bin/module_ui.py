@@ -17,7 +17,6 @@ import time
 import unicodedata
 
 import module_cli
-import module_git
 import module_input
 
 # ---- Theme: the only place in the project that picks colors ----
@@ -405,6 +404,7 @@ class Canvas:
         return x + len(text)
 
     def fill(self, y, x, h, w, attr=0):
+        self.wanted_image = None  # what is drawn over covers the picture too
         for r in range(h):
             self.put(y + r, x, " " * w, attr)
 
@@ -797,48 +797,10 @@ def syntax_spans(path, lines):
     return syntax_cache[key]
 
 
-def file_preview(path, limit=60):
-    """First lines of a file, for the pickers. Folders, binaries and unreadable files say so."""
-    if os.path.isdir(path):
-        return ["[folder]"]
-    if is_image(path):
-        return [Picture(path)]
-    try:
-        with open(path, "rb") as f:
-            data = f.read(16384)
-    except OSError:
-        return ["[cannot read]"]
-    if b"\0" in data:
-        return ["[binary file]"]
-    lines = [ESCAPES.sub("", line) for line in data.decode("utf-8", "replace").splitlines()[:limit]]
-    spans = syntax_spans(path, lines)
-    return [(line.expandtabs(8), 0, shift(line, spans.get(y, []))) for y, line in enumerate(lines)]
-
-
 def shift(line, spans):
     """Spans in characters -> spans in display columns (tabs expanded)."""
     col = lambda n: len(line[:n].expandtabs(8))
     return [(col(a), col(z), role) for a, z, role in spans]
-
-
-def diff_preview(path, limit=200):
-    """Colored git diff of a file; a file with no diff (new, unchanged) shows its beginning."""
-    text = module_git.diff(path)
-    if not text.strip():
-        return file_preview(path)
-    lines = []
-    for line in text.splitlines()[:limit]:
-        if line.startswith("@@"):
-            lines.append((line, style("diff_hunk")))
-        elif line.startswith(("+++", "---", "diff ", "index ")):
-            lines.append((line, style("diff_meta")))
-        elif line.startswith("+"):
-            lines.append((line, style("diff_add")))
-        elif line.startswith("-"):
-            lines.append((line, style("diff_delete")))
-        else:
-            lines.append(line)
-    return lines
 
 
 def around(lines, y, height=40):

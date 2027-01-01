@@ -107,8 +107,8 @@ program has its own `if key == "left"` table, and the help texts write the keys 
 component, not code inside either of them:
 
 ```python
-module_ui.pick(c, "Find Files", names, preview=module_ui.file_preview)      # deditor
-module_ui.draw_lines(c, y, x, h, w, module_ui.file_preview(path, limit=h))  # dexplorer
+module_ui.pick(c, "Find Files", names, preview=module_reader.read)          # deditor
+module_ui.draw_lines(c, y, x, h, w, module_reader.read(path, limit=h))      # dexplorer
 ```
 
 ### The rules that come from it
@@ -139,12 +139,15 @@ before writing a helper in a program, check if one already exists; if two progra
 | Module | What it holds | Used by |
 |---|---|---|
 | `module_ui.py` | drawing, the theme (colors), keys, lists, pickers, previews | every program with a screen |
+| `module_reader.py` | what a file looks like: colored text, git diff, image or GIF | `dexplorer`, `deditor`, `dtrash` |
+| `module_filetypes.py` | the file types of `arcadia.json`: core or runner, viewer or game | `arcadia`, covers |
+| `module_cover.py` | the window beside a file: its cover or first page and its names | `arcadia`, the covers source |
 | `module_cli.py` | flags, messages, running commands, paths, config files, sizes as text (`module_cli.human`) | every program |
 | `module_modal.py` | normal / insert mode, counts, commands | `dexplorer`, `dtop`, `arcadia`, `deditor` |
 | `module_input.py` | game controllers (evdev) → actions → keys | `module_ui.py` (all screens), `arcadia` |
 | `module_files.py` | list a folder, walk a tree, natural sort, sizes, permissions, ignored folders | `dexplorer`, `deditor`, `arcadia`, `dmedia`, `dmenu`, `dtrash` |
 | `module_system.py` | `/proc` and `/sys`: cpu, memory, disks, mount points, network, temperatures, processes, GPU | `dtop`, `dbar`, `arcadia`, `dtrash` |
-| `module_git.py` | repository root, status, diff, committed text | `deditor`, `module_ui.py` (diff preview) |
+| `module_git.py` | repository root, status, diff, committed text | `deditor`, `module_reader.py` (diff preview) |
 
 ```python
 import module_ui
@@ -176,8 +179,8 @@ module_ui.run(main)                      # raw=True for editors, tty=True if std
 | `ListView` | list with a cursor: vertical (`draw`, `apply`, `handle`), or `horizontal=True` for tabs on one row |
 | `Input`, `prompt`, `confirm` | one-line text, `:`/`/` on the last row, yes/no |
 | `pick(..., preview=)` | modal picker with search (fuzzy or filter): input window and list; `preview(value)` adds a pane on the right |
-| `file_preview`, `diff_preview`, `around`, `draw_lines` | colored previews: a file, a git diff, the lines around a position; and the drawing of them |
-| `Canvas.image`, `Picture` | an image fit in a rectangle, by the kitty graphics protocol (`dterm`; PNG only in kitty); `file_preview` of an image returns a `Picture` |
+| `around`, `draw_lines` | the lines around a position; and the drawing of previews (`module_reader` reads the files) |
+| `Canvas.image`, `Picture` | an image fit in a rectangle, by the kitty graphics protocol (`dterm`; PNG only in kitty); `module_reader.read` of an image returns a `Picture`; `module_cover` draws covers with `Canvas.image` itself |
 | `syntax_spans` | base syntax colors (pygments, optional) for any file |
 | `Navigator` | the **single** navigation key table (below) |
 | `style(role)`, `highlight()` | the theme: an attribute for a role; the one look of a selected row |
@@ -263,18 +266,27 @@ Besides the standard keys, each program has its own. `arcadia` and `dtop` show t
 
 **`arcadia`** (the list window; everything is on the border: `name ─ help ─── 55 ─ 1/60`)
 
+Every file type lives in `bin/arcadia.json`, so arcadia itself knows none of them. Under `filetypes`, each
+extension says how it opens (`run`, one of the `runners`, plus its `core` or `mode`), the shape of its cover
+(`shape`), where the game keeps its own name inside the file (`header`: pairs of offset and length, shown under
+the title) and where else a picture comes from (`cover`: `first-page`, for a `.cbz`).
+`viewer` marks a type that is read or watched, not played. Where `i` searches a cover is in `bin/covers.json`: the servers, the consoles each one serves and the
+`search_words` that expand short names (`sf`, `kof`).
+
 | Key | Does |
 |---|---|
 | `↑` `↓` / `N` + `↑` `↓` | move / jump N items (`55` then `↓`) |
 | `←` / `→` | back to the parent folder / into the selected folder |
 | `Tab` / `Shift-Tab`, `[` `]`, `Shift` + `←` `→` | change tab |
+| `r` | rename the file: the keyboard window opens with its whole name (the cover follows) |
 | `d` / `D` | delete the file / the whole folder (to the trash) |
-| `Enter` | open the file or folder |
+| `Enter` | open the file (folders are walked with the arrows only); with a file in hand, move it there |
+| `M` | pick the file up: walk to a folder, in any tab, and `Enter` moves it into the selected folder (or the shown one); `Esc` cancels |
 | `x` / `X` | close the game / close all |
 | `/` | search (the border becomes the search field) |
 | `Esc`, `Backspace` | back |
 | `o` / `O` | game options / global options |
-| `r` / `m` / `c` | reload / sound / controller |
+| `m` / `c` | sound / controller |
 | `:q` | quit |
 
 A file opens in the core of its extension. PlayStation discs are `.chd` files named `.ps1` or `.ps2`, after the console.
